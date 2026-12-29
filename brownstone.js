@@ -15,6 +15,14 @@ const DOOR_X = -1.85;                                       // the stoop, the do
 const BAY = { x: 1.45, back: 1.8, front: 1.1, out: 1.1 };   // the bay's middle, half its width at the wall and at its front, how far it stands out
 const LEAN = .035;                                          // metres the front leans out for each metre up
 
+// What can't be walked through, and what can be walked up (see solid.js): walls, bay, the steps, their sides, the fence.
+export const brownstoneSolid = [
+  [-HALF, HALF, BACK, FRONT, TOP], [BAY.x - 1.85, BAY.x + 1.85, FRONT, FRONT + .6, TOP], [BAY.x - 1.3, BAY.x + 1.3, FRONT, FRONT + 1.25, TOP],
+  ...[0, 1, 2, 3, 4, 5].map((k) => [DOOR_X - .84, DOOR_X + .84, FRONT, FRONT + .91 + k * .37, FLOOR * (1 - k / 6) + PAVEMENT]),
+  ...[-1, 1].flatMap((d) => { const x = DOOR_X + d * 1.04; return [[x - .2, x + .2, FRONT, FRONT + 3, 3], [x - .33, x + .33, FRONT + 2.83, FRONT + 3.49, 2.4]]; }),
+  [DOOR_X + 1.36, HALF, FRONT + 3.11, FRONT + 3.21, 1.3], [-HALF, DOOR_X - 1.36, FRONT + 3.11, FRONT + 3.21, 1.3],
+];
+
 const C = {
   stone: 0xcb3b30, light: 0xe0654a, dark: 0x82203f, party: 0xa0303a, roof: 0x43365f, step: 0xe39a72, stepIn: 0xcf8763, riser: 0xa84638,
   green: 0x18cc5e, greenLight: 0x52f283, greenDark: 0x0a8f56, cream: 0xefdcae, sash: 0x2a1545, glass: 0x35b8f0, shine: 0xd6f6ff, gold: 0xffd021, door: 0xff4f9e, iron: IRON, ironLight: IRON_LIGHT,

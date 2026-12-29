@@ -1,6 +1,6 @@
 # Urban RPG
 
-A browser game in plain JavaScript with three.js (in `vendor/`, no build step). So far: a flat blank world and the World Builder.
+A browser game in plain JavaScript with three.js (in `vendor/`, no build step). So far: one block of brownstones to walk around, and the World Builder.
 
 Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127.0.0.1:8790/.
 
@@ -14,10 +14,14 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `dusk.js`: the sky and the light, always dusk
 - `world.js`, `sculpt.js`: the ground, and what the terrain, paint and water brushes do to it
 - `roads.js`, `furrows.js`: drawn roads and ploughed fields
+- `character.js`: the player's character, how it's drawn and how it moves
+- `player.js`: the controls and the camera that follows
+- `solid.js`: walls, steps and curbs
 - `map.js`: the map the game starts with (a World Builder save)
 
 ## The look
 The references for the whole game: Hey Arnold!, Mission Hill, MTV's Downtown, Tomodachi Life and PaRappa the Rapper.
 - **Shapes:** few, chunky and exaggerated. Buildings can lean, but windows hang straight. Bold flat colours, thick dark outlines, not much detail.
+- **People:** big heads, hands and shoes, loose clothes, flat colours. Their outlines are rougher than the city's, and shift like inked animation.
 - **City:** a worn, lived-in New York: stoops, bare brick on side walls. Keep the fronts plain and uncluttered.
 - **Light:** always dusk, always moody, never still. Violet and navy skies, heavy shadows, and lit windows and lamps as the brightest things on the street. Windows are only ever two colours: warm yellow lit, blue dark. Street lamps are a gloomy yellow-orange, each with its own pool on the ground.

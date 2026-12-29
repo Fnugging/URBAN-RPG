@@ -1,0 +1,83 @@
+// ---------- The player ----------
+// Moves the character about the way World of Warcraft does. W runs ahead and S backs up slowly; A and D turn him, or strafe while the right button is
+// held; Q and E strafe, his body turning to run that way. Right-drag turns him with the camera behind; left-drag swings the camera round him, and it
+// comes back behind once he moves. Both buttons run ahead, Num Lock keeps him running, Shift sprints until he's out of breath, / switches walking on and off, Space jumps and the wheel zooms.
+import * as THREE from 'three';
+import { createCharacter } from './character.js';
+import { STEP } from './solid.js';
+
+const WALK = 2.3, RUN = 5.6, SPRINT = 8.6, BREATH = 5, REST = 4,   // seconds of sprinting, and to get his breath back
+  BACKING = .65, TURN = Math.PI, RADIUS = .3,   // BACKING: how much slower he goes backwards
+  JUMP = 5.2, GRAVITY = 15, CROUCH = .1;   // (a jump is 0.9 m high, after a tenth of a second's crouch)
+
+export function createPlayer(scene, camera, solids, keys) {
+  const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3();
+  let y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, vx = 0, vz = 0, landed = false;
+  const view = { yaw: 0, pitch: .16, far: 5, now: 5 };   // yaw: which side of the player the camera is on
+  root.visible = false; scene.add(root);
+  // facing: which way is ahead for him. off: how far his body is turned from that, to strafe. heading: where his body points, catching up with both
+  const turnBy = (a) => { facing += a; heading += a; view.yaw += a; };
+  const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+
+  return {
+    root, setLook,
+    show(v) { root.visible = v; },
+    place(x, z) { Object.assign(at, { x, z }); vx = vz = speed = rise = wind = 0; facing = heading = was = Math.PI; off = 0; back = auto = air = stroll = spent = false; breath = BREATH; Object.assign(view, { yaw: 0, pitch: .16, now: view.far }); landed = false; },
+    mouse(l, r) {   // which buttons are down. The right one turns him to face the way the camera looks
+      if (r && !right) facing = view.yaw + Math.PI;
+      if (l && r) auto = false;
+      left = l; right = r;
+    },
+    look(dx, dy) { if (right) turnBy(-dx * .005); else view.yaw -= dx * .005; view.pitch = THREE.MathUtils.clamp(view.pitch + dy * .004, -.25, 1.2); },
+    zoom(by) { view.far = THREE.MathUtils.clamp(view.far * (1 + by * .001), 2.4, 12); },
+    frame(dt) {
+      const k = (...codes) => codes.some((c) => keys.has(c)) ? 1 : 0;
+      const w = k('KeyW', 'ArrowUp'), s = k('KeyS', 'ArrowDown'), turn = k('KeyA', 'ArrowLeft') - k('KeyD', 'ArrowRight');
+      if (k('NumLock') && !lock) auto = !auto; else if (w || s) auto = false;
+      lock = !!k('NumLock');
+      const ahead = (w || auto || left && right ? 1 : 0) - s, side = THREE.MathUtils.clamp(k('KeyE') - k('KeyQ') - (right ? turn : 0), -1, 1), any = Math.hypot(ahead, side);
+      if (!right) turnBy(turn * TURN * dt);
+      const slow = k('Slash', 'NumpadDivide'), shift = k('ShiftLeft', 'ShiftRight');
+      if (slow && !slash) stroll = !stroll;
+      slash = !!slow;
+      // out of breath, he has to rest, and Shift has to be pressed again
+      sprint = !!shift && !spent && any > 0 && ahead >= 0;
+      breath = sprint ? breath - dt : Math.min(BREATH, breath + dt * BREATH / REST);
+      if (breath <= 0) spent = true; else if (spent && breath === BREATH && !shift) spent = false;
+      const top = any ? (air || stroll && !sprint ? WALK : sprint ? SPRINT : RUN) * (ahead < 0 ? BACKING : 1) / any : 0, sin = Math.sin(facing), cos = Math.cos(facing);
+      const grip = air && flung ? 0 : 1 - Math.exp(-(any ? 9 : 12) * dt);   // a running jump carries on the way it was going
+      vx += ((sin * ahead - cos * side) * top - vx) * grip; vz += ((cos * ahead + sin * side) * top - vz) * grip;
+      if (!landed) { y = 1; solids.push(at, y, RADIUS); y = solids.floor(at.x, at.z, y); }
+      const x0 = at.x, z0 = at.z;
+      at.x += vx * dt; at.z += vz * dt; solids.push(at, y, RADIUS, air ? .1 : STEP);
+      const went = dt > 0 ? Math.hypot(at.x - x0, at.z - z0) / dt : 0;   // against a wall, the legs only go as fast as the body
+      speed += (went - speed) * (1 - Math.exp(-14 * dt));
+      const jump = keys.has('Space'), ground = solids.floor(at.x, at.z, y, air ? .1 : STEP);
+      if (!air && y > ground + .4) { air = true; rise = wind = 0; flung = true; }   // off an edge
+      if (!air && jump && !held && !wind) wind = CROUCH;
+      else if (wind && (wind = Math.max(0, wind - dt)) === 0) { air = true; rise = JUMP; flung = Math.hypot(vx, vz) > 1; }
+      held = jump;
+      if (air) { rise -= GRAVITY * dt; y += rise * dt; if (rise < 0 && y <= ground) { y = ground; air = false; } }
+      else y += (ground - y) * (1 - Math.exp(-16 * dt));   // up and down steps
+
+      if (!air) { back = ahead < 0; off = any ? (back ? Math.PI : 0) - Math.atan2(side, ahead) : 0; }
+      heading += turnTo(heading, facing + off) * (1 - Math.exp(-12 * dt));
+      if (any && !left && !right) view.yaw += turnTo(view.yaw, facing + Math.PI) * (1 - Math.exp(-3.5 * dt));   // the camera comes back behind him
+      const turning = dt > 0 ? turnTo(was, heading) / dt : 0;
+      was = heading;
+      root.position.set(at.x, y, at.z); root.rotation.y = heading;
+      pose(dt, Math.max(speed, Math.min(1, Math.abs(turning) * .3)), turning, air, back, rise, wind > 0);
+
+      const cp = Math.cos(view.pitch), high = 1.25;
+      eye.lerp(to.set(at.x, y + high, at.z), landed ? 1 - Math.exp(-14 * dt) : 1);
+      to.set(eye.x + Math.sin(view.yaw) * cp * view.far, eye.y + Math.sin(view.pitch) * view.far, eye.z + Math.cos(view.yaw) * cp * view.far);
+      const room = Math.max(1.1, solids.clear(eye, to) * view.far);
+      view.now += (room - view.now) * (1 - Math.exp(-(room < view.now ? 30 : 4) * dt));
+      camera.position.lerpVectors(eye, to, view.now / view.far);
+      solids.push(camera.position, camera.position.y - .35, .4, 0);   // slides round posts and lamps
+      camera.position.y = Math.max(camera.position.y, solids.floor(camera.position.x, camera.position.z, camera.position.y) + .25);
+      camera.lookAt(eye); landed = true;
+      return at;
+    },
+  };
+}

@@ -1,5 +1,5 @@
 // ---------- Urban RPG ----------
-// For now: the blank world, a camera that flies over it, and the World Builder. The player and the game go here next.
+// The world, the player walking about in it, and the World Builder with its flying camera.
 import * as THREE from 'three';
 import { BOUNDS, SIZE, buildLand } from './world.js';
 import { roadGeometry, roadMat, junctions } from './roads.js';
@@ -9,6 +9,8 @@ import { createEditor } from './editor.js';
 import { h, btn, slider } from './ui.js';
 import { createLamplight } from './lamplight.js';
 import { createDusk, SUN_DIR } from './dusk.js';
+import { createSolids } from './solid.js';
+import { createPlayer } from './player.js';
 import startMap from './map.js';
 
 // ---------- Renderer, sky and sun ----------
@@ -41,6 +43,7 @@ function mapModel(item) {
   return { geometry: MODELS[item.type].build({ seed: item.seed, wear: item.wear }) };
 }
 const placed = [];   // what the map put in the world, for play: meshes, each with its map item in userData.item
+const solids = createSolids(land.surfaceY, BOUNDS);
 function clearMap() { for (const m of placed.splice(0)) { scene.remove(m); m.geometry.dispose(); } }
 function playMap(items) {
   clearMap();
@@ -50,33 +53,45 @@ function playMap(items) {
     if (!item.points) { const r = Math.PI / 180; mesh.position.set(item.x, item.y, item.z); mesh.rotation.set(item.pitch * r, item.yaw * r, item.roll * r, 'YXZ'); }
     scene.add(mesh); placed.push(mesh);
   }
-  junctions(placed.filter((m) => m.userData.item.type === 'road'));
+  junctions(placed.filter((m) => m.userData.item.type === 'road')); solids.set(items, MODELS);
 }
 function resetEnvironment() { clearMap(); hooks.beforeMapReset?.(); hooks.reloadMap?.(); }
 
 // ---------- Keys, and the flying camera ----------
-const TUNE = { paused: false, freeCam: true }, hooks = {}, keys = new Set();
+const TUNE = { paused: false, freeCam: false }, hooks = {}, keys = new Set();
 const typing = (e) => e.target.closest?.('input:not([type=range]):not([type=checkbox]), select, textarea');
-addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); });
+addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if ((e.code === 'Space' || e.code === 'Slash') && !TUNE.freeCam && !typing(e)) e.preventDefault(); });
 addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('blur', () => keys.clear());
+addEventListener('blur', () => { keys.clear(); player.mouse(false, false); });
 addEventListener('contextmenu', (e) => { if (e.target === renderer.domElement) e.preventDefault(); });
 const fly = { yaw: 0, pitch: 0, look: false, x: 0, y: 0 }, focus = new THREE.Vector3();
+const player = createPlayer(scene, camera, solids, keys);
 const freeCam = {
   set(v) {
-    TUNE.freeCam = v; if (!v) return;
+    TUNE.freeCam = v; player.show(!v);
+    if (!v) { player.place(focus.x, focus.z); return; }   // (where the view was; a map with a start point then moves them there)
     const d = camera.getWorldDirection(new THREE.Vector3());
     fly.yaw = Math.atan2(-d.x, -d.z); fly.pitch = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
   },
 };
-freeCam.set(true);
-addEventListener('pointerdown', (e) => { if (TUNE.freeCam && e.button === 2 && e.target === renderer.domElement) Object.assign(fly, { look: true, x: e.clientX, y: e.clientY }); });
+addEventListener('pointerdown', (e) => { if (e.button === 2 && e.target === renderer.domElement) Object.assign(fly, { look: true, x: e.clientX, y: e.clientY }); });
 addEventListener('pointermove', (e) => {
-  if (!fly.look) return;
+  if (!fly.look || !TUNE.freeCam) return;
   if (!(e.buttons & 2)) { fly.look = false; return; }
   fly.yaw -= (e.clientX - fly.x) * .005; fly.pitch = THREE.MathUtils.clamp(fly.pitch - (e.clientY - fly.y) * .005, -1.5, 1.5);
   fly.x = e.clientX; fly.y = e.clientY;
 });
+// In play, both mouse buttons matter and may be down together, which mouse events report and pointer events don't.
+const grab = { on: false, x: 0, y: 0 };
+function buttons(e) { const b = grab.on && !TUNE.freeCam ? e.buttons : 0; if (!b) grab.on = false; player.mouse(!!(b & 1), !!(b & 2)); }
+addEventListener('mousedown', (e) => { if (e.target === renderer.domElement && !TUNE.freeCam && !grab.on) Object.assign(grab, { on: true, x: e.clientX, y: e.clientY }); buttons(e); });
+addEventListener('mouseup', buttons);
+addEventListener('mousemove', (e) => {
+  if (!grab.on) return;
+  buttons(e); if (grab.on) player.look(e.clientX - grab.x, e.clientY - grab.y);
+  grab.x = e.clientX; grab.y = e.clientY;
+});
+addEventListener('wheel', (e) => { if (!TUNE.freeCam && e.target === renderer.domElement) player.zoom(e.deltaY); }, { passive: true });
 function flyCamera(dt) {   // WASD or arrows, Q/E down and up, Shift faster, right-drag to look
   const k = (...codes) => codes.some((c) => keys.has(c)) ? 1 : 0, go = (k('ShiftLeft', 'ShiftRight') ? 80 : 22) * dt;
   const ahead = (k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown')) * go, side = (k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft')) * go;
@@ -89,7 +104,7 @@ function flyCamera(dt) {   // WASD or arrows, Q/E down and up, Shift faster, rig
 }
 function teleport(x, z) {   // stands back across the street from a spot, low down, looking up at it
   const y = land.surfaceY(x, z);
-  camera.position.set(x, Math.max(y, land.surfaceY(x, z + 17)) + 3, z + 17); camera.lookAt(x, y + 4.6, z); freeCam.set(TUNE.freeCam);
+  camera.position.set(x, Math.max(y, land.surfaceY(x, z + 17)) + 3, z + 17); camera.lookAt(x, y + 4.6, z); freeCam.set(TUNE.freeCam); player.place(x, z);
 }
 
 // ---------- World Builder ----------
@@ -100,7 +115,7 @@ const G = {
   map: { scene, land, BOUNDS, things: none, stands: none, crags: none, mapModel, playMap, roadMat, furrowMat, joinRoads: junctions, start() {}, disarm() {}, started: () => true },
 };
 const editor = createEditor(G, { h, btn, slider, freeCam, setPaused: (v) => { TUNE.paused = v; }, close: () => editor.leave() });
-document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, h('div', { class: 'note' }, 'WASD fly · Q/E down, up · Shift faster · Right-drag look')));
+document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom')));
 if (startMap) editor.ship(startMap);
 editor.open();
 
@@ -108,6 +123,7 @@ let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
   if (TUNE.freeCam) flyCamera(dt);
+  else { const p = player.frame(dt); focus.set(p.x, land.surfaceY(p.x, p.z), p.z); }
   hooks.mapFrame?.();
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 220);
   clock.value = now / 1000; dusk.frame(clock.value, camera); lamplight.frame(clock.value, camera);

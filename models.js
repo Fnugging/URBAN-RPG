@@ -10,16 +10,17 @@
 //
 // Optional: search: 'box wooden' (other words that find it), rooted: true (stands on y = 0 even when tilted, for buildings
 // and trees), row: 7 (a row house exactly 7 m wide, front to +z: it snaps to the side of others of its kind),
-// join: { sidewalk: [[0, 5]] } (snaps to a sidewalk, 5 m in front of its middle; any number of such places), reach: 2 (how near it has to be to snap, in metres), wear: true (gets the Weathering slider), scatter: 3 (can be painted on in handfuls, 3 m apart).
+// join: { sidewalk: [[0, 5]] } (snaps to a sidewalk, 5 m in front of its middle; any number of such places), reach: 2 (how near it has to be to snap, in metres), wear: true (gets the Weathering slider), scatter: 3 (can be painted on in handfuls, 3 m apart),
+// solid: [[x0, x1, z0, z1, top]] (boxes the player can't walk through, or can step up on if they're low: see solid.js).
 // build must give a new geometry each time. seed (1 to 99999) is what the ‹ › buttons change: use it to vary the model.
 import * as THREE from 'three';
-import { brownstoneGeometry, WIDTH } from './brownstone.js';
-import { sidewalkGeometry, lampGeometry } from './street.js';
+import { brownstoneGeometry, brownstoneSolid, WIDTH } from './brownstone.js';
+import { sidewalkGeometry, lampGeometry, sidewalkSolid, lampSolid } from './street.js';
 
 export const MODELS = {
-  brownstone: { name: 'Brownstone', category: 'Buildings', search: 'house row townhouse stoop new york fence gate', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, build: brownstoneGeometry },
-  sidewalk: { name: 'Sidewalk', category: 'Street', search: 'pavement curb kerb drain slate path', rooted: true, row: WIDTH, join: { brownstone: [[0, 8.55]] }, build: sidewalkGeometry },
-  lamp: { name: 'Street lamp', category: 'Street', search: 'light lamppost lantern', rooted: true, join: { sidewalk: [[-3.5, 2.8], [3.5, 2.8]] }, reach: 1.8, build: lampGeometry },
+  brownstone: { name: 'Brownstone', category: 'Buildings', search: 'house row townhouse stoop new york fence gate', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: brownstoneSolid, build: brownstoneGeometry },
+  sidewalk: { name: 'Sidewalk', category: 'Street', search: 'pavement curb kerb drain slate path', rooted: true, row: WIDTH, join: { brownstone: [[0, 8.55]] }, solid: sidewalkSolid, build: sidewalkGeometry },
+  lamp: { name: 'Street lamp', category: 'Street', search: 'light lamppost lantern', rooted: true, join: { sidewalk: [[-3.5, 2.8], [3.5, 2.8]] }, reach: 1.8, solid: lampSolid, build: lampGeometry },
 };
 
 // category -> its models' keys, as the World Builder lists them
