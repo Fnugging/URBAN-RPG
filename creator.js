@@ -1,16 +1,16 @@
 // ---------- The character creator ----------
 // Opens by itself the first time someone plays, and from then on with C. The player stands where they are, close up, while each choice goes straight
-// onto them; the look is kept in the browser. New hairstyles, faces and accessories in character.js show up here on their own.
+// onto them; the look is kept in the browser. New hairstyles, faces and piercings in character.js show up here on their own.
 import * as THREE from 'three';
-import { LOOK, HEADS, HAIR, EYES, NOSES, BEARDS, FACES, PIERCINGS, ACCESSORIES, createCharacter } from './character.js';
+import { LOOK, HEADS, HAIR, EYES, NOSES, BEARDS, FACES, PIERCINGS, createCharacter } from './character.js';
 
 const KEY = 'urban.look.v1';
 const HAIRS = [0x2a1a1f, 0x5b3322, 0x43265c, 0xa8431f, 0xf0b53c, 0xf7ead0, 0xf2551d, 0xff6fae, 0x2fa8a0, 0x3d5cc9];
 const CLOTH = [0xfff3dc, 0x35304a, 0xf23a3a, 0xf2551d, 0xffd42e, 0x3fd65a, 0x2fa8a0, 0x3d5cc9, 0x7d4bc4, 0xff6fae];
-const COLORS = {   // each colour of a look: what it's called, and what to offer. All but skin have a wheel for any other colour too
+const COLORS = {   // each colour of a look: what it's called, and what to offer. All but skin and metal have a wheel for any other colour too
   skin: ['Skin', [0xf9d3ae, 0xecb383, 0xd6955f, 0xc07a45, 0x9c5c36, 0x7a452b, 0x573122]], hair: ['Hair', HAIRS],
   eyes: ['Eyes', [0x6b3f1d, 0x2b1a16, 0xb8792a, 0x3f8f4a, 0x2fa8a0, 0x3f7fd6, 0x8d93a6, 0x7d4bc4, 0xd8343a]],
-  metal: ['Metal', [0xffd24a, 0xdfe4f2, 0xe99a72, 0x35304a, 0xff6fae]], extra: ['Accessories', CLOTH],
+  metal: ['Metal', [0xffd24a, 0xdfe4f2]],
   shirt: ['T-shirt', CLOTH], stripe: ['Stripe', CLOTH], pants: ['Pants', CLOTH], shoes: ['Shoes', CLOTH],
 };
 // The menu's tabs, in order. key: the part of the look a list is for. many: any number at once. view: how its pictures are taken (how far he's turned, how near)
@@ -23,7 +23,6 @@ const MENU = {
   piercings: { name: 'Piercings', key: 'piercings', many: true, list: PIERCINGS, view: [.3, 1.4], colors: ['metal'] },
   beard: { name: 'Facial hair', key: 'beard', list: BEARDS, view: [.3, 1.41] },
   face: { name: 'Expression', key: 'face', list: FACES, view: [0, 1.4] },
-  accessories: { name: 'Accessories', key: 'accessories', many: true, list: ACCESSORIES, view: [.42, 2], colors: ['extra'] },
   clothes: { name: 'Clothes', body: true, colors: ['shirt', 'stripe', 'pants', 'shoes'] },
 };
 // The tabs' icons, 32 by 32. The ones for colours show the colour he has: --hair and so on are set in mark()
@@ -36,13 +35,12 @@ const ICONS = {
   piercings: '<circle class="ring" cx="16" cy="17" r="9"/><circle class="gold" cx="16" cy="17" r="9"/><circle style="fill:var(--metal)" cx="16" cy="26" r="4"/>',
   beard: '<path class="dark" d="M16 13c-3-4-8-2-9 3-1 3-3 3-5 1 0 8 10 9 14 3 4 6 14 5 14-3-2 2-4 2-5-1-1-5-6-7-9-3z"/>',
   face: '<circle cx="16" cy="16" r="12.500"/><path class="line" d="M11.500 11.500v2.500M20.500 11.500v2.500M9.500 19c3 5 10 5 13 0"/>',
-  accessories: '<path class="line" d="M13 16c2-2 4-2 6 0M3 14l1-3M29 14l-1-3"/><circle cx="8.500" cy="17" r="5.800"/><circle cx="23.500" cy="17" r="5.800"/>',
   clothes: '<path style="fill:var(--shirt)" d="M11 4 2 9l3 7 4-2v14h14V14l4 2 3-7-9-5c-2 4-8 4-10 0z"/>',
 };
 const LISTS = Object.values(MENU).filter((m) => m.list);
 const css = (hex) => '#' + hex.toString(16).padStart(6, '0'), any = (list) => list[Math.floor(Math.random() * list.length)];
 
-// A look with anything missing or unknown put right. Only one hat at a time.
+// A look with anything missing or unknown put right.
 function tidy(look) {
   const from = look && typeof look === 'object' ? look : {}, out = {};
   for (const { key, many, list } of LISTS) {
@@ -50,8 +48,9 @@ function tidy(look) {
     if (many) out[key] = (Array.isArray(v) ? v : LOOK[key]).filter((a, i, all) => Object.hasOwn(list, a) && all.indexOf(a) === i);
     else out[key] = Object.hasOwn(list, v) ? v : LOOK[key];
   }
-  const hat = out.accessories.find((a) => ACCESSORIES[a].hat); out.accessories = out.accessories.filter((a) => !ACCESSORIES[a].hat || a === hat);
+  out.accessories = [];
   out.colors = Object.fromEntries(Object.entries(LOOK.colors).map(([k, d]) => { const c = from.colors?.[k]; return [k, Number.isInteger(c) && c >= 0 && c <= 0xffffff ? c : d]; }));
+  if (!COLORS.metal[1].includes(out.colors.metal)) out.colors.metal = LOOK.colors.metal;
   return out;
 }
 function saved() { try { const s = localStorage.getItem(KEY); return s ? tidy(JSON.parse(s)) : null; } catch { return null; } }
@@ -63,7 +62,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
 
   // ---- little portraits for the choices, drawn with their own small renderer ----
   let studio;
-  function portrait(image, wearing, back, [turn, away]) {
+  function portrait(image, wearing, [turn, away]) {
     if (!studio) {
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, .1, 20), who = createCharacter(wearing);
       renderer.setSize(176, 176, false);
@@ -71,8 +70,8 @@ export function createCreator(player, canvas, keys, { h, btn }) {
       scene.add(who.root, light, new THREE.HemisphereLight(0xcfc4ff, 0x8a6a90, 1.6)); studio = { renderer, scene, camera, who };
     }
     const { renderer, scene, camera, who } = studio;
-    who.setLook(wearing); who.pose(0, 0, 0, false, false, 0, false, 0, true); who.root.rotation.y = back ? 2.5 : turn;
-    camera.position.set(0, back ? 1.3 : 1.51, back ? 3 : away); camera.lookAt(0, back ? 1.2 : away < 1.3 ? 1.47 : away === 1.41 ? 1.43 : away < 2 ? 1.49 : 1.55, 0);
+    who.setLook(wearing); who.pose(0, 0, 0, false, false, 0, false, 0, true); who.root.rotation.y = turn;
+    camera.position.set(0, 1.51, away); camera.lookAt(0, away < 1.3 ? 1.47 : away === 1.41 ? 1.43 : away < 2 ? 1.49 : 1.55, 0);
     renderer.render(scene, camera);
     const g = image.getContext('2d'); g.clearRect(0, 0, image.width, image.height); g.drawImage(renderer.domElement, 0, 0);
   }
@@ -103,7 +102,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     })));
     for (const c of m.colors || []) {
       const [name, list] = COLORS[c], row = list.map((hex) => [hex, h('button', { type: 'button', class: 'cc-dot', style: 'background:' + css(hex), title: css(hex), 'aria-label': `${name} ${css(hex)}`, onclick: () => dye(c, hex) })]);
-      const own = c !== 'skin' && h('input', { type: 'color', title: 'Pick any color', 'aria-label': name + ': pick any color', oninput: () => dye(c, parseInt(own.value.slice(1), 16)) });
+      const own = c !== 'skin' && c !== 'metal' && h('input', { type: 'color', title: 'Pick any color', 'aria-label': name + ': pick any color', oninput: () => dye(c, parseInt(own.value.slice(1), 16)) });
       dots.set(c, { row, own }); if (m.list || m.colors.length > 1) body.append(h('h2', {}, m.list ? 'Color' : name));
       body.append(h('div', { class: 'cc-dots' }, row.map(([, b]) => b), own ? h('label', { class: 'cc-any' }, own) : null));
     }
@@ -120,7 +119,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   }
   function draw() {   // each choice as it would look on this character, with nothing in the way
     const m = MENU[tab];
-    for (const [id, { image }] of tiles) portrait(image, { ...look, accessories: [], ...(m.key === 'nose' && { piercings: [] }), [m.key]: m.many ? [id] : id }, m.list[id].on === 'chest', m.view);
+    for (const [id, { image }] of tiles) portrait(image, { ...look, ...(m.key === 'nose' && { piercings: [] }), [m.key]: m.many ? [id] : id }, m.view);
   }
   function change(next) {
     look = next; player.setLook(look); mark(); clearTimeout(timer); timer = setTimeout(draw, 90);
@@ -128,11 +127,9 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   }
   const dye = (c, hex) => change({ ...look, colors: { ...look.colors, [c]: hex } });
   function pick(id) {
-    const { key, many, list } = MENU[tab]; close = true;
+    const { key, many } = MENU[tab]; close = true;
     if (!many) { change({ ...look, [key]: id }); return; }
-    const off = look[key].includes(id), { hat, on: where } = list[id];
-    aim = !off && where === 'chest' ? 2.5 : 0;   // he turns round to show what's on his back
-    change({ ...look, [key]: off ? look[key].filter((a) => a !== id) : [...look[key].filter((a) => !hat || !list[a].hat), id] });
+    change({ ...look, [key]: look[key].includes(id) ? look[key].filter((a) => a !== id) : [...look[key], id] });
   }
   function surprise() {
     const next = { colors: Object.fromEntries(Object.keys(COLORS).map((c) => [c, any(COLORS[c][1])])) };

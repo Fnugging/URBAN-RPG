@@ -7,7 +7,7 @@ import { clock } from './models.js';
 
 // What a character looks like: one from each of the lists below, any piercings and accessories, and colours.
 export const LOOK = {
-  head: 'classic', hair: 'curls', eyes: 'easy', nose: 'round', beard: 'none', face: 'smile', piercings: [], accessories: ['beanie'],
+  head: 'classic', hair: 'curls', eyes: 'easy', nose: 'round', beard: 'none', face: 'smile', piercings: [], accessories: [],
   colors: { skin: 0xc07a45, hair: 0x43265c, eyes: 0x6b3f1d, metal: 0xffd24a, shirt: 0xffd42e, stripe: 0xf2551d, pants: 0x3d5cc9, shoes: 0xf23a3a, extra: 0x3fd65a },   // extra: the accessories
 };
 const WHITE = 0xfffaf0, SOLE = 0xfff3dc;
@@ -214,10 +214,10 @@ export const PIERCINGS = {
   hoops: { name: 'Hoops', build: () => [-1, 1].map((s) => new THREE.TorusGeometry(.036, .009, 6, 18).rotateY(.5 * s).translate(s * (LOBE[0] + .012), LOBE[1] - .034, LOBE[2])) },
   nose: { name: 'Nose ring', build: (under) => [new THREE.TorusGeometry(.021, .0065, 6, 16).translate(0, under[0] - .006, under[1])] },
   brow: { name: 'Eyebrow', build: () => [blob(.128, .358, .188, .0125), blob(.137, .318, .186, .0125)] },
-  lip: { name: 'Lip ring', build: () => [new THREE.TorusGeometry(.017, .0065, 6, 16).rotateY(.5).translate(.036, .05, .19)] },
 };
 
 // ---- accessories ----
+// Not in the character creator: only for characters dressed in code.
 // on: the joint it goes on. Any number can be worn at once, but only one hat
 const ring = (r, tube, x, y, z, arc = Math.PI * 2) => new THREE.TorusGeometry(r, tube, 6, 20, arc).translate(x, y, z);
 export const ACCESSORIES = {

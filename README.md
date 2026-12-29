@@ -15,7 +15,7 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `world.js`, `sculpt.js`: the ground, and what the terrain, paint and water brushes do to it
 - `roads.js`, `furrows.js`: drawn roads and ploughed fields
 - `character.js`: the player's character, how it's drawn and how it moves
-- `creator.js`, `creator.css`: the character creation menu. It lists whatever hairstyles, faces and accessories `character.js` has
+- `creator.js`, `creator.css`: the character creation menu. It lists whatever hairstyles, faces and so on `character.js` has
 - `player.js`: the controls and the camera that follows
 - `solid.js`: walls, steps and curbs
 - `map.js`: the map the game starts with (a World Builder save)
