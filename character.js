@@ -1,5 +1,6 @@
 // ---------- The character ----------
-// A kid in a big t-shirt and baggier pants: large head, hands and shoes, bold flat colours. Hair, face, colours and accessories can all be swapped.
+// Kids with large heads, hands and shoes, in bold flat colours: a male one in a big t-shirt and baggier pants, and a female one, slimmer, in a short
+// fitted t-shirt with a star on it and bellbottom jeans. They share a skeleton, so they stand as tall and move alike. Hair, face and colours can all be swapped.
 // Built from soft shapes on a skeleton of joints that pose() swings by hand-written rules. The outline is rough on purpose: uneven, and redrawn a few times a second, like inked animation.
 import * as THREE from 'three';
 import { INK } from './shapes.js';
@@ -7,9 +8,14 @@ import { clock } from './models.js';
 
 // What a character looks like: one from each of the lists below, any piercings and accessories, and colours.
 export const LOOK = {
-  head: 'classic', hair: 'curls', eyes: 'easy', nose: 'round', beard: 'none', face: 'smile', piercings: [], accessories: [],
-  colors: { skin: 0xc07a45, hair: 0x43265c, eyes: 0x6b3f1d, metal: 0xffd24a, shirt: 0xffd42e, stripe: 0xf2551d, pants: 0x3d5cc9, shoes: 0xf23a3a, extra: 0x3fd65a },   // extra: the accessories
+  body: 'male', brows: 'natural', head: 'classic', hair: 'curls', eyes: 'easy', nose: 'round', beard: 'none', face: 'smile', piercings: [], accessories: [],
+  colors: { skin: 0xc07a45, hair: 0x43265c, eyes: 0x6b3f1d, metal: 0xffd24a, earrings: 0xffd24a, shirt: 0xffd42e, stripe: 0xf2551d, pants: 0x3d5cc9, shoes: 0xf23a3a, extra: 0x3fd65a },   // extra: the accessories
 };
+export const HER_LOOK = {
+  body: 'female', brows: 'natural', head: 'oval', hair: 'pigtails', eyes: 'round', nose: 'button', beard: 'none', face: 'smile', piercings: ['hoops'], accessories: [],
+  colors: { ...LOOK.colors, skin: 0x9c5c36, hair: 0x2a1a1f, shirt: 0x2fa8a0, stripe: 0xffd42e, shoes: 0xfff3dc },   // stripe: the star, and her hair ties
+};
+// In the lists below, `only` marks what's for one of the two: 'male' or 'female'.
 const WHITE = 0xfffaf0, SOLE = 0xfff3dc;
 const THIGH = .36, SHIN = .36, ANKLE = .085;   // the leg's lengths, in metres
 
@@ -51,6 +57,38 @@ function cuff(g) {
     p.setY(i, y + low * (.085 * S(z, .02, .2) * (1 - S(Math.abs(x), .05, .19)) - .04 * S(-z, 0, .17)));
   }
   g.computeVertexNormals(); return g;
+}
+// A lock of hair along a curve through `points`, as thick as `radii` says along the way.
+function strand(points, radii) {   // ending in a radius of 0 closes it to a sharp point
+  const sharp = !radii[radii.length - 1], curve = new THREE.CatmullRomCurve3(points.map((q) => new THREE.Vector3(...q))), N = 16, sides = 12, { normals, binormals } = curve.computeFrenetFrames(N), p = [], at = [], c = new THREE.Vector3();
+  for (let i = 0; i <= N; i++) {
+    const u = i / N * (radii.length - 1), k = Math.min(radii.length - 2, Math.floor(u)), tip = sharp && k === radii.length - 2, r = THREE.MathUtils.lerp(radii[k], radii[k + 1], tip ? (u - k) ** 1.05 : THREE.MathUtils.smoothstep(u - k, 0, 1)); curve.getPointAt(i / N, c);
+    if (sharp && i === N) { p.push(c.x, c.y, c.z); break; }
+    for (let j = 0; j < sides; j++) { const a = j / sides * Math.PI * 2, x = Math.cos(a) * r, y = Math.sin(a) * r, n = normals[i], b = binormals[i]; p.push(c.x + n.x * x + b.x * y, c.y + n.y * x + b.y * y, c.z + n.z * x + b.z * y); }
+    if (i < N) for (let j = 0; j < sides; j++) { const q = i * sides + j, w = i * sides + (j + 1) % sides; if (sharp && i === N - 1) at.push(q, w, N * sides); else at.push(q, w, q + sides, w, w + sides, q + sides); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(at); g.computeVertexNormals(); return g;
+}
+// Outlines of flat things, as [x, y] points anticlockwise round the middle; and one cut out of a sheet `deep` thick.
+const star = (r) => Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * .5 : r; return [k * Math.cos(a), k * Math.sin(a)]; });
+const heart = (r) => Array.from({ length: 20 }, (_, i) => { const a = -i / 20 * Math.PI * 2; return [r * Math.sin(a) ** 3, r * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16]; });
+function cutout(points, deep) {
+  const n = points.length, p = [], at = [];
+  for (const z of [deep / 2, -deep / 2]) { for (const [x, y] of points) p.push(x, y, z); p.push(0, 0, z); }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, b = n + 1; at.push(n, i, j, b + n, b + j, b + i, i, b + i, j, j, b + i, b + j); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(at); g.computeVertexNormals(); return g;
+}
+// A print on the front of a loft: an outline laid on its surface at height `high`, standing `off` it.
+function print(points, rings, high, off) {
+  const n = points.length, p = [], nor = [], at = [];
+  const lay = (x, y) => {
+    let k = 0; while (k < rings.length - 2 && rings[k + 1][0] < y) k++;
+    const f = (y - rings[k][0]) / (rings[k + 1][0] - rings[k][0]), rx = rings[k][1] * (1 - f) + rings[k + 1][1] * f, rz = rings[k][2] * (1 - f) + rings[k + 1][2] * f, c = Math.sqrt(1 - (x / rx) ** 2);
+    p.push(x, y, rz * c + off); const v = new THREE.Vector3(x / rx / rx, 0, c / rz).normalize(); nor.push(v.x, v.y, v.z);
+  };
+  lay(0, high); for (const k of [.5, 1]) for (const [x, y] of points) lay(x * k, high + y * k);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; at.push(0, 1 + i, 1 + j, 1 + i, 1 + n + i, 1 + j, 1 + j, 1 + n + i, 1 + n + j); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(at); return g;
 }
 const blob = (x, y, z, rx, ry = rx, rz = rx, tilt = 0) => new THREE.SphereGeometry(1, 14, 10).scale(rx, ry, rz).rotateZ(tilt).translate(x, y, z);
 // shapes with their colours, as one mesh; with its outline, unless it's a mark drawn on something else
@@ -100,13 +138,17 @@ const joint = (parent, x, y, z, ...parts) => { const j = new THREE.Group(); j.po
 // Everything on the head is made to fit the classic one, then bent to the shape chosen, so hair, hats and beards always fit.
 // tall: how much taller. wide: how much wider at the chin, the cheeks, the eyes and the crown
 export const HEADS = {
-  classic: { name: 'Classic', tall: 1, wide: [1, 1, 1, 1] },
+  classic: { name: 'Classic', only: 'male', tall: 1, wide: [1, 1, 1, 1] },
+  oval: { name: 'Oval', only: 'female', tall: 1.06, wide: [.94, .99, 1, .98] },
   round: { name: 'Round', tall: .95, wide: [1.38, 1.16, 1.08, 1.04] },
   long: { name: 'Long', tall: 1.24, wide: [1.02, .93, .9, .92] },
-  wide: { name: 'Wide', tall: .9, wide: [1.18, 1.3, 1.32, 1.18] },
-  square: { name: 'Square', tall: 1.02, wide: [1.62, 1.2, 1.03, 1.08] },
-  pear: { name: 'Pear', tall: 1.05, wide: [1.5, 1.27, 1, .86] },
-  pointed: { name: 'Pointed chin', tall: 1.1, wide: [.62, .86, 1.04, 1.1] },
+  wide: { name: 'Wide', only: 'male', tall: .9, wide: [1.18, 1.3, 1.32, 1.18] },
+  square: { name: 'Square', only: 'male', tall: 1.02, wide: [1.62, 1.2, 1.03, 1.08] },
+  pear: { name: 'Pear', only: 'male', tall: 1.05, wide: [1.5, 1.27, 1, .86] },
+  pointed: { name: 'Pointed chin', only: 'male', tall: 1.1, wide: [.62, .86, 1.04, 1.1] },
+  heart: { name: 'Heart', only: 'female', tall: 1.02, wide: [.7, 1.02, 1.12, 1.12] },
+  diamond: { name: 'Diamond', only: 'female', tall: 1.1, wide: [.7, 1.1, 1.04, .86] },
+  soft: { name: 'Soft square', only: 'female', tall: 1, wide: [1.34, 1.12, 1.02, 1.03] },
 };
 const LEVELS = [0, .1, .24, .42];
 function bend({ tall, wide }, p) {   // moves p = { x, y, z } from the classic head to this one
@@ -118,37 +160,125 @@ function bend({ tall, wide }, p) {   // moves p = { x, y, z } from the classic h
 
 // ---- hairstyles ----
 // Each gives its shapes, on the head's own frame (chin at 0, crown at .45, face to +z). under: there's a hat on, so only what shows below it.
-// A shape in a pair with a number, 0 to 1, is hair cut that close: the lower, the more of the scalp shows through.
+// A shape in a pair with a number, 0 to 1, is hair cut that close: the lower, the more of the scalp shows through. One in a pair with 'tie' is a hair tie, with 'line' an inked line, and with 'strand' a lock picked out in a shade of the hair's own colour.
 const puffs = (rows) => rows.flatMap(([y, r, n, from, to, size]) => Array.from({ length: n }, (_, i) => {
   const a = -(from + (to - from) * (n > 1 ? i / (n - 1) : 0));
   return blob(r * Math.cos(a) * 1.05, y + .012 * Math.sin(i * 5), r * Math.sin(a) - .015, size * (1 + .1 * Math.sin(i * 3.7)));
 }));
 const scalp = () => blob(0, .29, -.035, .226, .19, .205);
+const parting = () => [blob(-.088, .378, .112, .12, .058, .075, .42), blob(.088, .378, .112, .12, .058, .075, -.42)];   // bangs
 // A bowl of hair, cut level round the back and sides. In front it's parted in the middle and falls to either side like curtains.
-function bowl(under) {
-  const S = THREE.MathUtils.smoothstep, sides = 44, rows = 9, top = under ? .37 : .52, p = [], at = [];
-  const round = (y) => under && y > .3 ? .208 : .262 * Math.sqrt(Math.max(.02, 1 - Math.max(0, (y - .27) / .25) ** 2.4));   // how far out it goes at each height
+// Or cut otherwise: edge gives how low it hangs at each angle from the front, 0 to pi (then again with its side: below 0 is her left), and flare how much wider it gets on the way down.
+function bowl(under, edge, flare = 0, parted = !edge) {
+  const S = THREE.MathUtils.smoothstep, sides = edge ? 80 : 44, rows = edge ? 14 : 9, part = parted ? 1 : 0, top = under ? .37 : .52, p = [], at = [];
+  const round = (y) => under && y > .3 ? .208 : .262 * Math.sqrt(Math.max(.02, 1 - Math.max(0, (y - .27) / .25) ** 2.4)) + flare * Math.max(0, .27 - y);   // how far out it goes at each height
   for (let i = 0; i <= rows; i++) for (let j = 0; j < sides; j++) {
-    const a = j / sides * Math.PI * 2, off = Math.min(a, Math.PI * 2 - a), low = Math.min(top - .02, .43 - .09 * S(off, 0, .4) - .17 * S(off, .35, 1.15)), k = Math.max(0, i - 1) / (rows - 1);
-    const y = low + (top - low) * Math.sin(k * Math.PI / 2), r = round(y) * (i ? 1 : .84) - (j ? 0 : .035);   // the first row turns in, for thickness
-    p.push(r * Math.sin(a), y - (j ? 0 : .012), -.018 + r * .97 * Math.cos(a));
+    const a = j / sides * Math.PI * 2, off = Math.min(a, Math.PI * 2 - a), low = Math.min(top - .02, edge ? edge(off, a > Math.PI ? off : -off) : .43 - .09 * S(off, 0, .4) - .17 * S(off, .35, 1.15)), k = Math.max(0, i - 1) / (rows - 1);
+    const y = low + (top - low) * Math.sin(k * Math.PI / 2), r = round(y) * (i ? 1 : .84) - (j ? 0 : .035 * part);   // the first row turns in, for thickness
+    p.push(r * Math.sin(a), y - (j ? 0 : .012 * part), -.018 + r * .97 * Math.cos(a));
     if (i < rows) { const q = i * sides + j, n = i * sides + (j + 1) % sides; at.push(q, n, q + sides, n, n + sides, q + sides); }
   }
   p.push(0, top + .002, -.018); for (let j = 0; j < sides; j++) at.push(rows * sides + j, rows * sides + (j + 1) % sides, (rows + 1) * sides);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(at); g.computeVertexNormals(); return g;
 }
+// An inked line on a bowl of hair, through [angle from the front, height] points, thinning out at the end.
+const crease = (points, radii = [.006, .006, .001]) => [strand(points.map(([a, y]) => { const r = .003 + .262 * Math.sqrt(1 - Math.max(0, (y - .27) / .25) ** 2.4); return [r * Math.sin(a), y, -.018 + r * .97 * Math.cos(a)]; }), radii), 'line'];
+// How high a hairline is at angle u, from its [angle, height] points in order.
+function along(line, u) { let i = 0; while (i < line.length - 2 && line[i + 1][0] < u) i++; return THREE.MathUtils.mapLinear(u, line[i][0], line[i + 1][0], line[i][1], line[i + 1][1]); }
+// Hair lying close on the head: a point `off` the skin at angle a from the front and height y, and a whole cap of it down to a hairline, `thick` all over.
+function onHead(a, y, off) {
+  let i = 0; while (i < HEAD.length - 2 && HEAD[i + 1][0] < y) i++;
+  const [A, B] = [HEAD[i], HEAD[i + 1]], k = (y - A[0]) / (B[0] - A[0]), mix = (n) => (A[n] || 0) * (1 - k) + (B[n] || 0) * k, v = new THREE.Vector3(mix(1) * Math.sin(a), y - .25, mix(3) + mix(2) * Math.cos(a));
+  v.setLength(v.length() + off); return [v.x, v.y + .25, v.z];
+}
+function sleek(hairline, thick) {
+  const sides = 80, rows = 16, p = [], at = [];
+  for (let i = 0; i <= rows; i++) for (let j = 0; j < sides; j++) {
+    const a = j / sides * Math.PI * 2, low = along(hairline, Math.min(a, Math.PI * 2 - a)), k = Math.max(0, i - 1) / (rows - 1);
+    p.push(...onHead(a, low + (.449 - low) * Math.sin(k * Math.PI / 2), i ? thick : -.01));
+    if (i < rows) { const q = i * sides + j, n = i * sides + (j + 1) % sides; at.push(q, n, q + sides, n, n + sides, q + sides); }
+  }
+  p.push(0, .452 + thick, 0); for (let j = 0; j < sides; j++) at.push(rows * sides + j, rows * sides + (j + 1) % sides, (rows + 1) * sides);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(at); g.computeVertexNormals(); return g;
+}
+// Hair that's tied back: its hairline is high on the forehead, goes over the ears, close behind them and down to the nape; and the lines where it's combed, on both sides.
+const PULLED = [[0, .388], [.5, .383], [.8, .352], [1.1, .292], [1.35, .25], [1.6, .232], [1.78, .208], [1.92, .155], [2.1, .115], [2.5, .085], [Math.PI, .072]];
+const combed = (...at) => [-1, 1].map((s) => [strand(at.map(([a, y]) => onHead(s * a, y, .029)), [.0005, .005, .0005]), 'strand']);
+// A bunch on side s: the hair draws together off the head, through a round tie, and out into the tail.
+function pigtail(s) {
+  const at = (off) => new THREE.Vector3(...onHead(s * 1.95, .355, off)), root = at(-.01), tie = at(.062), way = tie.clone().sub(root).normalize(), out = (d) => tie.clone().addScaledVector(way, d).toArray();
+  return [strand([root.toArray(), at(.03).toArray(), out(.01)], [.088, .06, .036]),
+    [new THREE.TorusGeometry(.036, .025, 8, 18).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), way)).translate(...tie.toArray()), 'tie'],
+    strand([out(-.005), out(.075), [s * .385, .3, -.15], [s * .385, .13, -.145], [s * .325, -.075, -.115]], [.034, .084, .1, .074, 0])];
+}
 export const HAIR = {
-  curls: { name: 'Curls', build: (under) => puffs([[.2, .185, 5, .62, 2.52, .085], ...(under ? [[.27, .205, 9, -.12, 3.26, .075]] : [[.32, .185, 9, -.35, 3.49, .09], [.42, .13, 8, 0, 5.5, .095], [.48, .02, 1, 0, 0, .11]])]) },
-  flat: { name: 'Flat top', build: (under) => under ? [] : [loft([[.31, .2, .19, -.012], [.36, .218, .208, -.012], [.56, .232, .218, -.012], [.585, .21, .198, -.012]], 18)] },
-  spikes: { name: 'Spikes', build: (under) => [scalp(), ...(under ? [] : [[0, .47, .0, .1, 0], [-.11, .43, .05, .25, .5], [.11, .43, .05, .25, -.5], [-.17, .35, -.04, -.1, .95], [.17, .35, -.04, -.1, -.95], [0, .42, .11, .75, .1], [-.09, .42, -.1, -.6, .45], [.09, .42, -.1, -.6, -.45], [0, .32, -.18, -1.15, 0]]
+  curls: { name: 'Curls', only: 'male', build: (under) => puffs([[.2, .185, 5, .62, 2.52, .085], ...(under ? [[.27, .205, 9, -.12, 3.26, .075]] : [[.32, .185, 9, -.35, 3.49, .09], [.42, .13, 8, 0, 5.5, .095], [.48, .02, 1, 0, 0, .11]])]) },
+  flat: { name: 'Flat top', only: 'male', build: (under) => under ? [] : [loft([[.31, .2, .19, -.012], [.36, .218, .208, -.012], [.56, .232, .218, -.012], [.585, .21, .198, -.012]], 18)] },
+  spikes: { name: 'Spikes', only: 'male', build: (under) => [scalp(), ...(under ? [] : [[0, .47, .0, .1, 0], [-.11, .43, .05, .25, .5], [.11, .43, .05, .25, -.5], [-.17, .35, -.04, -.1, .95], [.17, .35, -.04, -.1, -.95], [0, .42, .11, .75, .1], [-.09, .42, -.1, -.6, .45], [.09, .42, -.1, -.6, -.45], [0, .32, -.18, -1.15, 0]]
     .map(([x, y, z, rx, rz]) => new THREE.ConeGeometry(.085, .24, 9).translate(0, .07, 0).rotateX(rx).rotateZ(rz).translate(x, y, z)))] },
-  mohawk: { name: 'Mohawk', build: (under) => [[scalp(), .3], ...(under ? [] : [new THREE.TorusGeometry(.19, .055, 8, 20, 2.9).rotateY(-Math.PI / 2).rotateX(-.55).scale(.8, 1, 1).translate(0, .26, -.02),
+  mohawk: { name: 'Mohawk', only: 'male', build: (under) => [[scalp(), .3], ...(under ? [] : [new THREE.TorusGeometry(.19, .055, 8, 20, 2.9).rotateY(-Math.PI / 2).rotateX(-.55).scale(.8, 1, 1).translate(0, .26, -.02),
     ...[[.8, .19], [.42, .23], [.04, .25], [-.34, .25], [-.72, .24], [-1.1, .22], [-1.48, .19]].map(([a, tall]) => new THREE.ConeGeometry(.09, tall, 10).scale(.55, 1, 1).translate(0, .18 + tall / 2, 0).rotateX(a - .08).translate(0, .26, -.02))])] },
   buzz: { name: 'Buzzcut', build: () => [[scalp(), .72]] },
-  gelled: { name: 'Gelled bangs', build: (under) => [scalp(), ...(under ? [] : [blob(0, .4, .085, .165, .06, .075), ...[[-.145, .15, .5], [-.075, .19, .24], [0, .205, 0], [.075, .19, -.24], [.145, .15, -.5]]
+  gelled: { name: 'Gelled bangs', only: 'male', build: (under) => [scalp(), ...(under ? [] : [blob(0, .4, .085, .165, .06, .075), ...[[-.145, .15, .5], [-.075, .19, .24], [0, .205, 0], [.075, .19, -.24], [.145, .15, -.5]]
     .map(([x, tall, lean]) => new THREE.ConeGeometry(.062, tall, 10).scale(1, 1, .7).translate(0, tall / 2, 0).rotateX(.12).rotateZ(lean).translate(x, .4 - 1.6 * x * x, .12 - 2.6 * x * x))])] },
-  bowl: { name: 'Bowl cut', build: (under) => [bowl(under)] },
-  shaved: { name: 'Shaved', build: () => [] },
+  bowl: { name: 'Bowl cut', only: 'male', build: (under) => [bowl(under)] },
+  shaved: { name: 'Shaved', only: 'male', build: () => [] },
+  pigtails: { name: 'Pigtails', only: 'female', straight: true, build: () => [sleek(PULLED, .027), ...parting(), ...pigtail(-1), ...pigtail(1), [strand([.425, .4, .36, .32, .26, .2, .14, .09].map((y) => onHead(Math.PI, y, .03)), [.0005, .0055, .0005]), 'strand'],   // parted down the back
+    ...combed([2.85, .2], [2.6, .29], [2.35, .335]), ...combed([2.4, .13], [2.25, .21], [2.1, .28])] },
+  ponytail: { name: 'Ponytail', only: 'female', build: () => {   // pulled back tight, with lines where it's combed, into a high tail of three locks
+    return [sleek(PULLED, .027), ...combed([.95, .36], [1.7, .35], [2.6, .385]), ...combed([.6, .41], [1.5, .415], [2.5, .412]), ...combed([2.1, .16], [2.35, .26], [2.8, .355]), ...combed([2.75, .12], [2.85, .22], [2.98, .33]),
+      [blob(0, .412, -.178, .054, .054, .034), 'tie'],
+      strand([[0, .412, -.175], [0, .475, -.275], [0, .41, -.385], [0, .2, -.415], [.01, -.07, -.335]], [.036, .085, .1, .076, 0]),
+      strand([[.01, .42, -.205], [.055, .42, -.315], [.075, .25, -.385], [.085, .06, -.335]], [.03, .07, .06, 0]), strand([[-.01, .42, -.205], [-.055, .43, -.305], [-.075, .28, -.395], [-.07, .11, -.375]], [.03, .07, .056, 0])];
+  } },
+  // parted to one side, tied at the nape, the tail full in the middle and coming to a point
+  lowtail: { name: 'Low ponytail', only: 'female', build: () => {
+    // one smooth shape. The hairline, as [angle from the front, height]: from the part it sweeps down to the top of each ear, then hooks close behind it to the tie
+    const part = -.38, fits = (g) => g.scale(.89, .97, .89), behind = [[1.49, .233], [1.7, .226], [1.855, .208], [1.98, .165], [2.1, .122], [2.4, .092], [Math.PI, .075]];
+    const LEFT = [[.38, .455], [.55, .405], [.75, .352], [.95, .303], [1.15, .265], [1.32, .244], ...behind], RIGHT = [[-.38, .455], [0, .425], [.45, .372], [.8, .317], [1.1, .27], [1.3, .245], ...behind];
+    const edge = (a, side) => { const [line, u] = side < part ? [LEFT, -side] : [RIGHT, side]; return along(line, u); };
+    const [line] = crease([[-part, .452], [-part * 1.05, .475], [-part * 1.4, .497], [-part * 2.6, .514]]);
+    return [fits(bowl(false, edge, -.25)), [fits(line), 'line'], [blob(0, .098, -.205, .05, .048, .034), 'tie'],
+      strand([[0, .1, -.19], [0, .07, -.25], [0, -.04, -.285], [0, -.16, -.285], [0, -.32, -.26]], [.03, .056, .08, .072, 0]),
+      ...[-1, 1].map((k) => [strand([[k * .02, .02, -.336], [k * .034, -.07, -.357], [k * .022, -.18, -.349]], [.0005, .005, .0005]), 'strand'])];
+  } },
+  // one big ball, set back so the face and ears stay clear, with small puffs all over it
+  afro: { name: 'Afro', only: 'female', build: (under) => under ? [scalp()] : [scalp(), blob(0, .45, -.1, .355, .3, .3), blob(0, .27, -.13, .25, .2, .18), ...Array.from({ length: 70 }, (_, i) => {
+    const y = 1 - (i + .5) / 35, a = i * 2.39996, k = Math.sqrt(1 - y * y); return [.315 * k * Math.cos(a), .44 + .265 * y, -.1 + .26 * k * Math.sin(a), .072 + .008 * Math.sin(i * 4.1)];
+  }).filter(([x, y, z]) => z < .02 || y > .47 || Math.abs(x) > .2 && y > .33).map((q) => blob(...q))] },
+  // long: over the ears, so earrings are tucked in under it. This one's all one length, with straight bangs
+  bob: { name: 'Bob', only: 'female', long: true, build: () => {
+    const S = THREE.MathUtils.smoothstep, sides = [-1, 1].map((s) => crease([[s * .83, .312], [s * .81, .37], [s * .74, .425], [s * .58, .472]]));   // a line up each side of the bangs
+    return [bowl(false, (a) => .316 - .314 * S(a, .8, 1), .16), ...sides, blob(0, .13, -.1, .2, .15, .13)];
+  } },
+  // long, to the shoulders, falling to either side of the face
+  middle: { name: 'Middle part', only: 'female', long: true, build: () => { const S = THREE.MathUtils.smoothstep; return [bowl(false, (a) => .455 - .13 * S(a, 0, .55) - .415 * S(a, .5, 1.05), .1, true), blob(0, .1, -.1, .21, .18, .13)]; } },
+  // parted in the middle, tucked behind the ears, and down the back past the shoulders. straight: hangs as wide as the cheeks, whatever the chin (as pigtails do)
+  long: { name: 'Long', only: 'female', straight: true, build: () => {
+    const edge = [[0, .455], [.3, .425], [.6, .366], [.9, .303], [1.15, .264], [1.4, .24], [1.6, .23], [1.72, .205], [1.82, .1], [1.92, -.27], [2.3, -.315], [Math.PI, -.34]], fits = (g) => g.scale(.89, .97, .89);
+    return [fits(bowl(false, (a) => along(edge, a), 0, true)),   // and a few soft strands sweeping down and out from the crown, like the combed lines of tied hair: [angle, height] points
+      ...[[[2.98, .33], [2.9, .16], [2.78, -.06]], [[2.66, .24], [2.52, .06], [2.4, -.15]], [[3.28, .2], [3.36, .02], [3.44, -.2]], [[3.62, .32], [3.76, .13], [3.88, -.08]]].map((at) => [fits(crease(at, [.0005, .005, .0005])[0]), 'strand'])];
+  } },
+  // cropped sides, and the middle swept up into a ridge of locks that lean back, highest in front
+  faux: { name: 'Fauxhawk', only: 'female', build: (under) => [[sleek([[0, .425], [.5, .405], [.9, .335], [1.25, .275], [1.6, .25], [2, .205], [2.5, .165], [Math.PI, .15]], .014), .72], ...(under ? [] : [blob(0, .385, .02, .112, .095, .165),
+    strand([[0, .4, .02], [0, .415, -.07], onHead(Math.PI, .37, .012), onHead(Math.PI, .29, .012), onHead(Math.PI, .2, .014), onHead(Math.PI, .11, .012)], [.085, .088, .074, .057, .038, 0]),   // one smooth ridge down the back, to a point
+    ...[[.72, .215], [.4, .235], [.06, .215], [-.3, .175], [-.66, .125]].map(([a, tall], i) => {
+    const s = i % 2 ? 1 : -1, at = (r, back, x) => [s * x, .26 + r * Math.cos(a - back), -.02 + r * Math.sin(a - back)];
+    return strand([at(.13, 0, .018), at(.13 + tall * .55, .02, .022), at(.13 + tall, .2, .006)], [.085, .078, .01]);
+  })])] },
+  pixie: { name: 'Pixie', only: 'female', build: () => [scalp(), blob(0, .37, -.03, .218, .13, .2),
+    // pointed bangs, swept across from one side
+    ...[[[-.01, .445, .11], [-.11, .405, .135], [-.198, .268, .112]], [[.025, .43, .14], [-.045, .4, .175], [-.128, .292, .188]], [[.06, .42, .15], [.025, .392, .186], [-.03, .3, .218]], [[.1, .415, .135], [.105, .385, .165], [.082, .312, .205]], [[.12, .41, .105], [.152, .37, .125], [.178, .255, .13]]]
+      .map((at) => strand([[.085, .435, .05], ...at], [.05, .05, .046, .034, .018, .001])),
+    ...[-1, 1].map((s) => strand([[s * .145, .37, .02], [s * .162, .28, .045], [s * .186, .19, .07], [s * .186, .095, .1]], [.065, .056, .034, 0])),   // a wisp in front of each ear
+    // the back hugs the head, narrowing toward the middle of the nape
+    bowl(false, (a) => a < 1.8 ? .4 - .13 * THREE.MathUtils.smoothstep(a, 1, 1.8) : .27 - .13 * THREE.MathUtils.smoothstep(a, 1.7, 2.95), -.38).scale(.9, .97, .9),
+    // and is layered, everything sweeping down and forward to a flicked tip: [angle from the middle of the back, height] of the root and the tip, how far the tip stands off the head, and how thick
+    ...[[0, .2, .1, .0, .05, .046], [-.36, .2, -.44, .012, .045, .044], [.4, .2, .52, .015, .045, .044], [-.74, .22, -.96, .045, .035, .042], [.76, .22, .98, .045, .035, .042],   // long at the nape, close to the neck
+      [-.95, .33, -1.42, .1, .034, .06], [.95, .33, 1.42, .1, .034, .06],                                                                                                   // round behind each ear
+      [-.42, .38, -.8, .135, .036, .07], [.12, .39, -.12, .12, .036, .07], [.55, .38, .86, .14, .036, .068]]                                                                      // and full over the crown
+      .map(([a, y, b, low, off, r]) => strand([0, .35, .7, 1].map((k) => onHead(Math.PI + a + (b - a) * k * k, y + (low - y) * k, -.02 + (off + .02) * k * k)), [r * .8, r, r * .72, 0])),
+  ] },
 };
 
 // ---- faces ----
@@ -197,19 +327,37 @@ const jaw = (a, front, side) => front + (side - front) * THREE.MathUtils.smooths
 const tache = () => [-1, 1].map((s) => blob(s * .04, .106, .197, .052, .019, .022, s * -.28));
 export const BEARDS = {
   none: { name: 'None', build: () => [] },
-  stubble: { name: 'Stubble', faint: true, build: () => [patch(1.5, (a) => jaw(a, -.012, .06), (a) => jaw(a, .032, .19), .001)] },
-  moustache: { name: 'Mustache', build: tache },
-  handlebar: { name: 'Handlebar', build: () => [...tache(), ...[-1, 1].map((s) => new THREE.TorusGeometry(.026, .011, 6, 12, 3.6).rotateZ(s > 0 ? -2.4 : 1.95).translate(s * .098, .115, .183))] },
-  goatee: { name: 'Goatee', build: () => [blob(0, -.012, .166, .05, .046, .036), new THREE.ConeGeometry(.036, .07, 10).rotateX(Math.PI).translate(0, -.055, .168)] },
-  sideburns: { name: 'Sideburns', build: () => [-1, 1].map((s) => loft([[-.075, .02, .036], [-.05, .026, .05], [.03, .022, .04], [.09, .02, .034]]).translate(s * .192, .15, .062)) },
-  full: { name: 'Full beard', build: () => [patch(1.5, (a) => jaw(a, -.085, .05), (a) => jaw(a, .03, .22), .042), ...tache()] },
+  stubble: { name: 'Stubble', only: 'male', faint: true, build: () => [patch(1.5, (a) => jaw(a, -.012, .06), (a) => jaw(a, .032, .19), .001)] },
+  moustache: { name: 'Mustache', only: 'male', build: tache },
+  handlebar: { name: 'Handlebar', only: 'male', build: () => [...tache(), ...[-1, 1].map((s) => new THREE.TorusGeometry(.026, .011, 6, 12, 3.6).rotateZ(s > 0 ? -2.4 : 1.95).translate(s * .098, .115, .183))] },
+  goatee: { name: 'Goatee', only: 'male', build: () => [blob(0, -.012, .166, .05, .046, .036), new THREE.ConeGeometry(.036, .07, 10).rotateX(Math.PI).translate(0, -.055, .168)] },
+  sideburns: { name: 'Sideburns', only: 'male', build: () => [-1, 1].map((s) => loft([[-.075, .02, .036], [-.05, .026, .05], [.03, .022, .04], [.09, .02, .034]]).translate(s * .192, .15, .062)) },
+  full: { name: 'Full beard', only: 'male', build: () => [patch(1.5, (a) => jaw(a, -.085, .05), (a) => jaw(a, .03, .22), .042), ...tache()] },
+};
+
+// ---- eyebrows ----
+// Hers only. Each gives the shapes of one, round its own middle, for the side s (-1 or 1); the outer end is towards s
+const arch = (s, ys, radii, half = .05) => strand(ys.map((y, i) => { const x = half * (2 * i / (ys.length - 1) - 1); return [s * x, y, .004 - 3.2 * Math.max(0, x) ** 2]; }), radii);
+export const BROWS = {
+  natural: { name: 'Natural', build: () => [blob(0, 0, 0, .048, .0105, .018)] },
+  thin: { name: 'Thin', build: (s) => [arch(s, [-.006, .006, .008, -.006], [.0055, .006, .0055, .002])] },
+  thick: { name: 'Thick', build: () => [blob(0, .002, 0, .054, .0195, .02)] },
+  arched: { name: 'Arched', build: (s) => [arch(s, [-.003, .008, .017, -.008], [.0105, .0115, .0095, .002], .054)] },
+  rounded: { name: 'Rounded', build: (s) => [arch(s, [-.014, .008, .014, .008, -.014], [.007, .0095, .0095, .0095, .006])] },
+  straight: { name: 'Straight', build: (s) => [arch(s, [0, 0, 0, 0], [.0115, .0125, .012, .01], .052)] },
+  slit: { name: 'Slit', build: (s) => [arch(s, [-.004, .002, .004], [.012, .0125, .0115], .031).translate(-s * .022, 0, 0), arch(s, [.004, -.007], [.011, .003], .012).translate(s * .042, 0, -.006)] },
 };
 
 // ---- piercings ----
-// Any number at once. under: where the nose has its ring
+// Any number at once; she has one kind of earring at a time, in a colour of its own. under: where the nose has its ring
+const lobes = (shapes) => [-1, 1].flatMap((s) => shapes(s).map((g) => g.translate(s * (LOBE[0] + .012), LOBE[1], LOBE[2])));
 export const PIERCINGS = {
-  studs: { name: 'Studs', build: () => [-1, 1].map((s) => blob(s * (LOBE[0] + .012), LOBE[1], LOBE[2] + .012, .017)) },
-  hoops: { name: 'Hoops', build: () => [-1, 1].map((s) => new THREE.TorusGeometry(.036, .009, 6, 18).rotateY(.5 * s).translate(s * (LOBE[0] + .012), LOBE[1] - .034, LOBE[2])) },
+  studs: { name: 'Studs', ear: true, build: () => [-1, 1].map((s) => blob(s * (LOBE[0] + .012), LOBE[1], LOBE[2] + .012, .017)) },
+  hoops: { name: 'Hoops', ear: true, build: () => [-1, 1].map((s) => new THREE.TorusGeometry(.036, .009, 6, 18).rotateY(.5 * s).translate(s * (LOBE[0] + .012), LOBE[1] - .034, LOBE[2])) },
+  bighoops: { name: 'Big hoops', only: 'female', ear: true, build: () => lobes((s) => [new THREE.TorusGeometry(.064, .0095, 6, 24).rotateY(.5 * s).translate(0, -.062, 0)]) },
+  drops: { name: 'Drops', only: 'female', ear: true, build: () => lobes(() => [blob(0, 0, .012, .013), loft([[-.112, .006], [-.104, .02], [-.085, .027], [-.06, .018], [-.02, .005]], 10)]) },
+  stars: { name: 'Stars', only: 'female', ear: true, build: () => lobes((s) => [cutout(star(.044), .014).rotateY(.45 * s).translate(0, -.036, .012)]) },
+  hearts: { name: 'Hearts', only: 'female', ear: true, build: () => lobes((s) => [cutout(heart(.036), .014).rotateY(.45 * s).translate(0, -.036, .012)]) },
   nose: { name: 'Nose ring', build: (under) => [new THREE.TorusGeometry(.021, .0065, 6, 16).translate(0, under[0] - .006, under[1])] },
   brow: { name: 'Eyebrow', build: () => [blob(.128, .358, .188, .0125), blob(.137, .318, .186, .0125)] },
 };
@@ -229,14 +377,16 @@ export const ACCESSORIES = {
 
 // The body and its joints, dressed as `look` says.
 function build(root, look) {
-  const C = { ...LOOK.colors, ...look.colors }, of = (list, k) => list[look[k]] || list[LOOK[k]], shape = of(HEADS, 'head'), face = of(FACES, 'face'), eye = of(EYES, 'eyes'), nose = of(NOSES, 'nose'), beard = of(BEARDS, 'beard'), worn = (look.accessories || []).filter((a) => ACCESSORIES[a]);
+  const her = look.body === 'female', BASE = her ? HER_LOOK : LOOK, C = { ...BASE.colors, ...look.colors }, of = (list, k) => list[look[k]] || list[BASE[k]], shape = { ...of(HEADS, 'head') }, face = of(FACES, 'face'), eye = of(EYES, 'eyes'), nose = of(NOSES, 'nose'), beard = of(BEARDS, 'beard'), worn = (look.accessories || []).filter((a) => ACCESSORIES[a]);
   const hips = joint(root, 0, THIGH + SHIN + ANKLE, 0);
   hips.rotation.order = 'YXZ';
-  hips.add(part([[loft([[-.13, .12, .11], [-.06, .18, .14], [.08, .18, .14]]), C.pants]], true, 0));
+  hips.add(part([[loft(her ? [[-.13, .1, .095], [-.06, .155, .124], [.05, .15, .122], [.07, .14, .114]] : [[-.13, .12, .11], [-.06, .18, .14], [.08, .18, .14]]), C.pants]], true, 0));
 
-  // the t-shirt, a size too big, with a stripe round it
-  const shirt = cloth(loft([[-.17, .25, .185], [-.15, .278, .205], [-.1, .269, .198], [-.05, .259, .192], [0, .25, .185], [.06, .243, .178], [.17, .2265, .164], [.2, .222, .16], [.33, .215, .145], [.4, .16, .12], [.44, .09, .085]], 28), C.shirt, C.stripe, .06, .17);
-  const chest = joint(hips, 0, 0, 0, shirt.mesh, part([[loft([[.38, .062], [.52, .062]]), C.skin]]));
+  // his t-shirt, a size too big, with a stripe round it; hers, fitted and only down to the waist, with a star on the front
+  const TEE = [[.018, .15, .123], [.03, .162, .134], [.1, .153, .127], [.17, .153, .125], [.26, .166, .13], [.33, .172, .126], [.39, .13, .1], [.43, .072, .07]];
+  const shirt = her ? { mesh: part([[loft(TEE, 24), C.shirt]]), drape() {} } : cloth(loft([[-.17, .25, .185], [-.15, .278, .205], [-.1, .269, .198], [-.05, .259, .192], [0, .25, .185], [.06, .243, .178], [.17, .2265, .164], [.2, .222, .16], [.33, .215, .145], [.4, .16, .12], [.44, .09, .085]], 28), C.shirt, C.stripe, .06, .17);
+  const chest = joint(hips, 0, 0, 0, shirt.mesh, part([[loft([[.38, her ? .054 : .062], [.52, her ? .054 : .062]]), C.skin]]),
+    ...(her ? [part([[print(star(.088), TEE, .225, .005), 0x07040f], [print(star(.066), TEE, .225, .009), C.stripe]], false, .195)] : []));
 
   const at = new THREE.Vector3(), place = (x, y, z) => { bend(shape, at.set(x, y, z)); return [at.x, at.y, at.z]; };
   const fit = (list, ...more) => {   // a part, bent to the head's shape
@@ -247,25 +397,44 @@ function build(root, look) {
     fit([[loft(HEAD, 18), C.skin], ...[-1, 1].map((s) => [ear(s), C.skin])]),
     fit(nose.build().map((g) => [g, new THREE.Color(C.skin).multiplyScalar(.8).getHex()])),
     fit(face.mouth(), false));
-  const hair = (HAIR[look.hair] || HAIR[LOOK.hair]).build(worn.some((a) => ACCESSORIES[a].hat)); if (hair.length) head.add(fit(hair.map((g) => Array.isArray(g) ? [g[0], new THREE.Color(C.skin).lerp(new THREE.Color(C.hair), g[1]).getHex()] : [g, C.hair])));
+  const style = of(HAIR, 'hair'), whole = shape.wide; if (style.long || style.straight) shape.wide = [style.straight ? whole[1] : Math.max(whole[0], whole[1]), ...whole.slice(1)];   // long hair doesn't draw in to a narrow chin
+  const hair = style.build(worn.some((a) => ACCESSORIES[a].hat));
+  const own = new THREE.Color(C.hair), shade = own.getHSL({}).l < .06 ? own.clone().lerp(new THREE.Color(0xffffff), .035) : own.clone().multiplyScalar(.66);   // (very dark hair: a shade lighter, or it wouldn't show)
+  const drawn = (g) => g[1] === 'line' || g[1] === 'strand', lines = hair.filter(drawn); if (lines.length) head.add(fit(lines.map(([g, kind]) => [g, kind === 'line' ? 0x07040f : shade.getHex()]), false));
+  if (hair.length) head.add(fit(hair.filter((g) => !drawn(g)).map((g) => Array.isArray(g) ? [g[0], g[1] === 'tie' ? C.stripe : new THREE.Color(C.skin).lerp(new THREE.Color(C.hair), g[1]).getHex()] : [g, C.hair])));
+  shape.wide = whole;
   const whiskers = beard.build(); if (whiskers.length) head.add(fit(whiskers.map((g) => [g, beard.faint ? new THREE.Color(C.skin).lerp(new THREE.Color(C.hair), .38).getHex() : C.hair]), !beard.faint));
-  const metal = (look.piercings || []).filter((a) => PIERCINGS[a]).flatMap((a) => PIERCINGS[a].build(nose.under)); if (metal.length) head.add(fit(metal.map((g) => [g, C.metal])));
+  const wears = (ear) => (look.piercings || []).filter((a) => PIERCINGS[a] && !PIERCINGS[a].ear === !ear).flatMap((a) => PIERCINGS[a].build(nose.under)), metal = wears(false).map((g) => [g, C.metal]); if (metal.length) head.add(fit(metal));
+  const [lx, ly, lz] = place(...LOBE), earrings = wears(true).map((g) => { g.computeBoundingBox(); const s = Math.sign(g.boundingBox.min.x + g.boundingBox.max.x); return [g.translate(s * (lx - LOBE[0] - (style.long ? .038 : 0)), ly - LOBE[1], lz - LOBE[2]), her ? C.earrings : C.metal]; });
+  if (earrings.length) head.add(part(earrings));   // moved to where the ears are, but not bent
   for (const a of worn) { const { on, plain, build } = ACCESSORIES[a]; ({ head, chest })[on].add((on === 'head' ? fit : part)(build(C), !plain)); }
   const eyes = [-1, 1].map((s) => joint(head, ...place(s * .082, .235, .183),
     part([[blob(0, 0, 0, .056 * eye.wide, .072 * eye.tall, .03), WHITE]]),
     part([[blob(-s * .012, -.006, .026, .031, Math.min(.041, .062 * eye.tall), .01), C.eyes], [blob(-s * .012, -.006, .032, .016, Math.min(.024, .042 * eye.tall), .008), INK]], false),
+    ...(her ? [part([[.03, .5], [.054, .95]].map(([y, a]) => [blob(s * (y < .04 ? .062 : .047) * eye.wide, y * eye.tall, .012, .021, .0065, .008, s * a), INK]), false)] : []),   // lashes
     // the eyelid lies flat over the top of the eye, no bigger than the eye itself
     ...(eye.lid ? [part([[new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, Math.acos(1 - 2 * eye.lid)).scale(.058 * eye.wide, .074 * eye.tall, .044), C.skin]])] : [])));
-  const brows = [-1, 1].map((s) => joint(head, ...place(s * .085, .335, .198), part([[blob(0, 0, 0, .052, .015, .018, s * face.brow), C.hair]], false)));
+  const brows = [-1, 1].map((s) => joint(head, ...place(s * .085, .335, .198), part(her ? of(BROWS, 'brows').build(s).map((g) => [g.rotateZ(s * face.brow), C.hair]) : [[blob(0, 0, 0, .052, .015, .018, s * face.brow), C.hair]], false)));
 
   for (const b of brows) b.userData.y = b.position.y;
 
   const arms = [-1, 1].map((s) => {
+    if (her) {   // slimmer, with sleeves a quarter of the way down
+      const upper = joint(chest, s * .163, .345, 0, part([[loft([[-.24, .038], [-.1, .043], [.0, .044]]), C.skin], [loft([[-.098, .066, .064], [-.084, .077, .074], [-.02, .071, .068], [.04, .044, .044]]), C.shirt]]));
+      const lower = joint(upper, 0, -.22, 0, part([[loft([[-.24, .033], [-.1, .041], [.05, .039]]), C.skin], [blob(0, -.28, 0, .059, .072, .055), C.skin], [blob(-s * .018, -.262, .055, .023, .033, .027), C.skin]]));
+      return { s, upper, lower };
+    }
     const upper = joint(chest, s * .205, .345, 0, part([[loft([[-.23, .118, .112], [-.21, .128, .12], [-.1, .11, .105], [0, .092, .092], [.05, .05, .05]]), C.shirt]]));
     const lower = joint(upper, 0, -.22, 0, part([[loft([[-.24, .04], [-.1, .05], [.06, .05]]), C.skin], [blob(0, -.285, 0, .068, .078, .062), C.skin], [blob(-s * .02, -.265, .062, .026, .036, .03), C.skin]]));
     return { s, upper, lower };
   });
   const legs = [-1, 1].map((s) => {
+    if (her) {   // bellbottoms: close to the knee, then opening out all the way down
+      const thigh = joint(hips, s * .086, 0, 0, part([[loft([[-.41, .08, .084], [-.36, .085, .09], [-.2, .097, .103], [-.12, .093, .097], [-.04, .073, .077], [.03, .043, .048]]), C.pants]], true, 0));
+      const shin = joint(thigh, 0, -THIGH, 0, part([[cuff(loft([[-.385, .15, .165, .008], [-.375, .176, .2, .012], [-.33, .163, .184, .01], [-.25, .13, .144, .005], [-.17, .102, .11], [-.09, .085, .09], [-.02, .081, .086], [.05, .076, .08]], 28)), C.pants]], true, 0));
+      const foot = joint(shin, 0, -SHIN, 0, part([[loft([[-ANKLE + .035, .096, .175, .092], [-.02, .096, .166, .088], [.02, .08, .12, .036], [.07, .058, .066, -.01]]), C.shoes], [loft([[-ANKLE, .096, .175, .095], [-ANKLE + .012, .107, .191, .095], [-ANKLE + .04, .105, .187, .095]]), SOLE]], true, 0));
+      return { s, thigh, shin, foot };
+    }
     const thigh = joint(hips, s * .108, 0, 0, part([[loft([[-.41, .112, .116], [-.36, .122, .126], [-.2, .121, .124], [-.12, .102, .106], [-.04, .076, .08], [.03, .045, .05]]), C.pants]], true, 0));   // tapered at the top, where the shirt hides it
     // from the knee they flare, and bunch up in folds over the shoes
     const shin = joint(thigh, 0, -THIGH, 0, part([[cuff(loft([[-.385, .15, .16], [-.378, .2, .212, .008], [-.335, .204, .216, .008], [-.305, .172, .182, .004], [-.275, .184, .195, .004], [-.24, .177, .187], [-.215, .15, .158], [-.185, .158, .166], [-.13, .148, .154], [-.02, .124, .128], [.06, .1, .106]], 28)), C.pants]], true, 0));

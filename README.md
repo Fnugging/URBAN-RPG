@@ -14,7 +14,7 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `dusk.js`: the sky and the light, always dusk
 - `world.js`, `sculpt.js`: the ground, and what the terrain, paint and water brushes do to it
 - `roads.js`, `furrows.js`: drawn roads and ploughed fields
-- `character.js`: the player's character, how it's drawn and how it moves
+- `character.js`: the player's character, male or female, how it's drawn and how it moves
 - `creator.js`, `creator.css`: the character creation menu. It lists whatever hairstyles, faces and so on `character.js` has
 - `player.js`: the controls and the camera that follows
 - `solid.js`: walls, steps and curbs

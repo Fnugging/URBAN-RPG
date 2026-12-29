@@ -2,28 +2,33 @@
 // Opens by itself the first time someone plays, and from then on with C. The player stands where they are, close up, while each choice goes straight
 // onto them; the look is kept in the browser. New hairstyles, faces and piercings in character.js show up here on their own.
 import * as THREE from 'three';
-import { LOOK, HEADS, HAIR, EYES, NOSES, BEARDS, FACES, PIERCINGS, createCharacter } from './character.js';
+import { LOOK, HER_LOOK, HEADS, HAIR, EYES, NOSES, BROWS, BEARDS, FACES, PIERCINGS, createCharacter } from './character.js';
 
-const KEY = 'urban.look.v1';
+const KEY = 'urban.look.v1', OTHER = 'urban.look.other.v1';   // the look being worn, and the one last made for the other body
+const BODIES = { male: ['Male', LOOK], female: ['Female', HER_LOOK] };
 const HAIRS = [0x2a1a1f, 0x5b3322, 0x43265c, 0xa8431f, 0xf0b53c, 0xf7ead0, 0xf2551d, 0xff6fae, 0x2fa8a0, 0x3d5cc9];
 const CLOTH = [0xfff3dc, 0x35304a, 0xf23a3a, 0xf2551d, 0xffd42e, 0x3fd65a, 0x2fa8a0, 0x3d5cc9, 0x7d4bc4, 0xff6fae];
-const COLORS = {   // each colour of a look: what it's called, and what to offer. All but skin and metal have a wheel for any other colour too
+const RINGS = [0xffd24a, 0xdfe4f2, 0xe59a7f, 0xf23a3a, 0xf2551d, 0xff6fae, 0x7d4bc4, 0x3d5cc9, 0x2fa8a0, 0x3fd65a, 0xfff3dc, 0x35304a];
+const COLORS = {   // each colour of a look: what it's called, and what to offer. All but skin have a wheel for any other colour too
   skin: ['Skin', [0xf9d3ae, 0xecb383, 0xd6955f, 0xc07a45, 0x9c5c36, 0x7a452b, 0x573122]], hair: ['Hair', HAIRS],
   eyes: ['Eyes', [0x6b3f1d, 0x2b1a16, 0xb8792a, 0x3f8f4a, 0x2fa8a0, 0x3f7fd6, 0x8d93a6, 0x7d4bc4, 0xd8343a]],
-  metal: ['Metal', [0xffd24a, 0xdfe4f2]],
+  metal: ['Piercings', RINGS],
+  earrings: ['Earrings', RINGS],
   shirt: ['T-shirt', CLOTH], stripe: ['Stripe', CLOTH], pants: ['Pants', CLOTH], shoes: ['Shoes', CLOTH],
 };
-// The menu's tabs, in order. key: the part of the look a list is for. many: any number at once. view: how its pictures are taken (how far he's turned, how near)
+// The menu's tabs, in order. key: the part of the look a list is for. many: any number at once. view: how its pictures are taken (how far he's turned, how near).
+// only: for one body, like the same mark on the choices themselves. hers: what's different on the female one's menu
 const MENU = {
   head: { name: 'Head shape', key: 'head', list: HEADS, view: [0, 1.8] },
   hair: { name: 'Hair style', key: 'hair', list: HAIR, view: [.42, 2], colors: ['hair'] },
   nose: { name: 'Nose shape', key: 'nose', list: NOSES, view: [.62, 1.2] },
   eyes: { name: 'Eyes', key: 'eyes', list: EYES, view: [0, 1.15], colors: ['eyes'] },
+  brows: { name: 'Eyebrows', only: 'female', key: 'brows', list: BROWS, view: [0, 1.15] },
   skin: { name: 'Skin color', colors: ['skin'] },
-  piercings: { name: 'Piercings', key: 'piercings', many: true, list: PIERCINGS, view: [.3, 1.4], colors: ['metal'] },
-  beard: { name: 'Facial hair', key: 'beard', list: BEARDS, view: [.3, 1.41] },
+  piercings: { name: 'Piercings', key: 'piercings', many: true, list: PIERCINGS, view: [.3, 1.4], colors: ['metal'], hers: { colors: ['earrings', 'metal'], names: { metal: 'Other piercings' } } },
+  beard: { name: 'Facial hair', only: 'male', key: 'beard', list: BEARDS, view: [.3, 1.41] },
   face: { name: 'Expression', key: 'face', list: FACES, view: [0, 1.4] },
-  clothes: { name: 'Clothes', body: true, colors: ['shirt', 'stripe', 'pants', 'shoes'] },
+  clothes: { name: 'Clothes', body: true, colors: ['shirt', 'stripe', 'pants', 'shoes'], hers: { names: { stripe: 'Star and hair ties', pants: 'Jeans' } } },
 };
 // The tabs' icons, 32 by 32. The ones for colours show the colour he has: --hair and so on are set in mark()
 const ICONS = {
@@ -31,6 +36,7 @@ const ICONS = {
   hair: '<path d="M8 13c0 9 3 15 8 15s8-6 8-15z"/><path style="fill:var(--hair)" d="M7 17C2 16 2 10 6 9 5 4 11 2 14 5c3-4 9-3 10 1 5 0 6 7 2 9l-1 2c-1-3-3-4-5-4-4 1-8 1-10 0-2 1-2 2-3 4z"/>',
   nose: '<path d="M13 4c0 6-1 9-4 13-4 1-5 9 1 9 2 0 3 2 6 2s4-2 6-2c6 0 5-8 1-9-3-4-4-7-4-13"/><path class="line" d="M11.500 22.500h1.500M19 22.500h1.500"/>',
   eyes: '<path d="M2 17C8 6 24 6 30 17 24 27 8 27 2 17z"/><circle cx="16" cy="16.500" r="6" style="fill:var(--eyes)"/><circle class="dark" cx="16" cy="16.500" r="1.800"/><path class="line" d="M7 6 5 3M16 4V1M25 6l2-3"/>',
+  brows: '<path style="fill:var(--hair)" d="M3 13C8 4 21 3 29 11 21 9 11 10 5 16z"/><path class="line" d="M6 24c5-6 15-6 20 0"/><circle class="dark" cx="16" cy="24" r="2.500"/>',
   skin: '<g class="hand"><path d="M11 17V8M15.500 16V5.500M20 16V6.500M24 18v-8M10 22l-4-5M13 18h9v6h-9z"/><path style="stroke:var(--skin)" d="M11 17V8M15.500 16V5.500M20 16V6.500M24 18v-8M10 22l-4-5M13 18h9v6h-9z"/></g>',
   piercings: '<circle class="ring" cx="16" cy="17" r="9"/><circle class="gold" cx="16" cy="17" r="9"/><circle style="fill:var(--metal)" cx="16" cy="26" r="4"/>',
   beard: '<path class="dark" d="M16 13c-3-4-8-2-9 3-1 3-3 3-5 1 0 8 10 9 14 3 4 6 14 5 14-3-2 2-4 2-5-1-1-5-6-7-9-3z"/>',
@@ -38,25 +44,27 @@ const ICONS = {
   clothes: '<path style="fill:var(--shirt)" d="M11 4 2 9l3 7 4-2v14h14V14l4 2 3-7-9-5c-2 4-8 4-10 0z"/>',
 };
 const LISTS = Object.values(MENU).filter((m) => m.list);
+const suits = (thing, body) => !thing.only || thing.only === body, offered = (list, body) => Object.keys(list).filter((id) => suits(list[id], body));
+// She wears one kind of earring at a time: of these piercings, only the last kind.
+const oneEarring = (ids, body) => body === 'female' ? ids.filter((a, i) => !PIERCINGS[a].ear || !ids.slice(i + 1).some((b) => PIERCINGS[b].ear)) : ids;
 const css = (hex) => '#' + hex.toString(16).padStart(6, '0'), any = (list) => list[Math.floor(Math.random() * list.length)];
 
 // A look with anything missing or unknown put right.
 function tidy(look) {
-  const from = look && typeof look === 'object' ? look : {}, out = {};
+  const from = look && typeof look === 'object' ? look : {}, body = from.body === 'female' ? 'female' : 'male', base = BODIES[body][1], out = { body };
   for (const { key, many, list } of LISTS) {
-    const v = from[key];
-    if (many) out[key] = (Array.isArray(v) ? v : LOOK[key]).filter((a, i, all) => Object.hasOwn(list, a) && all.indexOf(a) === i);
-    else out[key] = Object.hasOwn(list, v) ? v : LOOK[key];
+    const v = from[key], ids = offered(list, body);
+    if (many) out[key] = oneEarring((Array.isArray(v) ? v : base[key]).filter((a, i, all) => ids.includes(a) && all.indexOf(a) === i), body);
+    else out[key] = ids.includes(v) ? v : base[key];
   }
   out.accessories = [];
-  out.colors = Object.fromEntries(Object.entries(LOOK.colors).map(([k, d]) => { const c = from.colors?.[k]; return [k, Number.isInteger(c) && c >= 0 && c <= 0xffffff ? c : d]; }));
-  if (!COLORS.metal[1].includes(out.colors.metal)) out.colors.metal = LOOK.colors.metal;
+  out.colors = Object.fromEntries(Object.entries(base.colors).map(([k, d]) => { const c = from.colors?.[k]; return [k, Number.isInteger(c) && c >= 0 && c <= 0xffffff ? c : d]; }));
   return out;
 }
-function saved() { try { const s = localStorage.getItem(KEY); return s ? tidy(JSON.parse(s)) : null; } catch { return null; } }
+function saved(key) { try { const s = localStorage.getItem(key); return s ? tidy(JSON.parse(s)) : null; } catch { return null; } }
 
 export function createCreator(player, canvas, keys, { h, btn }) {
-  const kept = saved();
+  const kept = saved(KEY);
   let look = kept || tidy(LOOK), fresh = !kept, on = false, tab = 'head', close = false, spin = 0, aim = 0, time = 0, drag = null, timer = 0;
   if (kept) player.setLook(look);
 
@@ -77,14 +85,16 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   }
 
   // ---- the panel ----
+  const menu = () => ({ ...MENU[tab], ...(look.body === 'female' && MENU[tab].hers) });   // the open tab
+  const bodies = Object.entries(BODIES).map(([id, [name]]) => btn(name, () => become(id), { 'data-body': id }));
   const tabs = h('div', { class: 'cc-tabs', role: 'tablist', onkeydown: (e) => {
-    const all = [...tabs.children], step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+    const all = [...tabs.children].filter((b) => !b.hidden), step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
     e.preventDefault(); const next = all[(all.findIndex((b) => b.id === 'cc-' + tab) + step + all.length) % all.length]; next.click(); next.focus();
   } });
   const title = h('div', { class: 'cc-name', 'aria-hidden': 'true' }), body = h('div', { class: 'cc-body', role: 'tabpanel' });
   const panel = h('section', { class: 'creator', hidden: true, 'aria-label': 'Create your character' },
-    h('h1', {}, 'Who are you?'), tabs, title, body,
-    h('div', { class: 'cc-foot' }, btn('Randomize', randomize), btn('Start over', () => change(tidy(LOOK))), btn('Done', leave, { class: 'cc-done' })));
+    h('h1', {}, 'Who are you?'), h('div', { class: 'cc-bodies', role: 'group', 'aria-label': 'Body' }, bodies), tabs, title, body,
+    h('div', { class: 'cc-foot' }, btn('Randomize', randomize), btn('Start over', () => change(tidy(BODIES[look.body][1]))), btn('Done', leave, { class: 'cc-done' })));
   for (const [id, m] of Object.entries(MENU)) {
     const b = btn('', () => { tab = id; aim = 0; close = !m.body; fill(); }, { role: 'tab', id: 'cc-' + id, 'aria-label': m.name, title: m.name });
     b.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true">${ICONS[id]}</svg>`; tabs.append(b);
@@ -93,23 +103,24 @@ export function createCreator(player, canvas, keys, { h, btn }) {
 
   const tiles = new Map(), dots = new Map();   // on the open tab: each choice's button and picture, and each colour's buttons
   function fill() {
-    const m = MENU[tab]; tiles.clear(); dots.clear(); body.replaceChildren(); body.scrollTop = 0; title.textContent = m.name; body.setAttribute('aria-labelledby', 'cc-' + tab);
-    for (const b of tabs.children) { const now = b.id === 'cc-' + tab; b.setAttribute('aria-selected', now); b.tabIndex = now ? 0 : -1; }
-    if (m.many) body.append(h('p', {}, 'Wear as many as you like.'));
-    if (m.list) body.append(h('div', { class: 'cc-grid' }, Object.entries(m.list).map(([id, { name }]) => {
-      const image = h('canvas', { width: 176, height: 176, 'aria-hidden': 'true' }), button = h('button', { type: 'button', onclick: () => pick(id) }, image, h('span', {}, name));
+    const m = menu(); tiles.clear(); dots.clear(); body.replaceChildren(); body.scrollTop = 0; title.textContent = m.name; body.setAttribute('aria-labelledby', 'cc-' + tab);
+    for (const b of tabs.children) { const now = b.id === 'cc-' + tab; b.setAttribute('aria-selected', now); b.tabIndex = now ? 0 : -1; b.hidden = !suits(MENU[b.id.slice(3)], look.body); }
+    for (const b of bodies) b.setAttribute('aria-pressed', b.dataset.body === look.body);
+    if (m.many) body.append(h('p', {}, look.body === 'female' ? 'One pair of earrings, and as many others as you like.' : 'Wear as many as you like.'));
+    if (m.list) body.append(h('div', { class: 'cc-grid' }, offered(m.list, look.body).map((id) => {
+      const image = h('canvas', { width: 176, height: 176, 'aria-hidden': 'true' }), button = h('button', { type: 'button', onclick: () => pick(id) }, image, h('span', {}, m.list[id].name));
       tiles.set(id, { button, image }); return button;
     })));
     for (const c of m.colors || []) {
-      const [name, list] = COLORS[c], row = list.map((hex) => [hex, h('button', { type: 'button', class: 'cc-dot', style: 'background:' + css(hex), title: css(hex), 'aria-label': `${name} ${css(hex)}`, onclick: () => dye(c, hex) })]);
-      const own = c !== 'skin' && c !== 'metal' && h('input', { type: 'color', title: 'Pick any color', 'aria-label': name + ': pick any color', oninput: () => dye(c, parseInt(own.value.slice(1), 16)) });
-      dots.set(c, { row, own }); if (m.list || m.colors.length > 1) body.append(h('h2', {}, m.list ? 'Color' : name));
+      const [plain, list] = COLORS[c], name = m.names?.[c] || plain, row = list.map((hex) => [hex, h('button', { type: 'button', class: 'cc-dot', style: 'background:' + css(hex), title: css(hex), 'aria-label': `${name} ${css(hex)}`, onclick: () => dye(c, hex) })]);
+      const own = c !== 'skin' && h('input', { type: 'color', title: 'Pick any color', 'aria-label': name + ': pick any color', oninput: () => dye(c, parseInt(own.value.slice(1), 16)) });
+      dots.set(c, { row, own }); if (m.list || m.colors.length > 1) body.append(h('h2', {}, m.list && m.colors.length < 2 ? 'Color' : name));
       body.append(h('div', { class: 'cc-dots' }, row.map(([, b]) => b), own ? h('label', { class: 'cc-any' }, own) : null));
     }
     mark(); draw();
   }
   function mark() {   // shows which choices he has on now
-    const m = MENU[tab]; for (const c in COLORS) panel.style.setProperty('--' + c, css(look.colors[c]));
+    const m = menu(); for (const c in COLORS) panel.style.setProperty('--' + c, css(look.colors[look.body === 'female' && c === 'metal' ? 'earrings' : c]));
     for (const [id, { button }] of tiles) button.setAttribute('aria-pressed', m.many ? look[m.key].includes(id) : look[m.key] === id);
     for (const [c, { row, own }] of dots) {
       const now = look.colors[c]; let found = false;
@@ -118,8 +129,8 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     }
   }
   function draw() {   // each choice as it would look on this character, with nothing in the way
-    const m = MENU[tab];
-    for (const [id, { image }] of tiles) portrait(image, { ...look, ...(m.key === 'nose' && { piercings: [] }), [m.key]: m.many ? [id] : id }, m.view);
+    const m = menu();
+    for (const [id, { image }] of tiles) portrait(image, { ...look, ...(m.key === 'nose' && { piercings: [] }), ...(m.key === 'brows' && { piercings: [], hair: 'ponytail' }), [m.key]: m.many ? [id] : id }, m.view);
   }
   function change(next) {
     look = next; player.setLook(look); mark(); clearTimeout(timer); timer = setTimeout(draw, 90);
@@ -129,11 +140,18 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   function pick(id) {
     const { key, many } = MENU[tab]; close = true;
     if (!many) { change({ ...look, [key]: id }); return; }
-    change({ ...look, [key]: look[key].includes(id) ? look[key].filter((a) => a !== id) : [...look[key], id] });
+    change({ ...look, [key]: look[key].includes(id) ? look[key].filter((a) => a !== id) : oneEarring([...look[key], id], look.body) });
+  }
+  function become(body) {   // the other body, as it was last left
+    if (body === look.body) return;
+    const before = look, last = saved(OTHER), next = last?.body === body ? last : tidy(BODIES[body][1]);
+    try { localStorage.setItem(OTHER, JSON.stringify(before)); } catch {}
+    if (!suits(MENU[tab], body)) tab = 'head';
+    change(next); clearTimeout(timer); fill();
   }
   function randomize() {
-    const next = { colors: Object.fromEntries(Object.keys(COLORS).map((c) => [c, any(COLORS[c][1])])) };
-    for (const { key, many, list } of LISTS) { const ids = Object.keys(list); next[key] = many ? [any(ids), any(ids)].slice(0, Math.floor(Math.random() * 3)) : any(ids); }
+    const next = { body: look.body, colors: Object.fromEntries(Object.keys(COLORS).map((c) => [c, any(COLORS[c][1])])) };
+    for (const { key, many, list } of LISTS) { const ids = offered(list, look.body); next[key] = many ? [any(ids), any(ids)].slice(0, Math.floor(Math.random() * 3)) : any(ids); }
     change(tidy(next));
   }
   function open() {
