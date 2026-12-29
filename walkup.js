@@ -42,12 +42,15 @@ const tread = (f, k) => { const go = (Z0 - Z1) / (f.n - 1), z = f.second ? Z1 + 
 // the flat's furniture, for both its shape and what's in the way: [x0, x1, z0, z1, height]
 const ROOM = { bed: [2.2, 4.25, -1.15, .35, .55], couch: [1.9, 3.9, 6.9, 7.9, .5], couchBack: [1.9, 3.9, 7.55, 7.9, 1.0], table: [2.3, 3.5, 5.5, 6.15, .42], tv: [2.2, 3.6, 2.75, 3.2, .55], counter: [-4.25, -3.6, 3.1, 5.6, .95], fridge: [-4.25, -3.5, 5.65, 6.4, 1.9], crate: [-1.65, -.75, 7.5, 8.0, .33], dresser: [-.25, .25, -1.12, .2, .95], shelf: [-1.42, -.62, 2.72, 3.05, 1.7] };
 
+// Each piece of furniture has a number, so that it can fade out of the way when it comes between him and the camera (see `gone` in models.js).
+// DRAWN: how high it's drawn, if that's higher than what he can stand on
+const PIECES = { bed: 1, couch: 2, couchBack: 2, table: 3, tv: 4, counter: 5, fridge: 6, crate: 7, dresser: 8, shelf: 9 }, STOCK = { left: 11, aisle: 12, counter: 13, chest: 14, coolers: 15, island: 16 }, DRAWN = { 1: 1.1, 4: 1.4, 5: 2.25, 8: 1.25, 13: 1.45 };
 
 // What can be stood on, what's in the way and what can be climbed (see solid.js)
 export const walkupSolid = (() => {
   const list = [], F = FRONT, lift = (y) => y === undefined ? undefined : y + PAVEMENT;
   const add = (x0, x1, z0, z1, top, bottom, end, frame) => list.push([x0, x1, z0, z1, lift(top), lift(bottom), lift(end), frame]);
-  const wall = (...b) => { const i = list.length; add(...b); list[i][8] = true; };   // (one the camera can't see through, however thin)
+  const wall = (...b) => { const i = list.length; add(...b); list[i][8] = true; return list[i]; };   // (one the camera can't see through, however thin)
   const [G2, , G4] = FLOORS, W = .54;
   // the hall, and the shop and the rest of the ground floor beside it
   wall(-HALF, -IN, BACK, F, TOP); wall(-HALF, DOOR.x - DOOR.w / 2, F - T, F, G2 - .3); wall(DOOR.x + DOOR.w / 2, HALL, F - T, F, G2 - .3); wall(-IN, HALL, F - T, F, G2 - .3, DOOR.h);
@@ -59,7 +62,8 @@ export const walkupSolid = (() => {
   wall(HALL, HALF - CUT, F - T, F, LOW); wall(HALF - T, HALF, BACK, F - CUT, LOW);
   for (const d of [-1, 1]) wall(d < 0 ? -LONGWISE : ENTRY.w / 2, d < 0 ? -ENTRY.w / 2 : LONGWISE, -T, 0, LOW, undefined, undefined, SLANT);
   wall(-LONGWISE, LONGWISE, -T, 0, LOW, ENTRY.h, undefined, SLANT);
-  for (const [x0, x1, z0, z1, h] of Object.values(SHOP)) wall(x0, x1, z0, z1, h);
+  const piece = (n, x0, x1, z0, z1, h, y = 0) => { const b = wall(x0, x1, z0, z1, y + h, y || undefined); b[9] = n; b[10] = lift(y + (DRAWN[n] || h)); };
+  for (const k in SHOP) piece(STOCK[k], ...SHOP[k]);
   // the floors: other people's flats, solid, and the landings outside them
   add(WELL, HALF, BACK, F, G4, G2 - .3); add(-HALF, WELL, LAND, F, G4, G2 - .3); for (const y of FLOORS) add(-IN, WELL, Z0, LAND, y, y - .3);
   for (const f of FLIGHTS) for (let k = 1; k < f.n; k++) { const b = tread(f, k); wall(...b, f.ground ? undefined : b[4] - .35); }
@@ -72,7 +76,7 @@ export const walkupSolid = (() => {
   wall(WELL - .1, WELL + .1, BED_BACK, LAND, ROOF, G4);
   const across = (x0, x1, ...rest) => wall(x0, x1, LAND - .1, LAND + .1, ...rest);
   across(-HALF, FLAT.x - FLAT.w / 2, ROOF, G4); across(FLAT.x + FLAT.w / 2, ARCH[0], ROOF, G4); across(ARCH[1], HALF, ROOF, G4); across(-HALF, HALF, ROOF, G4 + FLAT.h);
-  for (const [x0, x1, z0, z1, h] of Object.values(ROOM)) wall(x0, x1, z0, z1, G4 + h, G4);
+  for (const k in ROOM) piece(PIECES[k], ...ROOM[k], G4);
   add(-HALF, HALF, BACK, F, ROOF, CEIL);
   add(OPEN - W, OPEN + W, F - T, F, G4 + 2.55, G4 + .6); list[list.length - 1][8] = 'air';   // the camera stays in when he climbs out of the window
   add(-HALF, HALF + OVER, F - .5, F + OVER, TOP, TOP - 1); add(HALF - .5, HALF + OVER, BACK, F, TOP, TOP - 1); add(-HALF, -HALF + .3, BACK, F, TOP); add(-HALF, HALF, BACK, BACK + .3, TOP);
@@ -256,7 +260,9 @@ export function walkupGeometry({ seed = 1 } = {}) {
   kit.light = 4.5; word(put(side, .9, 0, 0), 'GROCERY', .5, C.yellow, 2.2, .01); kit.light = 0;
 
   // round the corner: milk crates
+  kit.piece = 31;
   for (const [k, hex] of [[0, C.door], [1, C.red]]) { const m = put(side, -.7 + k * .03, k * .36, .27, k * .18); box(m, hex, -.24, .24, 0, .34, -.2, .2, -.03); for (const x of [-.13, 0, .13]) box(m, INK, x - .035, x + .035, .1, .24, .2, .208, 0); }
+  kit.piece = 0;
   // ---- the front door's surround: stone, a lit window over it, and a lamp ----
   {
     const m = put(front, DOOR.x, 0, 0), w = DOOR.w / 2;
@@ -269,7 +275,7 @@ export function walkupGeometry({ seed = 1 } = {}) {
   // ---- inside ----
   // What's in here glows a little of its own colour, as lit rooms do (kind 3: see models.js)
   const line = 0x3a2450, wood = 0xd0935a, plank = 0xb0733f, mint = 0x5fbfa6, mintDark = 0x2f8f86, plaster = 0xf3d9a4, lilac = 0x9a86dc, trim = 0xfff0cf, floor = at(0, 0, 0);
-  const inside = (hex, x0, x1, y0, y1, z0, z1, ink = 0) => { kit.light = 3.5; box(null, hex, x0, x1, y0, y1, z0, z1, ink); kit.light = 0; };
+  const inside = (hex, x0, x1, y0, y1, z0, z1, ink = 0) => { kit.light = tone(kit, 3); box(null, hex, x0, x1, y0, y1, z0, z1, ink); kit.light = 0; };
   // a wall seen from inside: x along it, z into the room, with a skirting board; `low` is the colour of its lower part
   const panel = (m, hex, x0, x1, y0, y1, { holes = [], deep = 0, low } = {}) => {
     kit.light = 3.5; sheet(m, hex, x0, x1, y0, y1, holes, deep);
@@ -344,43 +350,47 @@ export function walkupGeometry({ seed = 1 } = {}) {
 }
 
 // Everything in the flat. put(colour, x0, x1, y0, y1, z0, z1): a box, y from its floor
+// what the next shapes light up as: this kind, and which piece of furniture they're part of
+const tone = (kit, kind) => kind + (kit.piece ? .6 + kit.piece * .01 : .5);
 function furnish(put, kit, Y) {
-  const R = ROOM, { at, ball } = kit, lit = (f) => { kit.light = 3.5; f(); kit.light = 0; }, m = at(0, Y, 0);
-  { const [a, b, c, d] = R.bed;   // the bed, its head to the corner wall
+  const R = ROOM, { at, ball } = kit, lit = (f) => { kit.light = tone(kit, 3); f(); kit.light = 0; }, m = at(0, Y, 0);
+  { const [a, b, c, d] = R.bed; kit.piece = PIECES.bed;   // the bed, its head to the corner wall
     put(C.woodDark, a, b, .08, .3, c, d); put(C.cream, a + .04, b, .3, .5, c + .03, d - .03); put(C.door, a + .02, b - .65, .34, .57, c, d); put(0x5c9bf0, b - .8, b - .62, .36, .6, c, d); put(C.ice, b - .55, b - .1, .5, .68, c + .3, d - .3); put(C.wood, b - .06, b + .02, .08, 1.1, c, d); }
-  { const [a, b, c, d, h] = R.dresser; put(C.wood, a, b, .06, h, c, d); for (const y of [.12, .4, .68]) { put(C.woodDark, b, b + .02, y, y + .23, c + .06, d - .06, 0); lit(() => { for (const z of [.33, 1.0]) ball(m, C.yellow, b + .04, y + .12, c + z, .035, -.012); }); } put(C.red, a + .1, a + .4, h, h + .3, c + .2, c + .6); }
-  { const [a, b, c, d] = R.couch; put(C.cornice, a, b, .1, .5, c, d); put(C.cornice, a, b, .4, 1.0, d - .35, d); for (const x of [a, b - .22]) put(C.corniceDark, x, x + .22, .1, .72, c, d); for (const x of [a + .25, (a + b) / 2 + .02]) put(C.corniceLight, x, x + .74, .5, .62, c - .02, d - .34); }
-  { const [a, b, c, d, h] = R.table; put(C.wood, a, b, h - .07, h, c, d); for (const x of [a + .05, b - .13]) for (const z of [c + .05, d - .13]) put(C.woodDark, x, x + .08, 0, h - .07, z, z + .08, 0); put(C.red, a + .2, a + .75, h, h + .05, c + .1, c + .5); put(C.greenDark, b - .3, b - .18, h, h + .16, c + .2, c + .32); }
-  { const [a, b, c, d, h] = R.tv; put(C.woodDark, a, b, .08, h, c, d); put(C.lintel, a + .22, b - .22, h, h + .8, c + .02, d - .05); kit.light = 4.5; kit.box(at((a + b) / 2, Y, d - .05), C.shine, -.36, .24, h + .14, h + .66, 0, .02, .015); kit.light = 0; put(C.metalDark, b - .4, b - .28, h + .4, h + .6, d - .05, d - .02, 0); for (const s of [-1, 1]) lit(() => kit.add(new THREE.CylinderGeometry(.014, .014, .5, 5).rotateZ(s * -.5).translate((a + b) / 2 + s * .12, h + 1.0, (c + d) / 2), C.metal, m, -.012)); }
-  { const [a, b, c, d, h] = R.counter; put(C.greenDark, a, b, .06, h - .07, c, d); put(C.cream, a, b + .04, h - .07, h, c - .02, d); for (let z = c + .06; z < d - .5; z += .82) { put(C.green, b, b + .02, .16, h - .18, z, z + .7, .014); }
+  { const [a, b, c, d, h] = R.dresser; kit.piece = PIECES.dresser; put(C.wood, a, b, .06, h, c, d); for (const y of [.12, .4, .68]) { put(C.woodDark, b, b + .02, y, y + .23, c + .06, d - .06, 0); lit(() => { for (const z of [.33, 1.0]) ball(m, C.yellow, b + .04, y + .12, c + z, .035, -.012); }); } put(C.red, a + .1, a + .4, h, h + .3, c + .2, c + .6); }
+  { const [a, b, c, d] = R.couch; kit.piece = PIECES.couch; put(C.cornice, a, b, .1, .5, c, d); put(C.cornice, a, b, .4, 1.0, d - .35, d); for (const x of [a, b - .22]) put(C.corniceDark, x, x + .22, .1, .72, c, d); for (const x of [a + .25, (a + b) / 2 + .02]) put(C.corniceLight, x, x + .74, .5, .62, c - .02, d - .34); }
+  { const [a, b, c, d, h] = R.table; kit.piece = PIECES.table; put(C.wood, a, b, h - .07, h, c, d); for (const x of [a + .05, b - .13]) for (const z of [c + .05, d - .13]) put(C.woodDark, x, x + .08, 0, h - .07, z, z + .08, 0); put(C.red, a + .2, a + .75, h, h + .05, c + .1, c + .5); put(C.greenDark, b - .3, b - .18, h, h + .16, c + .2, c + .32); }
+  { const [a, b, c, d, h] = R.tv; kit.piece = PIECES.tv; put(C.woodDark, a, b, .08, h, c, d); put(C.lintel, a + .22, b - .22, h, h + .8, c + .02, d - .05); kit.light = tone(kit, 4); kit.box(at((a + b) / 2, Y, d - .05), C.shine, -.36, .24, h + .14, h + .66, 0, .02, .015); kit.light = 0; put(C.metalDark, b - .4, b - .28, h + .4, h + .6, d - .05, d - .02, 0); for (const s of [-1, 1]) lit(() => kit.add(new THREE.CylinderGeometry(.014, .014, .5, 5).rotateZ(s * -.5).translate((a + b) / 2 + s * .12, h + 1.0, (c + d) / 2), C.metal, m, -.012)); }
+  { const [a, b, c, d, h] = R.counter; kit.piece = PIECES.counter; put(C.greenDark, a, b, .06, h - .07, c, d); put(C.cream, a, b + .04, h - .07, h, c - .02, d); for (let z = c + .06; z < d - .5; z += .82) { put(C.green, b, b + .02, .16, h - .18, z, z + .7, .014); }
     put(C.metal, b - .02, b + .05, .1, h - .1, d - .78, d - .04); put(INK, a + .06, b - .04, h, h + .03, d - .74, d - .08, 0); put(C.red, a + .15, a + .45, h + .03, h + .22, d - .64, d - .34); put(C.metalDark, a + .12, b - .12, h, h + .012, c + .3, c + .85, 0); put(C.metal, a + .06, a + .1, h, h + .3, c + .55, c + .59, -.012);
     put(C.greenDark, a, a + .35, 1.6, 2.25, c, d); for (let z = c + .06; z < d - .5; z += .82) put(C.green, a + .35, a + .37, 1.68, 2.17, z, z + .7, .014); }
-  { const [a, b, c, d, h] = R.fridge; put(C.ice, a, b, .06, h, c, d); put(C.metalDark, b, b + .015, 1.25, 1.28, c, d, 0); put(C.metal, b, b + .06, .7, 1.15, c + .08, c + .13, -.012); put(C.yellow, b, b + .015, 1.45, 1.6, c + .4, c + .55, 0); put(C.red, b, b + .015, 1.4, 1.5, c + .25, c + .33, 0); }
-  { const [a, b, c, d, h] = R.crate; put(C.wood, a, b, 0, h, c, d); for (const y of [.09, .2]) put(C.woodDark, a - .005, b + .005, y, y + .03, c - .008, d, 0); }   // a step up to the open window
-  { const [a, b, c, d, h] = R.shelf; put(C.woodDark, a, b, 0, h, c, d); const tones = [C.red, C.yellow, C.door, C.green, C.cornice, 0xff4f9e]; for (let k = 0; k < 4; k++) { put(C.lintel, a + .05, b - .05, .1 + k * .4, .44 + k * .4, d, d + .01, 0); for (let i = 0; i < 7; i++) if ((i * 5 + k * 3) % 8) put(tones[(i * 2 + k * 3) % 6], a + .07 + i * .094, a + .15 + i * .094, .1 + k * .4, .34 + k * .4 + (i * k % 3) * .03, d, d + .05, .008); } }
+  { const [a, b, c, d, h] = R.fridge; kit.piece = PIECES.fridge; put(C.ice, a, b, .06, h, c, d); put(C.metalDark, b, b + .015, 1.25, 1.28, c, d, 0); put(C.metal, b, b + .06, .7, 1.15, c + .08, c + .13, -.012); put(C.yellow, b, b + .015, 1.45, 1.6, c + .4, c + .55, 0); put(C.red, b, b + .015, 1.4, 1.5, c + .25, c + .33, 0); }
+  { const [a, b, c, d, h] = R.crate; kit.piece = PIECES.crate; put(C.wood, a, b, 0, h, c, d); for (const y of [.09, .2]) put(C.woodDark, a - .005, b + .005, y, y + .03, c - .008, d, 0); }   // a step up to the open window
+  { const [a, b, c, d, h] = R.shelf; kit.piece = PIECES.shelf; put(C.woodDark, a, b, 0, h, c, d); const tones = [C.red, C.yellow, C.door, C.green, C.cornice, 0xff4f9e]; for (let k = 0; k < 4; k++) { put(C.lintel, a + .05, b - .05, .1 + k * .4, .44 + k * .4, d, d + .01, 0); for (let i = 0; i < 7; i++) if ((i * 5 + k * 3) % 8) put(tones[(i * 2 + k * 3) % 6], a + .07 + i * .094, a + .15 + i * .094, .1 + k * .4, .34 + k * .4 + (i * k % 3) * .03, d, d + .05, .008); } }
+  kit.piece = 0;
   // a rug, posters, and shades for the lamps
   put(C.brickDark, 1.5, 4.0, 0, .012, 4.2, 6.8, 0); put(C.corniceLight, 1.62, 3.88, 0, .016, 4.32, 6.68, 0); put(C.red, 1.8, 3.7, 0, .02, 4.5, 6.5, 0);
   const wall = 2.7; put(C.door, -3.95, -3.2, 1.2, 2.2, wall, wall + .02, .02); put(C.yellow, -3.75, -3.4, 1.55, 1.9, wall + .02, wall + .03, 0); put(C.yellow, 2.35, 3.05, 1.65, 2.4, wall, wall + .02, .02); put(C.red, 2.5, 2.9, 1.85, 2.2, wall + .02, wall + .03, 0);
   put(0xff4f9e, .6, 1.5, 1.35, 2.15, -1.2, -1.18, .02); put(C.cream, .75, 1.35, 1.5, 2.0, -1.18, -1.17, 0);
-  for (const [x, z] of [[.2, 5.4], [1.6, .8]]) { put(INK, x - .012, x + .012, 2.45, 2.9, z - .012, z + .012, 0); lit(() => kit.add(new THREE.CylinderGeometry(.1, .27, .2, 10, 1).translate(x, 2.38, z), C.red, m, -.025)); kit.light = 4.5; ball(m, C.yellow, x, 2.27, z, .1, 0); kit.light = 0; }
+  for (const [x, z] of [[.2, 5.4], [1.6, .8]]) { put(INK, x - .012, x + .012, 2.45, 2.9, z - .012, z + .012, 0); lit(() => kit.add(new THREE.CylinderGeometry(.1, .27, .2, 10, 1).translate(x, 2.38, z), C.red, m, -.025)); kit.light = tone(kit, 4); ball(m, C.yellow, x, 2.27, z, .1, 0); kit.light = 0; }
 }
 
 // Everything in the bodega. put(colour, x0, x1, y0, y1, z0, z1, ink)
 function stock(put, kit, rand) {
-  const S = SHOP, { at, ball } = kit, tones = [C.red, C.green, C.yellow, 0xff4f9e, C.door, C.cream, C.cornice, 0x9a4fd0], lit = (f) => { kit.light = 3.5; f(); kit.light = 0; };
+  const S = SHOP, { at, ball } = kit, tones = [C.red, C.green, C.yellow, 0xff4f9e, C.door, C.cream, C.cornice, 0x9a4fd0], lit = (f) => { kit.light = tone(kit, 3); f(); kit.light = 0; };
   // a row of tins and packets along x (or z), on a shelf at y, filling a depth
   const row = (along, a, b, y, d0, d1, high = .3) => { for (let u = a + .05; u < b - .14;) { const w = .13 + rand() * .15, h = high * (.6 + rand() * .4), hex = tones[Math.floor(rand() * 8)]; const e = Math.min(b - .03, u + w); if (along === 'x') put(hex, u, e, y, y + h, d0, d1, 0); else put(hex, d0, d1, y, y + h, u, e, 0); u = e + .035; } };
-  { const [a, b, c, d, h] = S.left; put(C.woodDark, a, a + .06, 0, h, c, d, 0); for (let y = .08; y < h; y += .45) { put(C.wood, a, b, y - .06, y, c, d, .012); row('z', c, d, y, a + .08, b - .04, .34); } }
-  for (const [a, b, c, d, h] of [S.aisle]) { const m = (a + b) / 2; put(C.metalDark, m - .03, m + .03, 0, h, c, d, 0); for (const y of [.12, .56, 1.0]) { put(C.metal, a, b, y - .06, y, c, d, .012); row('z', c, d, y, a + .04, m - .05, .32); row('z', c, d, y, m + .05, b - .04, .32); } for (const z of [c, d]) put(C.red, a, b, 0, h, z - .03, z + .03, .015); }
-  { const [a, b, c, d, h] = S.island, m = (c + d) / 2; put(C.metalDark, a, b, 0, h, m - .03, m + .03, 0); for (const y of [.12, .6]) { put(C.metal, a, b, y - .06, y, c, d, .012); row('x', a, b, y, c + .04, m - .05, .34); row('x', a, b, y, m + .05, d - .04, .34); } for (const x of [a, b]) put(C.yellow, x - .03, x + .03, 0, h, c, d, .015); }
-  { const [a, b, c, d, h] = S.coolers, n = 5, w = (b - a) / n; put(C.lintel, a, b, 0, h, c, d - .12, 0); put(C.door, a, b, h - .28, h, c, d, .02); put(C.lintel, a, b, 0, .16, c, d, .015);
-    for (let i = 0; i < n; i++) { const x = a + i * w; kit.light = 4.5; kit.box(at(x + w / 2, 0, d - .12), C.shine, -w / 2 + .05, w / 2 - .05, .18, h - .3, 0, .01, 0); kit.light = 0; for (const y of [.2, .68, 1.16, 1.62]) { put(C.metal, x + .05, x + w - .05, y - .03, y, d - .11, d - .02, 0); for (let u = x + .09; u < x + w - .14; u += .125) { const hex = tones[(i * 3 + Math.round(y * 5)) % 8]; put(hex, u, u + .085, y, y + .24, d - .1, d - .03, 0); put(hex, u + .025, u + .06, y + .24, y + .32, d - .09, d - .045, 0); } }
+  { kit.piece = STOCK.left; const [a, b, c, d, h] = S.left; put(C.woodDark, a, a + .06, 0, h, c, d, 0); for (let y = .08; y < h; y += .45) { put(C.wood, a, b, y - .06, y, c, d, .012); row('z', c, d, y, a + .08, b - .04, .34); } }
+  for (const [a, b, c, d, h] of [S.aisle]) { kit.piece = STOCK.aisle; const m = (a + b) / 2; put(C.metalDark, m - .03, m + .03, 0, h, c, d, 0); for (const y of [.12, .56, 1.0]) { put(C.metal, a, b, y - .06, y, c, d, .012); row('z', c, d, y, a + .04, m - .05, .32); row('z', c, d, y, m + .05, b - .04, .32); } for (const z of [c, d]) put(C.red, a, b, 0, h, z - .03, z + .03, .015); }
+  { kit.piece = STOCK.island; const [a, b, c, d, h] = S.island, m = (c + d) / 2; put(C.metalDark, a, b, 0, h, m - .03, m + .03, 0); for (const y of [.12, .6]) { put(C.metal, a, b, y - .06, y, c, d, .012); row('x', a, b, y, c + .04, m - .05, .34); row('x', a, b, y, m + .05, d - .04, .34); } for (const x of [a, b]) put(C.yellow, x - .03, x + .03, 0, h, c, d, .015); }
+  { kit.piece = STOCK.coolers; const [a, b, c, d, h] = S.coolers, n = 5, w = (b - a) / n; put(C.lintel, a, b, 0, h, c, d - .12, 0); put(C.door, a, b, h - .28, h, c, d, .02); put(C.lintel, a, b, 0, .16, c, d, .015);
+    for (let i = 0; i < n; i++) { const x = a + i * w; kit.light = tone(kit, 4); kit.box(at(x + w / 2, 0, d - .12), C.shine, -w / 2 + .05, w / 2 - .05, .18, h - .3, 0, .01, 0); kit.light = 0; for (const y of [.2, .68, 1.16, 1.62]) { put(C.metal, x + .05, x + w - .05, y - .03, y, d - .11, d - .02, 0); for (let u = x + .09; u < x + w - .14; u += .125) { const hex = tones[(i * 3 + Math.round(y * 5)) % 8]; put(hex, u, u + .085, y, y + .24, d - .1, d - .03, 0); put(hex, u + .025, u + .06, y + .24, y + .32, d - .09, d - .045, 0); } }
       put(C.lintel, x - .035, x + .035, .16, h - .28, d - .1, d, .01); put(C.metal, x + w - .11, x + w - .07, .9, 1.35, d, d + .05, .01); } put(C.lintel, b - .035, b + .035, 0, h, c, d, .01); }
-  { const [a, b, c, d, h] = S.chest; put(C.ice, a, b, .05, h, c, d, .02); put(0x5c9bf0, a + .06, b - .06, h, h + .012, c + .06, d - .06, 0); put(C.red, a - .012, a, .3, .6, c + .1, d - .1, 0); }
-  { const [a, b, c, d, h] = S.counter; put(C.door, a, b, 0, h - .07, c, d, .02); put(C.yellow, a - .012, a, .35, .6, c, d, 0); put(C.cream, a - .06, b + .04, h - .07, h, c - .04, d + .04, .02);
+  { kit.piece = STOCK.chest; const [a, b, c, d, h] = S.chest; put(C.ice, a, b, .05, h, c, d, .02); put(0x5c9bf0, a + .06, b - .06, h, h + .012, c + .06, d - .06, 0); put(C.red, a - .012, a, .3, .6, c + .1, d - .1, 0); }
+  { kit.piece = STOCK.counter; const [a, b, c, d, h] = S.counter; put(C.door, a, b, 0, h - .07, c, d, .02); put(C.yellow, a - .012, a, .35, .6, c, d, 0); put(C.cream, a - .06, b + .04, h - .07, h, c - .04, d + .04, .02);
     put(C.metalDark, a + .1, b - .02, h, h + .16, c + 1.35, c + 1.85, .02); put(C.lintel, a + .3, b - .06, h + .16, h + .42, c + 1.4, c + 1.8, .018); put(C.green, b - .06, b - .05, h + .22, h + .36, c + 1.47, c + 1.73, 0);   // the till
     for (let i = 0; i < 5; i++) put(tones[i], a + .04, a + .3, h, h + .1 + .02 * (i % 2), c + .12 + i * .17, c + .26 + i * .17, .01);   // sweets
     // and the shop's cat, asleep on the end of it
     lit(() => { const x = (a + b) / 2, z = d - .32, m = null; ball(m, C.cornice, x, h + .1, z, .15, -.018); ball(m, C.cornice, x, h + .1, z - .13, .13, -.018); ball(m, C.corniceLight, x - .06, h + .13, z + .15, .1, -.018); for (const s of [-1, 1]) kit.add(new THREE.ConeGeometry(.035, .08, 4).translate(x - .06 + s * .055, h + .24, z + .15), C.cornice, m, -.012); }); }
-  for (const [x, z] of [[-.05, 5.2], [2.2, 5.2], [1.3, .2]]) { put(C.metalDark, x - .12, x + .12, 3.32, 3.4, z - .9, z + .9, 0); kit.light = 4.5; kit.box(null, C.shine, x - .07, x + .07, 3.27, 3.32, z - .85, z + .85, 0); kit.light = 0; }
+  kit.piece = 0;
+  for (const [x, z] of [[-.05, 5.2], [2.2, 5.2], [1.3, .2]]) { put(C.metalDark, x - .12, x + .12, 3.32, 3.4, z - .9, z + .9, 0); kit.light = tone(kit, 4); kit.box(null, C.shine, x - .07, x + .07, 3.27, 3.32, z - .85, z + .85, 0); kit.light = 0; }
 }

@@ -49,14 +49,17 @@ export const objMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatSh
 // Things that light up at dusk. A model's optional `glow` attribute says which of its corners do: 0 doesn't, otherwise a kind plus a
 // number from 0 to 1 that is the window's own, so that each keeps its own hours:
 //   1 glass, 2 the shine on it (they go on and off together, by that number), 3 a lit room's walls and furniture, 4 an indoor lamp, always on; 5 a street lamp
+//   (3.61 to 3.9 and 4.61 to 4.9: the same as 3 and 4, on furniture. The last two digits are the number of the piece, and its outlines are that below 0)
 export const clock = { value: 0 };   // seconds
+export const gone = { value: new Float32Array(32) };   // how far each piece of furniture has faded, 0 to 1, to see him past it
 objMat.onBeforeCompile = (s) => {
-  s.uniforms.clock = clock;
+  s.uniforms.clock = clock; s.uniforms.gone = gone;
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-    attribute float glow; uniform float clock; varying vec4 vLit; varying float vRoom;
+    attribute float glow; uniform float clock, gone[32]; varying vec4 vLit; varying float vRoom, vGone, vProp;
     float dice(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453); }`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
     vLit = vec4(0.); vRoom = glow > 2.99 && glow < 4. ? 1. : 0.;
+    int piece = int(floor((fract(glow) - .6) * 100. + .5)); if (glow < 0.) piece = int(floor(glow * -100. + .5)); vGone = (glow < 0. || glow > 3.605 && glow < 4.95) && piece > 0 && piece < 31 ? gone[piece] : 0.; vProp = glow < 0. && piece == 31 ? 1. : 0.;
     if (glow > .5 && vRoom < .5) {
       float kind = floor(glow), id = fract(glow), me = dice(id, floor(modelMatrix[3].x * 2.) + floor(modelMatrix[3].z * 2.) * .37);
       float hours = clock / (25. + 70. * me) + me * 50., turn = floor(hours), since = fract(hours) * (25. + 70. * me);
@@ -69,7 +72,11 @@ objMat.onBeforeCompile = (s) => {
       if (kind > 1.5 && kind < 2.5) lamp *= 1.25;
       vLit = vec4(lamp, on);
     }`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLit; varying float vRoom;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLit; varying float vRoom, vGone, vProp;')
+    // fades out as a finer and finer grid of dots
+    .replace('#include <color_fragment>', `#include <color_fragment>
+    float faded = max(vGone, vProp * (1. - smoothstep(.45, 1.1, length(vViewPosition))));
+    if (faded > .01) { vec2 q = mod(floor(gl_FragCoord.xy), 4.), h = floor(q / 2.), l = mod(q, 2.); if (faded > (4. * mod(2. * l.x + 3. * l.y, 4.) + mod(2. * h.x + 3. * h.y, 4.) + .5) / 16.) discard; }`)
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.rgb *= 1. - vLit.a * .85; totalEmissiveRadiance += vLit.rgb * vLit.a + diffuseColor.rgb * vRoom * vec3(.5, .36, .27);')
     // a pool of lamplight stays orange even on blue stone, which by itself would only turn it grey
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>

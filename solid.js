@@ -1,7 +1,8 @@
 // ---------- What's solid ----------
 // The placed map as boxes, given for each model in models.js (`solid`) in its own frame: [x0, x1, z0, z1, top] and then, if it needs them,
 // bottom (what's under it is open), end (its top slopes from `top` at z0 to this at z1), frame ({ x, z, turn }: the box is given in a frame of its own)
-// and wall (true: the camera can't go through it, however thin; 'air': only the camera can't). A list can also have doors and ladders: see walkup.js.
+// and wall (true: the camera can't go through it, however thin; 'air': only the camera can't),
+// piece (a piece of furniture, by number: the camera goes through it, and it fades away) and how high that's drawn. A list can also have doors and ladders: see walkup.js.
 // Whatever is no higher than a step above the feet is ground to stand on, and anything else is a wall. So steps, ledges, railings and roofs all work the same way.
 import { roadSurface } from './roads.js';
 
@@ -10,7 +11,8 @@ export const STEP = .36, TALL = 1.85, SWING = 1.72, FOOT = .15;   // FOOT: how f
 export function createSolids(surfaceY, bounds) {
   let boxes = [], ladders = [], doors = [], asphalt = () => 0;
   const toLocal = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return [dx * b.c - dz * b.s, dx * b.s + dz * b.c]; };
-  const near = (x, z, r, all = false) => boxes.filter((b) => (all || b.wall !== 'air') && Math.abs(b.x - x) < b.r + r && Math.abs(b.z - z) < b.r + r);
+  // eye: for the camera, which goes through furniture and small props
+  const near = (x, z, r, eye = false) => boxes.filter((b) => (eye ? !b.small : b.wall !== 'air') && Math.abs(b.x - x) < b.r + r && Math.abs(b.z - z) < b.r + r);
   const topAt = (b, v) => b.top + b.slope * (Math.max(-b.hz, Math.min(b.hz, v)) + b.hz);
   const off = (b, u, v) => Math.hypot(Math.max(0, Math.abs(u) - b.hx), Math.max(0, Math.abs(v) - b.hz));   // how far outside it
   const place = (x, z, turn, from) => { const c = Math.cos(from.turn), s = Math.sin(from.turn); return { x: from.x + x * c + z * s, z: from.z - x * s + z * c, turn: from.turn + turn }; };
@@ -28,18 +30,18 @@ export function createSolids(surfaceY, bounds) {
        const list = o.points ? [] : models[o.type].solid || [], whole = { x: o.x, z: o.z, turn: o.yaw * Math.PI / 180 };
        for (const l of list.ladders || []) { const p = place(l.x, l.z, l.turn, whole); ladders.push({ ...p, c: Math.cos(p.turn), s: Math.sin(p.turn), bottom: o.y + l.bottom, top: o.y + l.top }); }
        for (const d of list.doors || []) { const p = place(d.x, d.z, d.turn, whole), box = { x: p.x, z: p.z, c: Math.cos(p.turn), s: Math.sin(p.turn), hx: d.w / 2, hz: .06, r: d.w, top: o.y + d.y + d.h, bottom: o.y + d.y, slope: 0, wall: true }; boxes.push(box); doors.push({ ...d, ...p, y: o.y + d.y, box, open: 0 }); }
-       for (const [x0, x1, z0, z1, top, bottom = -Infinity, end = top, frame, wall] of list) {
+       for (const [x0, x1, z0, z1, top, bottom = -Infinity, end = top, frame, wall, piece, drawn] of list) {
         let at = whole;
         if (frame) at = place(frame.x, frame.z, frame.turn, at);
         const { x, z, turn } = place((x0 + x1) / 2, (z0 + z1) / 2, 0, at), hx = (x1 - x0) / 2, hz = (z1 - z0) / 2;
-        boxes.push({ x, z, c: Math.cos(turn), s: Math.sin(turn), hx, hz, r: Math.hypot(hx, hz), top: o.y + top, bottom: o.y + bottom, slope: (end - top) / (z1 - z0), wall });
+        boxes.push({ x, z, c: Math.cos(turn), s: Math.sin(turn), hx, hz, r: Math.hypot(hx, hz), top: o.y + top, bottom: o.y + bottom, slope: (end - top) / (z1 - z0), wall, piece, small: !!piece || !wall && Math.max(hx, hz) < .5, drawn: o.y + drawn });
        }
       }
     },
     // the ground under (x, z) for someone whose feet are at y
-    floor(x, z, y, step = STEP) {
+    floor(x, z, y, step = STEP, eye = false) {
       let h = surfaceY(x, z) + asphalt(x, z);
-      for (const b of near(x, z, FOOT)) { const [u, v] = toLocal(b, x, z), top = topAt(b, v); if (top <= y + step && top > h && off(b, u, v) <= FOOT) h = top; }
+      for (const b of near(x, z, FOOT, eye)) { const [u, v] = toLocal(b, x, z), top = topAt(b, v); if (top <= y + step && top > h && off(b, u, v) <= FOOT) h = top; }
       return h;
     },
     // the ladder in reach of (x, z) at height y: how far it is, along and out from it
@@ -54,8 +56,8 @@ export function createSolids(surfaceY, bounds) {
       return h;
     },
     // moves p = { x, z } out of any wall it is within r of
-    push(p, y, r, step = STEP, tall = TALL) {
-      for (let pass = 0; pass < 3; pass++) for (const b of near(p.x, p.z, r)) {
+    push(p, y, r, step = STEP, tall = TALL, eye = false) {
+      for (let pass = 0; pass < 3; pass++) for (const b of near(p.x, p.z, r, eye)) {
         if (b.bottom >= y + tall - .02) continue;
         let [u, v] = toLocal(b, p.x, p.z);
         const top = topAt(b, v); if (top <= y + step) continue;
@@ -67,6 +69,17 @@ export function createSolids(surfaceY, bounds) {
         p.x = b.x + u * b.c + v * b.s; p.z = b.z - u * b.s + v * b.c;
       }
       p.x = Math.max(bounds.x0 + 1, Math.min(bounds.x1 - 1, p.x)); p.z = Math.max(bounds.z0 + 1, Math.min(bounds.z1 - 1, p.z));
+    },
+    // calls f with the number of every piece of furniture between a and b (vectors), or within r of that
+    between(a, b, r, f) {
+      for (const o of boxes) {
+        if (!o.piece) continue;
+        const [u0, v0] = toLocal(o, a.x, a.z), [u1, v1] = toLocal(o, b.x, b.z); let from = 0, to = 1;
+        for (const [p, q, lo, hi] of [[u0, u1, -o.hx - r, o.hx + r], [v0, v1, -o.hz - r, o.hz + r], [a.y, b.y, o.bottom - r, o.drawn + r]]) {
+          const d = Math.abs(q - p) < 1e-9 ? 1e-9 : q - p, s = (lo - p) / d, e = (hi - p) / d; from = Math.max(from, Math.min(s, e)); to = Math.min(to, Math.max(s, e));
+        }
+        if (from < to) f(o.piece);
+      }
     },
     // how much of the way from a to b (vectors) is clear, 0 to 1, keeping r away. Thin things like fences, posts and lamps don't count
     clear(a, b, r = .25, body = false) {   // body: for him, not the camera

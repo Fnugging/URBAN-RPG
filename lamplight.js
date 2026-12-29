@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { PAVEMENT } from './shapes.js';
 import { LAMP } from './street.js';
 
-const COLOR = new THREE.Color(0xff8a1a), POOLS = 8, SPILLS = 4, THROWS = 2, MOST = 400, ANGLE = .545;
+const COLOR = new THREE.Color(0xff8a1a), POOLS = 8, SPILLS = 4, THROWS = 2, MOST = 400, ANGLE = .545, BULB = 5;
 
 export function createLamplight(scene) {
   const pools = [], spills = [], throws = [], flicker = { value: 1 }, tint = { value: COLOR };
@@ -38,8 +38,8 @@ export function createLamplight(scene) {
      #include <colorspace_fragment>
      }`));
 
-  // a lamp for indoors, which moves to whichever room of a building (geometry.userData.rooms: where its lamps hang) is being looked into
-  const bulb = new THREE.PointLight(0xffc27a, 0, 9, 1.1), rooms = []; let lit = null; scene.add(bulb);
+  // the light indoors, in whichever room of a building he's in (geometry.userData.rooms: where its lamps hang). Two, so that one comes up in the next room as the other goes down
+  const bulbs = [0, 1].map(() => new THREE.PointLight(0xffc27a, 0, 9, 1.1)), rooms = []; let lit = 0, on = false; scene.add(...bulbs);
   const lamps = [], p = new THREE.Vector3(), m = new THREE.Matrix4(); let tick = 0;
   function find() {
     lamps.length = rooms.length = 0;
@@ -57,9 +57,14 @@ export function createLamplight(scene) {
         halos.setMatrixAt(i, m.makeTranslation(l.at.x, l.at.y, l.at.z));
       });
       cones.instanceMatrix.needsUpdate = halos.instanceMatrix.needsUpdate = true;
+      const far = (r) => Math.hypot(r.x - eye.x, r.z - eye.z) + 2.5 * Math.max(0, Math.abs(r.y - 1.6 - eye.y) - .9);
       let room = null, best = 5.5;
-      for (const r of rooms) { const d = Math.hypot(r.x - eye.x, r.z - eye.z) + 2.5 * Math.max(0, Math.abs(r.y - 1.6 - eye.y) - .9); if (d < best) { best = d; room = r; } }
-      if (room !== lit) { bulb.intensity *= .72; if (bulb.intensity < .15) { lit = room; if (room) bulb.position.copy(room); } } else if (room) bulb.intensity += (10 - bulb.intensity) * .12;
+      for (const r of rooms) { const d = far(r) - (on && r.distanceTo(bulbs[lit].position) < .01 ? .5 : 0); if (d < best) { best = d; room = r; } }   // (the one that's lit stays lit until another is clearly nearer)
+      // the list of rooms is made afresh all the time, so they're told apart by where they are
+      if (room && !(on && room.distanceTo(bulbs[lit].position) < .01)) {
+        const next = bulbs[1 - lit]; if (next.intensity < .2 || room.distanceTo(next.position) < .01) { next.position.copy(room); lit = 1 - lit; on = true; }
+      } else on = !!room;
+      bulbs.forEach((b, i) => { b.intensity += ((on && i === lit ? BULB : 0) - b.intensity) * .1; });
       const near = [...lamps].sort((a, b) => a.d - b.d);
       // each light fades out as its lamp drops out of the nearest few, so none is seen to jump from lamp to lamp
       const share = (l, n) => l ? THREE.MathUtils.clamp(((near[n]?.d ?? Infinity) - l.d) / 10, 0, 1) * flicker.value : 0;

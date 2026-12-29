@@ -64,7 +64,7 @@ export const LAMP = { z: .84, y: 5.38 + PAVEMENT, r: .195 };
 
 export function lampGeometry() {
   const OUT = -LAMP.z;   // drawn side-on, arching towards -x, and turned to face the street at the end
-  const kit = shapes({ bend(v) { v.y += PAVEMENT; } }), { add, ball, at } = kit, m = at(0, 0, 0);
+  const kit = shapes({ bend(v) { v.y += PAVEMENT; } }), { add, ball, at } = kit, m = at(0, 0, 0); kit.piece = 31;
   const lathe = (hex, y, points, n = 8, ink = -.03, x = 0) => add(new THREE.LatheGeometry(points.map(([r, h]) => new THREE.Vector2(r, h)), n).rotateY(Math.PI / n).translate(x, y, 0), hex, m, ink);
   // the base
   lathe(IRON, 0, [[0, -1], [.33, -1], [.33, .14], [.27, .2], [0, .2]]);

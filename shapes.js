@@ -19,7 +19,7 @@ export function shapes({ half = Infinity, bend } = {}) {
       v.fromArray(p, i); if (m) v.applyMatrix4(m);
       if (clamp && !kit.proud) v.x = THREE.MathUtils.clamp(v.x, -half, half);   // (no outline between two joined pieces)
       bend?.(v);
-      pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); glow.push(hex === INK ? 0 : kit.light);
+      pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); glow.push(hex === INK || !kit.light ? kit.piece * -.01 : kit.light);
     }
   }
   function add(geo, hex, m, ink = 0) {
@@ -77,6 +77,7 @@ export function shapes({ half = Infinity, bend } = {}) {
   }
   const kit = {
     light: 0,       // what the next shapes light up as (see objMat in models.js)
+    piece: 0,       // the number of the piece of furniture they're part of, if any (see `gone` in models.js). 31: a small prop outdoors, which fades when the camera's right up against it
     proud: false,   // true for what may stand out past the sides
     add, at, cuts, box, slab, storey, ball, finish,
   };

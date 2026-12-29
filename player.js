@@ -4,14 +4,18 @@
 // comes back behind once he moves. Both buttons run ahead, Num Lock keeps him running, Shift sprints until he's out of breath, / switches walking on and off, Space jumps and the wheel zooms.
 import * as THREE from 'three';
 import { createCharacter } from './character.js';
+import { gone } from './models.js';
 import { TALL } from './solid.js';
 
 const WALK = 2.3, RUN = 5.6, SPRINT = 8.6, BREATH = 5, REST = 4,   // seconds of sprinting, and to get his breath back
   BACKING = .65, TURN = Math.PI, RADIUS = .45,   // BACKING: how much slower he goes backwards
   JUMP = 5.454, GRAVITY = 15, CROUCH = .1, CLIMB = 2.1;   // (a jump is 1 m high, after a tenth of a second's crouch, and he scrambles up the last step's height)
 
+const FEEL = [.07, .14, .22, .31, .41, .52, .64, .78, .92];   // how far round to either side of the camera, as angles
+
 export function createPlayer(scene, camera, solids, keys) {
-  const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3();
+  const hide = new Float32Array(gone.value.length);
+  const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3(), slide = new THREE.Vector3();
   let y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, vx = 0, vz = 0, landed = false, side0 = 0, climbing = false, high0 = 1;
   const view = { yaw: 0, pitch: .16, far: 5, now: 5 };   // yaw: which side of the player the camera is on
   root.visible = false; scene.add(root);
@@ -23,7 +27,7 @@ export function createPlayer(scene, camera, solids, keys) {
     root, setLook,
     show(v) { root.visible = v; },
     get y() { return y; },
-    place(x, z, height = 0) { Object.assign(at, { x, z }); high0 = height + 1; climbing = false; vx = vz = speed = rise = wind = 0; facing = heading = was = Math.PI; off = 0; back = auto = air = stroll = spent = false; breath = BREATH; Object.assign(view, { yaw: 0, pitch: .16, now: view.far }); landed = false; },
+    place(x, z, height = 0) { gone.value.fill(0); Object.assign(at, { x, z }); high0 = height + 1; climbing = false; vx = vz = speed = rise = wind = 0; facing = heading = was = Math.PI; off = 0; back = auto = air = stroll = spent = false; breath = BREATH; Object.assign(view, { yaw: 0, pitch: .16, now: view.far }); landed = false; },
     mouse(l, r) {   // which buttons are down. The right one turns him to face the way the camera looks
       if (r && !right) facing = view.yaw + Math.PI;
       if (l && r) auto = false;
@@ -34,7 +38,7 @@ export function createPlayer(scene, camera, solids, keys) {
     // stands still to be looked at in the character creator, and goes back to how he was after
     sit(v) {
       root.visible = true;
-      vx = vz = speed = rise = wind = off = 0; air = auto = false; y = solids.floor(at.x, at.z, y);
+      vx = vz = speed = rise = wind = off = 0; gone.value.fill(0); air = auto = false; y = solids.floor(at.x, at.z, y);
       if (!v) { camera.clearViewOffset(); heading = was = facing; view.yaw = facing + Math.PI; view.now = Math.min(view.far, 2.4); return; }
       // the camera goes on whichever side of him is clear, from the street if it can
       side0 = [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI].find((a) => solids.clear(eye.set(at.x, y + 1.3, at.z), to.set(at.x + Math.sin(a) * 3.4, y + 1.3, at.z + Math.cos(a) * 3.4)) === 1) ?? 0;
@@ -102,8 +106,8 @@ export function createPlayer(scene, camera, solids, keys) {
       root.position.set(at.x, y, at.z); root.rotation.y = heading;
       pose(dt, Math.max(speed, Math.min(1, Math.abs(turning) * .3)), turning, air, back, rise, wind > 0, climbing ? 0 : turnTo(heading, facing), false, climbing, y - y0);
 
-      const high = 1.25, reach = (pitch) => {   // how far back the camera can go, at this pitch, before something's in the way
-        const cp = Math.cos(pitch); to.set(eye.x + Math.sin(view.yaw) * cp * view.far, eye.y + Math.sin(pitch) * view.far, eye.z + Math.cos(view.yaw) * cp * view.far);
+      const high = 1.25, reach = (pitch, yaw = view.yaw) => {   // how far back the camera can go, at this pitch, before something's in the way
+        const cp = Math.cos(pitch); to.set(eye.x + Math.sin(yaw) * cp * view.far, eye.y + Math.sin(pitch) * view.far, eye.z + Math.cos(yaw) * cp * view.far);
         return solids.clear(eye, to) * view.far;
       };
       eye.lerp(to.set(at.x, y + high, at.z), landed ? 1 - Math.exp(-14 * dt) : 1);
@@ -111,13 +115,22 @@ export function createPlayer(scene, camera, solids, keys) {
       let tilt = 0, best = reach(view.pitch);
       if (best < 1.5) for (const more of [.35, .7, 1.05]) { const p = Math.min(1.35, view.pitch + more), far = reach(p); if (far > best + .1) { best = far; tilt = p - view.pitch; } if (best >= 1.5) break; }
       view.tilt = landed ? (view.tilt || 0) + (tilt - (view.tilt || 0)) * (1 - Math.exp(-7 * dt)) : tilt;
-      const room = reach(view.pitch + view.tilt);
-      view.now = Math.min(room, view.now + (room - view.now) * (1 - Math.exp(-4 * dt)));
+      // It glides in and out. To have time to, it feels for walls on both sides too, and comes in little by little as it gets round to them;
+      // it only ever moves at once to stay out of a wall
+      let want = view.far;
+      for (const a of FEEL) for (const side of [-a, a]) want = Math.min(want, reach(view.pitch + view.tilt, view.yaw + side) + a * 4.5);
+      const room = reach(view.pitch + view.tilt); want = Math.min(want, room);
+      view.now = Math.min(room, landed ? view.now + Math.min((want - view.now) * (1 - Math.exp((want < view.now ? -20 : -3.5) * dt)), 5 * dt) : want);
       camera.position.lerpVectors(eye, to, view.now / view.far);
-      solids.push(camera.position, camera.position.y - .35, .4, 0, .7);   // slides round posts and lamps
-      camera.position.y = Math.max(camera.position.y, solids.floor(camera.position.x, camera.position.z, camera.position.y) + .25);
+      eyeA.copy(camera.position);
+      solids.push(camera.position, camera.position.y - .35, .4, 0, .7, true);   // slides round fences and up over steps, gently
+      camera.position.y = Math.max(camera.position.y, solids.floor(camera.position.x, camera.position.z, camera.position.y, undefined, true) + .25);
+      slide.lerp(camera.position.sub(eyeA), landed ? 1 - Math.exp(-8 * dt) : 1); camera.position.copy(eyeA).add(slide);
       const free = solids.clear(eye, camera.position, .2); if (free < 1) camera.position.lerpVectors(eye, to.copy(camera.position), free);
       root.visible = camera.position.distanceTo(eye) > .7;   // (or it'd be inside his head)
+      // furniture between the two of them fades away
+      hide.fill(0); solids.between(eye, camera.position, .2, (n) => { hide[n] = 1; });
+      for (let n = 0; n < hide.length; n++) gone.value[n] += (hide[n] - gone.value[n]) * (1 - Math.exp(-16 * dt));
       camera.lookAt(eye); landed = true;
       return at;
     },
