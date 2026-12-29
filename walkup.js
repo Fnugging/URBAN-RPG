@@ -79,7 +79,7 @@ export const walkupSolid = (() => {
   for (const k in ROOM) piece(PIECES[k], ...ROOM[k], G4);
   add(-HALF, HALF, BACK, F, ROOF, CEIL);
   add(OPEN - W, OPEN + W, F - T, F, G4 + 2.55, G4 + .6); list[list.length - 1][8] = 'air';   // the camera stays in when he climbs out of the window
-  add(-HALF, HALF + OVER, F - .5, F + OVER, TOP, TOP - 1); add(HALF - .5, HALF + OVER, BACK, F, TOP, TOP - 1); add(-HALF, -HALF + .3, BACK, F, TOP); add(-HALF, HALF, BACK, BACK + .3, TOP);
+  add(-HALF, HALF + OVER, F - .5, F + OVER, TOP, TOP - 1); add(HALF - .5, HALF + OVER, BACK, F, TOP, TOP - 1); add(-HALF, -HALF + .3, BACK, F, TOP, ROOF); add(-HALF, HALF, BACK, BACK + .3, TOP, ROOF);
   const [a, b, c] = FLOORS, D = DEPTH, S = STAIR;
   add(-LONG, LONG, F, F + D, a, a - .1);
   add(-LONG, LONG, F, F + LANE, b, b - .1); add(-LONG, -S, F + LANE, F + D, b, b - .1); add(S - .02, LONG, F + LANE, F + D, b, b - .1);
@@ -95,11 +95,13 @@ export const walkupSolid = (() => {
   // the shop: awnings, and what stands outside
   add(HALL + .2, HALF - CUT + .4, F, F + 1.08, 2.78, 2.1, 2.34); add(-LONGWISE - .2, LONGWISE + .2, 0, 1.08, 2.78, 2.1, 2.34, SLANT); add(-F + CUT - .4, -3.4, 0, 1.08, 2.78, 2.1, 2.34, { x: HALF, z: 0, turn: Math.PI / 2 });
   add(HALF, HALF + .5, .45, .95, .72);
-  // on the roof: the water tank, and the hut over the stairs
-  add(-3.1, -.5, -3.4, -.8, ROOF + 3.5, ROOF + 1.2); for (const x of [-2.7, -.9]) for (const z of [-3, -1.2]) add(x - .1, x + .1, z - .1, z + .1, ROOF + 1.2);
-  add(1.2, 3.4, -3.6, -.9, ROOF + 2.3);
+  // on the roof: the water tank, and the hut over the stairs (they stop at the roof, or they'd be in the way all the way down inside)
+  add(-3.1, -.5, -3.4, -.8, ROOF + 3.5, ROOF + 1.2); for (const x of [-2.7, -.9]) for (const z of [-3, -1.2]) add(x - .1, x + .1, z - .1, z + .1, ROOF + 1.2, ROOF);
+  add(1.2, 3.4, -3.6, -.9, ROOF + 2.3, ROOF);
   // ladders: { x, z, turn, bottom, top }, climbed facing away from the way they're turned
   list.ladders = [{ x: LADDER_X, z: F + OVER + .16, turn: 0, bottom: lift(c), top: lift(TOP) }];
+  // the hall and the stairs, where the camera has little room: [x0, x1, z0, z1, bottom, top]
+  list.tight = [[-IN, HALL, LAND, F - T, lift(0), lift(G2)], [-IN, WELL, Z2, LAND, lift(0), lift(CEIL)]];
   // doors, hung on their left side as you go in: where the middle is, the way you go in (turn 0: towards -z), width and height. way: 1 if it only opens inwards. wide: how far it opens, if not as far as most
   list.doors = [{ x: SLANT.x - .07, z: SLANT.z - .07, turn: SLANT.turn, y: lift(0), w: ENTRY.w, h: ENTRY.h, color: C.red, dark: 0x9c1f3a, window: true }, { x: DOOR.x, z: F - T / 2, turn: 0, y: lift(0), w: DOOR.w, h: DOOR.h, color: C.door, dark: C.doorDark, window: true }, { x: FLAT.x, z: LAND, turn: Math.PI, y: lift(G4), w: FLAT.w, h: FLAT.h, color: C.red, dark: 0x9c1f3a, way: 1 },
     { x: (ARCH[0] + ARCH[1]) / 2, z: LAND, turn: 0, y: lift(G4), w: ARCH[1] - ARCH[0], h: FLAT.h, color: C.cream, dark: 0xc9a06a, way: 1, wide: 1.55 }];

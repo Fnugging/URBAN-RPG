@@ -16,9 +16,10 @@ const FEEL = [.07, .14, .22, .31, .41, .52, .64, .78, .92];   // how far round t
 
 export function createPlayer(scene, camera, solids, keys) {
   const hide = new Float32Array(gone.value.length);
-  const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3(), slide = new THREE.Vector3();
+  const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3(), slide = new THREE.Vector3(), aside = { x: 0, z: 0 }, pivot = { x: 0, z: 0 };
   let y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, vx = 0, vz = 0, landed = false, side0 = 0, climbing = false, high0 = 1;
-  const view = { yaw: 0, pitch: .16, far: 5, now: 5, first: false, into: 0, follow: true };   // follow: keeping behind him. first: looking out of his eyes. into: how far the camera has got to there, 0 to 1
+  const view = { yaw: 0, pitch: .16, far: 5, now: 5, first: false, into: 0, follow: true, snug: 0, goal: 5, wait: 0 };   // snug: how far it's changed to suit tight places, 0 to 1. goal: how far back it's heading. wait: how long there's been room to go further
+      // follow: keeping behind him. first: looking out of his eyes. into: how far the camera has got to there, 0 to 1
     // yaw: which side of the player the camera is on
   root.visible = false; scene.add(root);
   // facing: which way is ahead for him. off: how far his body is turned from that, to strafe. heading: where his body points, catching up with both
@@ -117,21 +118,38 @@ export function createPlayer(scene, camera, solids, keys) {
       root.position.set(at.x, y, at.z); root.rotation.y = heading;
       pose(dt, Math.max(speed, Math.min(1, Math.abs(turning) * .3)), turning, air, back, rise, wind > 0, climbing ? 0 : turnTo(heading, facing), false, climbing, y - y0);
 
-      const high = 1.25, reach = (pitch, yaw = view.yaw) => {   // how far back the camera can go, at this pitch, before something's in the way
+      const ease = (rate) => landed ? 1 - Math.exp(-rate * dt) : 1;
+      view.snug += ((solids.tight(at.x, at.z, y) ? 1 : 0) - view.snug) * ease(4);
+      const snug = view.snug, high = 1.25 + .3 * snug;
+      const reach = (pitch, yaw = view.yaw) => {   // how far back the camera can go, at this pitch, before something's in the way
         const cp = Math.cos(pitch); to.set(eye.x + Math.sin(yaw) * cp * view.far, eye.y + Math.sin(pitch) * view.far, eye.z + Math.cos(yaw) * cp * view.far);
         return solids.clear(eye, to) * view.far;
       };
-      eye.lerp(to.set(at.x, y + high, at.z), landed ? 1 - Math.exp(-14 * dt) : 1);
+      // What it looks at and turns round: over his shoulders, and in a tight place higher up and out from the walls, towards the middle.
+      // It goes up and down smoothly, so that stairs don't shake it
+      Object.assign(aside, { x: at.x, z: at.z });
+      if (snug > .01) solids.push(aside, y, .85, undefined, undefined, true);
+      const ax = aside.x - at.x, az = aside.z - at.z, most = Math.min(1, .35 / Math.max(.001, Math.hypot(ax, az))) * snug;
+      pivot.x += (ax * most - pivot.x) * ease(5); pivot.z += (az * most - pivot.z) * ease(5);
+      eye.x += (at.x + pivot.x - eye.x) * ease(14); eye.z += (at.z + pivot.z - eye.z) * ease(14); eye.y += (y + high - eye.y) * ease(air ? 14 : 14 - 7 * snug);
       // with his back to a wall, it looks over him from higher up instead
+      const enough = 1.5 + .3 * snug;
       let tilt = 0, best = reach(view.pitch);
-      if (best < 1.5 && !view.first) for (const more of [.35, .7, 1.05]) { const p = Math.min(1.35, view.pitch + more), far = reach(p); if (far > best + .1) { best = far; tilt = p - view.pitch; } if (best >= 1.5) break; }
-      view.tilt = landed ? (view.tilt || 0) + (tilt - (view.tilt || 0)) * (1 - Math.exp(-7 * dt)) : tilt;
-      // It glides in and out. To have time to, it feels for walls on both sides too, and comes in little by little as it gets round to them;
-      // it only ever moves at once to stay out of a wall
+      if (best < enough && !view.first) for (const more of [.35, .7, 1.05]) { const p = Math.min(1.35, view.pitch + more), far = reach(p); if (far > best + .1) { best = far; tilt = p - view.pitch; } if (best >= enough) break; }
+      view.tilt = (view.tilt || 0) + (tilt - (view.tilt || 0)) * ease(7 - 5.7 * snug);
+      // It comes in quickly and goes out slowly, once there's been room for a moment. It feels for walls on both sides too, to come in little by
+      // little as it gets round to them, and takes no notice of small differences. It only ever moves at once to stay out of a wall
       let want = view.far;
       for (const a of FEEL) for (const side of [-a, a]) want = Math.min(want, reach(view.pitch + view.tilt, view.yaw + side) + a * 4.5);
       const room = reach(view.pitch + view.tilt); want = Math.min(want, room);
-      view.now = Math.min(room, landed ? view.now + Math.min((want - view.now) * (1 - Math.exp((want < view.now ? -20 : -3.5) * dt)), 5 * dt) : want);
+      view.wait = want > view.now + .15 ? view.wait + dt : 0;
+      if (!landed || Math.abs(want - view.goal) > .05 + .2 * snug || want >= view.far) view.goal = want;
+      const go = view.goal - view.now;
+      if (!landed) view.now = want;
+      else if (go < 0) view.now += go * ease(20);
+      else if (view.wait >= .3 * snug) view.now += Math.min(go * ease(3.5 - 1.5 * snug), (5 - 3 * snug) * dt);
+      view.now = Math.min(room, view.now);
+      reach(view.pitch + view.tilt);
       camera.position.lerpVectors(eye, to, view.now / view.far);
       eyeA.copy(camera.position);
       solids.push(camera.position, camera.position.y - .35, .4, 0, .7, true);   // slides round fences and up over steps, gently
