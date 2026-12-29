@@ -7,7 +7,7 @@ import { LOOK, HEADS, HAIR, EYES, NOSES, BEARDS, FACES, PIERCINGS, ACCESSORIES, 
 const KEY = 'urban.look.v1';
 const HAIRS = [0x2a1a1f, 0x5b3322, 0x43265c, 0xa8431f, 0xf0b53c, 0xf7ead0, 0xf2551d, 0xff6fae, 0x2fa8a0, 0x3d5cc9];
 const CLOTH = [0xfff3dc, 0x35304a, 0xf23a3a, 0xf2551d, 0xffd42e, 0x3fd65a, 0x2fa8a0, 0x3d5cc9, 0x7d4bc4, 0xff6fae];
-const COLORS = {   // each colour of a look: what it's called, and what to offer
+const COLORS = {   // each colour of a look: what it's called, and what to offer. All but skin have a wheel for any other colour too
   skin: ['Skin', [0xf9d3ae, 0xecb383, 0xd6955f, 0xc07a45, 0x9c5c36, 0x7a452b, 0x573122]], hair: ['Hair', HAIRS],
   eyes: ['Eyes', [0x6b3f1d, 0x2b1a16, 0xb8792a, 0x3f8f4a, 0x2fa8a0, 0x3f7fd6, 0x8d93a6, 0x7d4bc4, 0xd8343a]],
   metal: ['Metal', [0xffd24a, 0xdfe4f2, 0xe99a72, 0x35304a, 0xff6fae]], extra: ['Accessories', CLOTH],
@@ -103,9 +103,9 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     })));
     for (const c of m.colors || []) {
       const [name, list] = COLORS[c], row = list.map((hex) => [hex, h('button', { type: 'button', class: 'cc-dot', style: 'background:' + css(hex), title: css(hex), 'aria-label': `${name} ${css(hex)}`, onclick: () => dye(c, hex) })]);
-      const own = h('input', { type: 'color', title: 'Pick any color', 'aria-label': name + ': pick any color', oninput: () => dye(c, parseInt(own.value.slice(1), 16)) });
+      const own = c !== 'skin' && h('input', { type: 'color', title: 'Pick any color', 'aria-label': name + ': pick any color', oninput: () => dye(c, parseInt(own.value.slice(1), 16)) });
       dots.set(c, { row, own }); if (m.list || m.colors.length > 1) body.append(h('h2', {}, m.list ? 'Color' : name));
-      body.append(h('div', { class: 'cc-dots' }, row.map(([, b]) => b), h('label', { class: 'cc-any' }, own)));
+      body.append(h('div', { class: 'cc-dots' }, row.map(([, b]) => b), own ? h('label', { class: 'cc-any' }, own) : null));
     }
     mark(); draw();
   }
@@ -115,7 +115,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     for (const [c, { row, own }] of dots) {
       const now = look.colors[c]; let found = false;
       for (const [hex, b] of row) { b.setAttribute('aria-pressed', hex === now); found ||= hex === now; }
-      own.value = css(now); own.parentNode.classList.toggle('on', !found);
+      if (own) own.value = css(now), own.parentNode.classList.toggle('on', !found);
     }
   }
   function draw() {   // each choice as it would look on this character, with nothing in the way

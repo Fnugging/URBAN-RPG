@@ -71,7 +71,7 @@ function part(list, outlined = true, tuck = .19) {
 // The hem of the shirt is loose cloth: drape() lifts it over whichever thigh is raised, front or back, so that a leg never comes through it.
 function cloth(geo, hex, stripe, low, high) {   // with a stripe round it, from low to high
   const mesh = part([[geo, hex]]), P = geo.attributes.position, N = geo.attributes.normal, at = geo.index.array, rest = P.array.slice(), v = new THREE.Vector3();
-  const there = new THREE.Matrix4(), back = new THREE.Matrix4(), S = THREE.MathUtils.smoothstep, REACH = .155;   // REACH: the thigh's thickness, and a little air
+  const there = new THREE.Matrix4(), back = new THREE.Matrix4(), S = THREE.MathUtils.smoothstep;
   const col = mesh.geometry.attributes.color, dye = new THREE.Color(stripe);
   for (let i = 0; i < at.length; i += 3) { const y = (rest[at[i] * 3 + 1] + rest[at[i + 1] * 3 + 1] + rest[at[i + 2] * 3 + 1]) / 3; if (y > low && y < high) for (let j = 0; j < 3; j++) col.setXYZ(i + j, dye.r, dye.g, dye.b); }
   function drape(chest, thighs) {
@@ -79,11 +79,12 @@ function cloth(geo, hex, stripe, low, high) {   // with a stripe round it, from 
     for (const thigh of thighs) {
       there.copy(thigh.matrix).invert().multiply(chest.matrix); back.copy(there).invert();
       for (let i = 0; i < P.count; i++) {
-        const y = rest[i * 3 + 1], front = rest[i * 3 + 2]; if (y > .16 || !front) continue;
+        const y = rest[i * 3 + 1], front = rest[i * 3 + 2], side = S(Math.abs(front), .015, .15); if (y > .16 || !side) continue;   // the sides hang as they are
         v.fromBufferAttribute(P, i).applyMatrix4(there);
-        const skin = Math.sqrt(Math.max(0, REACH * REACH - v.x * v.x)) * S(-v.y, -.08, .03), short = front > 0 ? skin - v.z : -skin - v.z;
+        const reach = .075 + .08 * S(-v.y, -.02, .2);   // the thigh's thickness there, and a little air
+        const skin = Math.sqrt(Math.max(0, reach * reach - v.x * v.x)) * S(-v.y, -.08, .03), short = front > 0 ? skin - v.z : -skin - v.z;
         if (short * front <= 0) continue;
-        v.z += short * (1 - S(y, .02, .16)); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z);
+        v.z += short * side * (1 - S(y, .02, .16)); v.applyMatrix4(back); P.setXYZ(i, v.x, v.y, v.z);
       }
     }
     geo.computeVertexNormals();
@@ -267,7 +268,7 @@ function build(root, look) {
     return { s, upper, lower };
   });
   const legs = [-1, 1].map((s) => {
-    const thigh = joint(hips, s * .108, 0, 0, part([[loft([[-.41, .112, .116], [-.36, .122, .126], [-.15, .122, .124], [.06, .1, .108]]), C.pants]], true, 0));
+    const thigh = joint(hips, s * .108, 0, 0, part([[loft([[-.41, .112, .116], [-.36, .122, .126], [-.2, .121, .124], [-.12, .102, .106], [-.04, .076, .08], [.03, .045, .05]]), C.pants]], true, 0));   // tapered at the top, where the shirt hides it
     // from the knee they flare, and bunch up in folds over the shoes
     const shin = joint(thigh, 0, -THIGH, 0, part([[cuff(loft([[-.385, .15, .16], [-.378, .2, .212, .008], [-.335, .204, .216, .008], [-.305, .172, .182, .004], [-.275, .184, .195, .004], [-.24, .177, .187], [-.215, .15, .158], [-.185, .158, .166], [-.13, .148, .154], [-.02, .124, .128], [.06, .1, .106]], 28)), C.pants]], true, 0));
     const foot = joint(shin, 0, -SHIN, 0, part([[loft([[-ANKLE + .035, .112, .19, .1], [-.02, .112, .18, .095], [.02, .095, .13, .04], [.07, .07, .075, -.01]]), C.shoes], [loft([[-ANKLE, .112, .19, .103], [-ANKLE + .012, .124, .207, .103], [-ANKLE + .04, .122, .203, .103]]), SOLE]], true, 0));
