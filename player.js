@@ -12,7 +12,7 @@ const WALK = 2.3, RUN = 5.6, SPRINT = 8.6, BREATH = 5, REST = 4,   // seconds of
 
 export function createPlayer(scene, camera, solids, keys) {
   const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3();
-  let y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, vx = 0, vz = 0, landed = false;
+  let y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, vx = 0, vz = 0, landed = false, side0 = 0;
   const view = { yaw: 0, pitch: .16, far: 5, now: 5 };   // yaw: which side of the player the camera is on
   root.visible = false; scene.add(root);
   // facing: which way is ahead for him. off: how far his body is turned from that, to strafe. heading: where his body points, catching up with both
@@ -30,6 +30,22 @@ export function createPlayer(scene, camera, solids, keys) {
     },
     look(dx, dy) { if (right) turnBy(-dx * .005); else view.yaw -= dx * .005; view.pitch = THREE.MathUtils.clamp(view.pitch + dy * .004, -.25, 1.2); },
     zoom(by) { view.far = THREE.MathUtils.clamp(view.far * (1 + by * .001), 2.4, 12); },
+    // stands still to be looked at in the character creator, and goes back to how he was after
+    sit(v) {
+      vx = vz = speed = rise = wind = off = 0; air = auto = false; y = solids.floor(at.x, at.z, y);
+      if (!v) { camera.clearViewOffset(); heading = was = facing; view.yaw = facing + Math.PI; view.now = Math.min(view.far, 2.4); return; }
+      // the camera goes on whichever side of him is clear, from the street if it can
+      side0 = [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI].find((a) => solids.clear(eye.set(at.x, y + 1.3, at.z), to.set(at.x + Math.sin(a) * 3.4, y + 1.3, at.z + Math.cos(a) * 3.4)) === 1) ?? 0;
+      view.near = 3; view.high = 1;
+    },
+    portrait(dt, spin, close, right, below) {   // spin: how far he's turned from facing the camera. right, below: how far to move him over on the screen, in pixels
+      const ease = 1 - Math.exp(-6 * dt);
+      view.near += ((close ? 1.4 : 3) - view.near) * ease; view.high += ((close ? 1.53 : 1) - view.high) * ease;
+      root.position.set(at.x, y, at.z); root.rotation.y = side0 + spin; pose(dt, 0, 0, false, false, 0, false, 0, true);
+      camera.position.set(at.x + Math.sin(side0) * view.near, y + view.high + .08, at.z + Math.cos(side0) * view.near); camera.lookAt(at.x, y + view.high, at.z);
+      camera.setViewOffset(innerWidth, innerHeight, right, below, innerWidth, innerHeight);
+      return at;
+    },
     frame(dt) {
       const k = (...codes) => codes.some((c) => keys.has(c)) ? 1 : 0;
       const w = k('KeyW', 'ArrowUp'), s = k('KeyS', 'ArrowDown'), turn = k('KeyA', 'ArrowLeft') - k('KeyD', 'ArrowRight');

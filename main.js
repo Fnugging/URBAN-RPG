@@ -11,6 +11,7 @@ import { createLamplight } from './lamplight.js';
 import { createDusk, cloudShadows, SUN_DIR } from './dusk.js';
 import { createSolids } from './solid.js';
 import { createPlayer } from './player.js';
+import { createCreator } from './creator.js';
 import startMap from './map.js';
 
 // ---------- Renderer, sky and sun ----------
@@ -64,12 +65,13 @@ function resetEnvironment() { clearMap(); hooks.beforeMapReset?.(); hooks.reload
 // ---------- Keys, and the flying camera ----------
 const TUNE = { paused: false, freeCam: false }, hooks = {}, keys = new Set();
 const typing = (e) => e.target.closest?.('input:not([type=range]):not([type=checkbox]), select, textarea');
-addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if ((e.code === 'Space' || e.code === 'Slash') && !TUNE.freeCam && !typing(e)) e.preventDefault(); });
+addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if (e.code === 'KeyC' && !e.repeat && !typing(e) && !e.ctrlKey && !e.metaKey && !TUNE.freeCam) creator.open(); if ((e.code === 'Space' || e.code === 'Slash') && playing() && !typing(e)) e.preventDefault(); });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); player.mouse(false, false); });
 addEventListener('contextmenu', (e) => { if (e.target === renderer.domElement) e.preventDefault(); });
 const fly = { yaw: 0, pitch: 0, look: false, x: 0, y: 0 }, focus = new THREE.Vector3();
-const player = createPlayer(scene, camera, solids, keys);
+const player = createPlayer(scene, camera, solids, keys), creator = createCreator(player, renderer.domElement, keys, { h, btn });
+const playing = () => !TUNE.freeCam && !creator.on;
 const freeCam = {
   set(v) {
     TUNE.freeCam = v; player.show(!v);
@@ -87,15 +89,15 @@ addEventListener('pointermove', (e) => {
 });
 // In play, both mouse buttons matter and may be down together, which mouse events report and pointer events don't.
 const grab = { on: false, x: 0, y: 0 };
-function buttons(e) { const b = grab.on && !TUNE.freeCam ? e.buttons : 0; if (!b) grab.on = false; player.mouse(!!(b & 1), !!(b & 2)); }
-addEventListener('mousedown', (e) => { if (e.target === renderer.domElement && !TUNE.freeCam && !grab.on) Object.assign(grab, { on: true, x: e.clientX, y: e.clientY }); buttons(e); });
+function buttons(e) { const b = grab.on && playing() ? e.buttons : 0; if (!b) grab.on = false; player.mouse(!!(b & 1), !!(b & 2)); }
+addEventListener('mousedown', (e) => { if (e.target === renderer.domElement && playing() && !grab.on) Object.assign(grab, { on: true, x: e.clientX, y: e.clientY }); buttons(e); });
 addEventListener('mouseup', buttons);
 addEventListener('mousemove', (e) => {
   if (!grab.on) return;
   buttons(e); if (grab.on) player.look(e.clientX - grab.x, e.clientY - grab.y);
   grab.x = e.clientX; grab.y = e.clientY;
 });
-addEventListener('wheel', (e) => { if (!TUNE.freeCam && e.target === renderer.domElement) player.zoom(e.deltaY); }, { passive: true });
+addEventListener('wheel', (e) => { if (playing() && e.target === renderer.domElement) player.zoom(e.deltaY); }, { passive: true });
 function flyCamera(dt) {   // WASD or arrows, Q/E down and up, Shift faster, right-drag to look
   const k = (...codes) => codes.some((c) => keys.has(c)) ? 1 : 0, go = (k('ShiftLeft', 'ShiftRight') ? 80 : 22) * dt;
   const ahead = (k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown')) * go, side = (k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft')) * go;
@@ -119,7 +121,7 @@ const G = {
   map: { scene, land, BOUNDS, things: none, stands: none, crags: none, mapModel, playMap, roadMat, furrowMat, joinRoads: junctions, start() {}, disarm() {}, started: () => true },
 };
 const editor = createEditor(G, { h, btn, slider, freeCam, setPaused: (v) => { TUNE.paused = v; }, close: () => editor.leave() });
-document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom')));
+document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom')));
 if (startMap) editor.ship(startMap);
 editor.open();
 
@@ -127,7 +129,7 @@ let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
   if (TUNE.freeCam) flyCamera(dt);
-  else { const p = player.frame(dt); focus.set(p.x, land.surfaceY(p.x, p.z), p.z); }
+  else { if (creator.fresh) creator.open(); const p = creator.on ? creator.frame(dt) : player.frame(dt); focus.set(p.x, land.surfaceY(p.x, p.z), p.z); }
   hooks.mapFrame?.();
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 220);
   clock.value = now / 1000; dusk.frame(clock.value, camera); lamplight.frame(clock.value, camera);

@@ -1,0 +1,44 @@
+/* The character creator: chunky, inked, and lit like the street at dusk. */
+.creator{--ink:#1a1024;--lamp:#ffc24d;--paper:#fff3dc;position:fixed;top:16px;right:16px;bottom:16px;width:min(390px,44vw);box-sizing:border-box;z-index:20;display:flex;flex-direction:column;
+  background:#3a2452;color:var(--paper);border:4px solid var(--ink);border-radius:18px 14px 20px 12px;box-shadow:7px 7px 0 #1a1024b0;font:700 14px/1.3 "Trebuchet MS",Verdana,sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
+.creator[hidden]{display:none}
+.creator h1{margin:0;padding:14px 18px 10px;font:900 27px/1 "Cooper Black","Arial Black",sans-serif;color:var(--lamp);text-shadow:3px 3px 0 var(--ink)}
+.creator h2{margin:14px 0 8px;font-size:14px}
+.creator button{font:inherit;color:inherit;cursor:pointer;border:3px solid var(--ink)}
+.creator button:focus-visible,.creator .cc-any:focus-within{outline:3px solid var(--paper);outline-offset:2px}
+.cc-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:0 14px}
+.creator .cc-tabs button{display:grid;place-items:center;height:44px;padding:0;border-radius:11px 13px 10px 12px;background:#6b4a91}
+.creator .cc-tabs button:hover{background:#8a66ad}
+.creator .cc-tabs button[aria-selected=true]{background:var(--lamp);color:var(--ink)}
+.cc-tabs svg{width:32px;height:32px;overflow:visible;fill:var(--paper);stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.cc-tabs .dark{fill:var(--ink)}
+.cc-tabs .line{fill:none}
+.cc-tabs .shine{fill:#fff;stroke:none}
+.cc-tabs .hand path{fill:none;stroke-width:8}
+.cc-tabs .hand path+path{stroke-width:4}
+.cc-tabs .ring{fill:none;stroke-width:7}
+.cc-tabs .gold{fill:none;stroke:var(--metal);stroke-width:3}
+.cc-name{padding:10px 16px;font-size:17px;border-bottom:4px solid var(--ink)}
+.cc-body{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 18px;scrollbar-color:#8a66ad transparent}
+.cc-body p{margin:0 0 10px;font-weight:400}
+.cc-body>h2:first-child{margin-top:0}
+.cc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:7px}
+.creator .cc-grid button{display:grid;font-size:11.5px;padding:0 0 6px;border-radius:13px 11px 14px 10px;background:#5b3f7c;overflow:hidden}
+.creator .cc-grid button:hover{background:#7352988c}
+.creator .cc-grid button[aria-pressed=true]{background:var(--lamp);color:var(--ink)}
+.cc-grid canvas{width:100%;aspect-ratio:1;display:block}
+.cc-dots{display:flex;flex-wrap:wrap;gap:8px}
+.creator .cc-dot,.cc-any{box-sizing:border-box;width:38px;height:38px;padding:0;border:3px solid var(--ink);border-radius:50% 46% 50% 47%}
+.creator .cc-dot:hover,.cc-any:hover{transform:scale(1.1)}
+.creator .cc-dot[aria-pressed=true],.cc-any.on{box-shadow:0 0 0 3px var(--lamp)}
+.cc-any{position:relative;overflow:hidden;cursor:pointer;background:conic-gradient(#f23a3a,#ffd42e,#3fd65a,#2fa8a0,#3d5cc9,#ff6fae,#f23a3a)}
+.cc-any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.cc-foot{display:flex;gap:8px;padding:12px 14px;border-top:4px solid var(--ink);background:#2e1c43}
+.creator .cc-foot button{flex:1;padding:10px 4px;border-radius:12px 10px 13px 9px;background:#523671}
+.creator .cc-foot button:hover{background:#68478c}
+.creator .cc-foot .cc-done{background:#3fd65a;color:var(--ink)}
+.creator .cc-foot .cc-done:hover{background:#72ea86}
+body.creating>canvas{cursor:grab}
+body.creating>canvas:active{cursor:grabbing}
+body.creating .dev-launch{display:none}
+@media(max-width:640px){.creator{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:56vh}.creator h1{font-size:20px;padding:10px 14px 8px}}
