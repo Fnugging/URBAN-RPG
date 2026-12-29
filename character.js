@@ -216,7 +216,7 @@ function pigtail(s) {
 export const HAIR = {
   curls: { name: 'Curls', only: 'male', build: (under) => puffs([[.2, .185, 5, .62, 2.52, .085], ...(under ? [[.27, .205, 9, -.12, 3.26, .075]] : [[.32, .185, 9, -.35, 3.49, .09], [.42, .13, 8, 0, 5.5, .095], [.48, .02, 1, 0, 0, .11]])]) },
   flat: { name: 'Flat top', only: 'male', build: (under) => under ? [] : [loft([[.31, .2, .19, -.012], [.36, .218, .208, -.012], [.56, .232, .218, -.012], [.585, .21, .198, -.012]], 18)] },
-  spikes: { name: 'Spikes', only: 'male', build: (under) => [scalp(), ...(under ? [] : [[0, .47, .0, .1, 0], [-.11, .43, .05, .25, .5], [.11, .43, .05, .25, -.5], [-.17, .35, -.04, -.1, .95], [.17, .35, -.04, -.1, -.95], [0, .42, .11, .75, .1], [-.09, .42, -.1, -.6, .45], [.09, .42, -.1, -.6, -.45], [0, .32, -.18, -1.15, 0]]
+  spikes: { name: 'Spikes', only: 'male', build: (under) => [scalp(), ...(under ? [] : [[0, .47, .0, .1, 0], [-.11, .43, .05, .25, .5], [.11, .43, .05, .25, -.5], [-.17, .35, -.04, -.1, .95], [.17, .35, -.04, -.1, -.95], [0, .42, .11, .75, .1], [-.09, .42, -.1, -.6, .45], [.09, .42, -.1, -.6, -.45], [0, .32, -.18, -1.15, 0], [-.13, .3, -.125, -.95, 1.02], [.13, .3, -.125, -.95, -1.02]]
     .map(([x, y, z, rx, rz]) => new THREE.ConeGeometry(.085, .24, 9).translate(0, .07, 0).rotateX(rx).rotateZ(rz).translate(x, y, z)))] },
   mohawk: { name: 'Mohawk', only: 'male', build: (under) => [[scalp(), .3], ...(under ? [] : [new THREE.TorusGeometry(.19, .055, 8, 20, 2.9).rotateY(-Math.PI / 2).rotateX(-.55).scale(.8, 1, 1).translate(0, .26, -.02),
     ...[[.8, .19], [.42, .23], [.04, .25], [-.34, .25], [-.72, .24], [-1.1, .22], [-1.48, .19]].map(([a, tall]) => new THREE.ConeGeometry(.09, tall, 10).scale(.55, 1, 1).translate(0, .18 + tall / 2, 0).rotateX(a - .08).translate(0, .26, -.02))])] },
@@ -240,11 +240,11 @@ export const HAIR = {
     const edge = (a, side) => { const [line, u] = side < part ? [LEFT, -side] : [RIGHT, side]; return along(line, u); };
     const [line] = crease([[-part, .452], [-part * 1.05, .475], [-part * 1.4, .497], [-part * 2.6, .514]]);
     return [fits(bowl(false, edge, -.25)), [fits(line), 'line'], [blob(0, .098, -.205, .05, .048, .034), 'tie'],
-      loft([[-.318, .03, .014, -.27], [-.308, .082, .034, -.27], [-.284, .126, .05, -.271], [-.245, .154, .06, -.273], [-.195, .158, .064, -.275], [-.13, .126, .063, -.277], [-.06, .084, .058, -.275], [.005, .058, .052, -.263], [.06, .046, .046, -.238], [.1, .03, .03, -.2]], 24),
+      loft([[-.32, .074, .016, -.27], [-.314, .109, .032, -.27], [-.299, .138, .046, -.271], [-.274, .154, .055, -.272], [-.235, .157, .062, -.274], [-.195, .15, .064, -.275], [-.13, .118, .063, -.277], [-.06, .084, .058, -.275], [.005, .058, .052, -.263], [.06, .046, .046, -.238], [.1, .03, .03, -.2]], 24),
       ...[-1, 0, 1].map((k) => [strand([[k * .024, -.03, -.329], [k * .05, -.12, -.336], [k * .084, -.225, -.327]].map(([x, y, z]) => [x, y - (k ? 0 : .025), z - (k ? 0 : .008)]), [.0005, .005, .0005]), 'strand'])];
   } },
   // one big ball, set back so the face and ears stay clear, with small puffs all over it
-  afro: { name: 'Afro', only: 'female', build: (under) => under ? [scalp()] : [scalp(), blob(0, .45, -.1, .355, .3, .3), blob(0, .27, -.13, .25, .2, .18), ...Array.from({ length: 70 }, (_, i) => {
+  afro: { name: 'Afro', build: (under) => under ? [scalp()] : [scalp(), blob(0, .45, -.1, .355, .3, .3), blob(0, .27, -.13, .25, .2, .18), ...Array.from({ length: 70 }, (_, i) => {
     const y = 1 - (i + .5) / 35, a = i * 2.39996, k = Math.sqrt(1 - y * y); return [.315 * k * Math.cos(a), .44 + .265 * y, -.1 + .26 * k * Math.sin(a), .072 + .008 * Math.sin(i * 4.1)];
   }).filter(([x, y, z]) => z < .02 || y > .47 || Math.abs(x) > .2 && y > .33).map((q) => blob(...q))] },
   // long: over the ears, so earrings are tucked in under it. This one's all one length, with straight bangs
