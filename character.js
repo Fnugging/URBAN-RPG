@@ -225,22 +225,21 @@ export const HAIR = {
   shaved: { name: 'Shaved', only: 'male', build: () => [] },
   pigtails: { name: 'Pigtails', only: 'female', straight: true, build: () => [sleek(PULLED, .027), ...parting(), ...pigtail(-1), ...pigtail(1), [strand([.425, .4, .36, .32, .26, .2, .14, .09].map((y) => onHead(Math.PI, y, .03)), [.0005, .0055, .0005]), 'strand'],   // parted down the back
     ...combed([2.85, .2], [2.6, .29], [2.35, .335]), ...combed([2.4, .13], [2.25, .21], [2.1, .28])] },
-  ponytail: { name: 'Ponytail', only: 'female', build: () => {   // pulled back tight, with lines where it's combed, into a high tail of three locks
+  ponytail: { name: 'Ponytail', only: 'female', build: () => {   // pulled back tight, with lines where it's combed, into a high tail
     return [sleek(PULLED, .027), ...combed([.95, .36], [1.7, .35], [2.6, .385]), ...combed([.6, .41], [1.5, .415], [2.5, .412]), ...combed([2.1, .16], [2.35, .26], [2.8, .355]), ...combed([2.75, .12], [2.85, .22], [2.98, .33]),
       [blob(0, .412, -.178, .054, .054, .034), 'tie'],
-      strand([[0, .412, -.175], [0, .475, -.275], [0, .41, -.385], [0, .2, -.415], [.01, -.07, -.335]], [.036, .085, .1, .076, 0]),
-      strand([[.01, .42, -.205], [.055, .42, -.315], [.075, .25, -.385], [.085, .06, -.335]], [.03, .07, .06, 0]), strand([[-.01, .42, -.205], [-.055, .43, -.305], [-.075, .28, -.395], [-.07, .11, -.375]], [.03, .07, .056, 0])];
+      strand([[0, .412, -.175], [0, .475, -.275], [0, .41, -.385], [0, .2, -.415], [0, -.07, -.335]], [.036, .094, .112, .084, 0])];
   } },
-  // parted to one side, tied at the nape, the tail full in the middle and coming to a point
-  lowtail: { name: 'Low ponytail', only: 'female', build: () => {
+  // parted to one side, tied at the nape, the tail fanning out to a wide, rounded end
+  lowtail: { name: 'Low ponytail', only: 'female', straight: true, build: () => {
     // one smooth shape. The hairline, as [angle from the front, height]: from the part it sweeps down to the top of each ear, then hooks close behind it to the tie
     const part = -.38, fits = (g) => g.scale(.89, .97, .89), behind = [[1.49, .233], [1.7, .226], [1.855, .208], [1.98, .165], [2.1, .122], [2.4, .092], [Math.PI, .075]];
     const LEFT = [[.38, .455], [.55, .405], [.75, .352], [.95, .303], [1.15, .265], [1.32, .244], ...behind], RIGHT = [[-.38, .455], [0, .425], [.45, .372], [.8, .317], [1.1, .27], [1.3, .245], ...behind];
     const edge = (a, side) => { const [line, u] = side < part ? [LEFT, -side] : [RIGHT, side]; return along(line, u); };
     const [line] = crease([[-part, .452], [-part * 1.05, .475], [-part * 1.4, .497], [-part * 2.6, .514]]);
     return [fits(bowl(false, edge, -.25)), [fits(line), 'line'], [blob(0, .098, -.205, .05, .048, .034), 'tie'],
-      strand([[0, .1, -.19], [0, .07, -.25], [0, -.04, -.285], [0, -.16, -.285], [0, -.32, -.26]], [.03, .056, .08, .072, 0]),
-      ...[-1, 1].map((k) => [strand([[k * .02, .02, -.336], [k * .034, -.07, -.357], [k * .022, -.18, -.349]], [.0005, .005, .0005]), 'strand'])];
+      loft([[-.318, .03, .014, -.27], [-.308, .082, .034, -.27], [-.284, .126, .05, -.271], [-.245, .154, .06, -.273], [-.195, .158, .064, -.275], [-.13, .126, .063, -.277], [-.06, .084, .058, -.275], [.005, .058, .052, -.263], [.06, .046, .046, -.238], [.1, .03, .03, -.2]], 24),
+      ...[-1, 0, 1].map((k) => [strand([[k * .024, -.03, -.329], [k * .05, -.12, -.336], [k * .084, -.225, -.327]].map(([x, y, z]) => [x, y - (k ? 0 : .025), z - (k ? 0 : .008)]), [.0005, .005, .0005]), 'strand'])];
   } },
   // one big ball, set back so the face and ears stay clear, with small puffs all over it
   afro: { name: 'Afro', only: 'female', build: (under) => under ? [scalp()] : [scalp(), blob(0, .45, -.1, .355, .3, .3), blob(0, .27, -.13, .25, .2, .18), ...Array.from({ length: 70 }, (_, i) => {
