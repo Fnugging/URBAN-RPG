@@ -146,10 +146,10 @@ export const HEADS = {
   wide: { name: 'Wide', only: 'male', tall: .9, wide: [1.18, 1.3, 1.32, 1.18] },
   square: { name: 'Square', only: 'male', tall: 1.02, wide: [1.62, 1.2, 1.03, 1.08] },
   pear: { name: 'Pear', only: 'male', tall: 1.05, wide: [1.5, 1.27, 1, .86] },
-  pointed: { name: 'Pointed chin', only: 'male', tall: 1.1, wide: [.62, .86, 1.04, 1.1] },
+  pointed: { name: 'Pointed Chin', only: 'male', tall: 1.1, wide: [.62, .86, 1.04, 1.1] },
   heart: { name: 'Heart', only: 'female', tall: 1.02, wide: [.7, 1.02, 1.12, 1.12] },
   diamond: { name: 'Diamond', only: 'female', tall: 1.1, wide: [.7, 1.1, 1.04, .86] },
-  soft: { name: 'Soft square', only: 'female', tall: 1, wide: [1.34, 1.12, 1.02, 1.03] },
+  soft: { name: 'Soft Square', only: 'female', tall: 1, wide: [1.34, 1.12, 1.02, 1.03] },
 };
 const LEVELS = [0, .1, .24, .42];
 function bend({ tall, wide }, p) {   // moves p = { x, y, z } from the classic head to this one
@@ -170,12 +170,13 @@ const scalp = () => blob(0, .29, -.035, .226, .19, .205);
 const parting = () => [blob(-.088, .378, .112, .12, .058, .075, .42), blob(.088, .378, .112, .12, .058, .075, -.42)];   // bangs
 // A bowl of hair, cut level round the back and sides. In front it's parted in the middle and falls to either side like curtains.
 // Or cut otherwise: edge gives how low it hangs at each angle from the front, 0 to pi (then again with its side: below 0 is her left), and flare how much wider it gets on the way down.
-// curl: how far the ends turn in under, 0 to 1.
-function bowl(under, edge, flare = 0, parted = !edge, curl = 0) {
-  const S = THREE.MathUtils.smoothstep, sides = edge ? 80 : 44, rows = curl ? 28 : edge ? 14 : 9, part = parted ? 1 : 0, top = under ? .37 : .52, p = [], at = [];
-  const round = (y) => under && y > .3 ? .208 : .262 * Math.sqrt(Math.max(.02, 1 - Math.max(0, (y - .27) / .25) ** 2.4)) + flare * Math.max(0, .27 - y) - .262 * curl * THREE.MathUtils.clamp((.12 - y) / .22, 0, 1) ** 2;   // how far out it goes at each height
+// curl: how far the ends turn in under, 0 to 1. kick: how far they flick out instead, in locks.
+const LOCKS = (a) => .036 * (1 - Math.abs(Math.sin(6.5 * a + .5 * Math.sin(3 * a)))) ** 1.7 + .01 * Math.sin(5 * a + 1), KICK = (y) => THREE.MathUtils.clamp((.31 - y) / .14, 0, 1) ** 2;   // how far up the gaps between the locks go; how much of the flick there is at each height
+function bowl(under, edge, flare = 0, parted = !edge, curl = 0, kick = 0) {
+  const S = THREE.MathUtils.smoothstep, sides = kick ? 150 : edge ? 80 : 44, rows = curl || kick ? 28 : edge ? 14 : 9, part = parted ? 1 : 0, top = under ? .37 : .52, p = [], at = [];
+  const round = (y) => under && y > .3 ? .208 : .262 * Math.sqrt(Math.max(.02, 1 - Math.max(0, (y - .27) / .25) ** 2.4)) + flare * Math.max(0, .27 - y) - .262 * curl * THREE.MathUtils.clamp((.12 - y) / .22, 0, 1) ** 2 + kick * KICK(y);   // how far out it goes at each height
   for (let i = 0; i <= rows; i++) for (let j = 0; j < sides; j++) {
-    const a = j / sides * Math.PI * 2, off = Math.min(a, Math.PI * 2 - a), low = Math.min(top - .02, edge ? edge(off, a > Math.PI ? off : -off) : .43 - .09 * S(off, 0, .4) - .17 * S(off, .35, 1.15)), k = Math.max(0, i - 1) / (rows - 1);
+    const a = j / sides * Math.PI * 2, off = Math.min(a, Math.PI * 2 - a), low = Math.min(top - .02, edge ? edge(off, a > Math.PI ? off : -off) : .43 - .09 * S(off, 0, .4) - .17 * S(off, .35, 1.15) + (kick && LOCKS(a) * S(off, .55, 1))), k = Math.max(0, i - 1) / (rows - 1);
     const y = low + (top - low) * Math.sin(k * Math.PI / 2), r = round(y) * (i ? 1 : .84) - (j ? 0 : .035 * part);   // the first row turns in, for thickness
     p.push(r * Math.sin(a), y - (j ? 0 : .012 * part), -.018 + r * .97 * Math.cos(a));
     if (i < rows) { const q = i * sides + j, n = i * sides + (j + 1) % sides; at.push(q, n, q + sides, n, n + sides, q + sides); }
@@ -215,15 +216,16 @@ function pigtail(s) {
 }
 export const HAIR = {
   curls: { name: 'Curls', only: 'male', build: (under) => puffs([[.2, .185, 5, .62, 2.52, .085], ...(under ? [[.27, .205, 9, -.12, 3.26, .075]] : [[.32, .185, 9, -.35, 3.49, .09], [.42, .13, 8, 0, 5.5, .095], [.48, .02, 1, 0, 0, .11]])]) },
-  flat: { name: 'Flat top', only: 'male', build: (under) => under ? [] : [loft([[.31, .2, .19, -.012], [.36, .218, .208, -.012], [.56, .232, .218, -.012], [.585, .21, .198, -.012]], 18)] },
+  flat: { name: 'Flat Top', only: 'male', build: (under) => under ? [] : [loft([[.31, .2, .19, -.012], [.36, .218, .208, -.012], [.56, .232, .218, -.012], [.585, .21, .198, -.012]], 18)] },
   spikes: { name: 'Spikes', only: 'male', build: (under) => [scalp(), ...(under ? [] : [[0, .47, .0, .1, 0], [-.11, .43, .05, .25, .5], [.11, .43, .05, .25, -.5], [-.17, .35, -.04, -.1, .95], [.17, .35, -.04, -.1, -.95], [0, .42, .11, .75, .1], [-.09, .42, -.1, -.6, .45], [.09, .42, -.1, -.6, -.45], [0, .32, -.18, -1.15, 0], [-.13, .3, -.125, -.95, 1.02], [.13, .3, -.125, -.95, -1.02]]
     .map(([x, y, z, rx, rz]) => new THREE.ConeGeometry(.085, .24, 9).translate(0, .07, 0).rotateX(rx).rotateZ(rz).translate(x, y, z)))] },
   mohawk: { name: 'Mohawk', only: 'male', build: (under) => [[scalp(), .3], ...(under ? [] : [new THREE.TorusGeometry(.19, .055, 8, 20, 2.9).rotateY(-Math.PI / 2).rotateX(-.55).scale(.8, 1, 1).translate(0, .26, -.02),
     ...[[.8, .19], [.42, .23], [.04, .25], [-.34, .25], [-.72, .24], [-1.1, .22], [-1.48, .19]].map(([a, tall]) => new THREE.ConeGeometry(.09, tall, 10).scale(.55, 1, 1).translate(0, .18 + tall / 2, 0).rotateX(a - .08).translate(0, .26, -.02))])] },
   buzz: { name: 'Buzzcut', build: () => [[scalp(), .72]] },
-  gelled: { name: 'Gelled bangs', only: 'male', build: (under) => [scalp(), ...(under ? [] : [blob(0, .4, .085, .165, .06, .075), ...[[-.145, .15, .5], [-.075, .19, .24], [0, .205, 0], [.075, .19, -.24], [.145, .15, -.5]]
+  gelled: { name: 'Gelled', only: 'male', build: (under) => [scalp(), ...(under ? [] : [blob(0, .4, .085, .165, .06, .075), ...[[-.145, .15, .5], [-.075, .19, .24], [0, .205, 0], [.075, .19, -.24], [.145, .15, -.5]]
     .map(([x, tall, lean]) => new THREE.ConeGeometry(.062, tall, 10).scale(1, 1, .7).translate(0, tall / 2, 0).rotateX(.12).rotateZ(lean).translate(x, .4 - 1.6 * x * x, .12 - 2.6 * x * x))])] },
-  bowl: { name: 'Bowl cut', only: 'male', build: (under) => [bowl(under)] },
+  bowl: { name: 'Bowl Cut', only: 'male', build: (under) => [bowl(under, null, 0, true, 0, .034), ...(under ? [] : [[-2.75, .4], [-2.2, .34], [-1.6, .41], [-1.12, .35], [1.12, .35], [1.6, .41], [2.15, .35], [2.7, .4], [3.18, .34]].map(([a, high]) => [strand([0, .35, .7, 1].map((k) => {   // a few soft strands down to the gaps
+    const y = high + (.225 - high) * k, r = .0015 + .262 * Math.sqrt(1 - Math.max(0, (y - .27) / .25) ** 2.4) + .034 * KICK(y), q = a + .05 * Math.sign(a) * k; return [r * Math.sin(q), y, -.018 + r * .97 * Math.cos(q)]; }), [.0005, .005, .0005]), 'strand']))] },
   shaved: { name: 'Shaved', only: 'male', build: () => [] },
   pigtails: { name: 'Pigtails', only: 'female', straight: true, build: () => [sleek(PULLED, .027), ...parting(), ...pigtail(-1), ...pigtail(1), [strand([.425, .4, .36, .32, .26, .2, .14, .09].map((y) => onHead(Math.PI, y, .03)), [.0005, .0055, .0005]), 'strand'],   // parted down the back
     ...combed([2.85, .2], [2.6, .29], [2.35, .335]), ...combed([2.4, .13], [2.25, .21], [2.1, .28])] },
@@ -233,7 +235,7 @@ export const HAIR = {
       strand([[0, .412, -.175], [0, .475, -.275], [0, .41, -.385], [0, .2, -.415], [0, -.07, -.335]], [.036, .094, .112, .084, 0])];
   } },
   // parted to one side, tied at the nape, the tail fanning out to a wide, rounded end
-  lowtail: { name: 'Low ponytail', only: 'female', straight: true, build: () => {
+  lowtail: { name: 'Low Ponytail', only: 'female', straight: true, build: () => {
     // one smooth shape. The hairline, as [angle from the front, height]: from the part it sweeps down to the top of each ear, then hooks close behind it to the tie
     const part = -.38, fits = (g) => g.scale(.89, .97, .89), behind = [[1.49, .233], [1.7, .226], [1.855, .208], [1.98, .165], [2.1, .122], [2.4, .092], [Math.PI, .075]];
     const LEFT = [[.38, .455], [.55, .405], [.75, .352], [.95, .303], [1.15, .265], [1.32, .244], ...behind], RIGHT = [[-.38, .455], [0, .425], [.45, .372], [.8, .317], [1.1, .27], [1.3, .245], ...behind];
@@ -253,7 +255,7 @@ export const HAIR = {
     return [bowl(false, (a) => .316 - .314 * S(a, .8, 1), .16), ...sides, blob(0, .13, -.1, .2, .15, .13)];
   } },
   // long, to the shoulders, falling to either side of the face
-  middle: { name: 'Middle part', only: 'female', long: true, straight: true, build: () => {
+  middle: { name: 'Middle Part', only: 'female', long: true, straight: true, build: () => {
     const S = THREE.MathUtils.smoothstep, g = bowl(false, (a) => .455 - .13 * S(a, 0, .55) - .43 * S(a, .5, 1.05), .06, true, .3), p = g.attributes.position;
     // from the side, the front edge scoops back beside the cheek, then flicks forward to a point; the back corner is rounded: [height, how far forward]
     const FRONT = [[-.12, .135], [-.09, .112], [-.06, .062], [-.03, .02], [0, -.008], [.04, -.025], [.1, -.034], [.17, -.029], [.25, -.014], [.34, 0], [.6, 0]];
@@ -303,7 +305,7 @@ const smile = (r, wide, x, y, tilt = 0) => new THREE.TorusGeometry(r, .0115, 6, 
 export const FACES = {
   smile: { name: 'Smile', brow: .04, mouth: () => [[smile(.075, 1.5, .012, .062, .16), INK]] },
   calm: { name: 'Calm', brow: -.1, mouth: () => [[blob(0, .066, .188, .035, .01, .013), INK]] },
-  grin: { name: 'Big grin', brow: -.08, mouth: () => [[blob(0, .07, .176, .08, .042, .024), INK], [blob(0, .086, .186, .064, .016, .02), WHITE]] },
+  grin: { name: 'Big Grin', brow: -.08, mouth: () => [[blob(0, .07, .176, .08, .042, .024), INK], [blob(0, .086, .186, .064, .016, .02), WHITE]] },
   tough: { name: 'Tough', brow: .38, mouth: () => [[blob(0, .062, .188, .05, .011, .013, -.12), INK]] },
 };
 // tall, wide: the eyes' size. lid: how much of the eye the eyelid covers, 0 to 1.
@@ -348,7 +350,7 @@ export const BEARDS = {
   handlebar: { name: 'Handlebar', only: 'male', build: () => [...tache(), ...[-1, 1].map((s) => new THREE.TorusGeometry(.026, .011, 6, 12, 3.6).rotateZ(s > 0 ? -2.4 : 1.95).translate(s * .098, .115, .183))] },
   goatee: { name: 'Goatee', only: 'male', build: () => [blob(0, -.012, .166, .05, .046, .036), new THREE.ConeGeometry(.036, .07, 10).rotateX(Math.PI).translate(0, -.055, .168)] },
   sideburns: { name: 'Sideburns', only: 'male', build: () => [-1, 1].map((s) => loft([[-.075, .02, .036], [-.05, .026, .05], [.03, .022, .04], [.09, .02, .034]]).translate(s * .192, .15, .062)) },
-  full: { name: 'Full beard', only: 'male', build: () => [patch(1.5, (a) => jaw(a, -.085, .05), (a) => jaw(a, .03, .22), .042), ...tache()] },
+  full: { name: 'Full Beard', only: 'male', build: () => [patch(1.5, (a) => jaw(a, -.085, .05), (a) => jaw(a, .03, .22), .042), ...tache()] },
 };
 
 // ---- eyebrows ----
@@ -370,11 +372,11 @@ const lobes = (shapes) => [-1, 1].flatMap((s) => shapes(s).map((g) => g.translat
 export const PIERCINGS = {
   studs: { name: 'Studs', ear: true, build: () => [-1, 1].map((s) => blob(s * (LOBE[0] + .012), LOBE[1], LOBE[2] + .012, .017)) },
   hoops: { name: 'Hoops', ear: true, build: () => [-1, 1].map((s) => new THREE.TorusGeometry(.036, .009, 6, 18).rotateY(.5 * s).translate(s * (LOBE[0] + .012), LOBE[1] - .034, LOBE[2])) },
-  bighoops: { name: 'Big hoops', only: 'female', ear: true, build: () => lobes((s) => [new THREE.TorusGeometry(.064, .0095, 6, 24).rotateY(.5 * s).translate(0, -.062, 0)]) },
+  bighoops: { name: 'Big Hoops', only: 'female', ear: true, build: () => lobes((s) => [new THREE.TorusGeometry(.064, .0095, 6, 24).rotateY(.5 * s).translate(0, -.062, 0)]) },
   drops: { name: 'Drops', only: 'female', ear: true, build: () => lobes(() => [blob(0, 0, .012, .013), loft([[-.112, .006], [-.104, .02], [-.085, .027], [-.06, .018], [-.02, .005]], 10)]) },
   stars: { name: 'Stars', only: 'female', ear: true, build: () => lobes((s) => [cutout(star(.044), .014).rotateY(.45 * s).translate(0, -.036, .012)]) },
   hearts: { name: 'Hearts', only: 'female', ear: true, build: () => lobes((s) => [cutout(heart(.036), .014).rotateY(.45 * s).translate(0, -.036, .012)]) },
-  nose: { name: 'Nose ring', build: (under) => [new THREE.TorusGeometry(.021, .0065, 6, 16).translate(0, under[0] - .006, under[1])] },
+  nose: { name: 'Nose Ring', build: (under) => [new THREE.TorusGeometry(.021, .0065, 6, 16).translate(0, under[0] - .006, under[1])] },
   brow: { name: 'Eyebrow', build: () => [blob(.128, .358, .188, .0125), blob(.137, .318, .186, .0125)] },
 };
 

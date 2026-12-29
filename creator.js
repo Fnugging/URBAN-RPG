@@ -14,19 +14,19 @@ const COLORS = {   // each colour of a look: what it's called, and what to offer
   eyes: ['Eyes', [0x6b3f1d, 0x2b1a16, 0xb8792a, 0x3f8f4a, 0x2fa8a0, 0x3f7fd6, 0x8d93a6, 0x7d4bc4, 0xd8343a]],
   metal: ['Piercings', RINGS],
   earrings: ['Earrings', RINGS],
-  shirt: ['T-shirt', CLOTH], stripe: ['Stripe', CLOTH], pants: ['Pants', CLOTH], shoes: ['Shoes', CLOTH],
+  shirt: ['T-Shirt', CLOTH], stripe: ['Stripe', CLOTH], pants: ['Pants', CLOTH], shoes: ['Shoes', CLOTH],
 };
 // The menu's tabs, in order. key: the part of the look a list is for. many: any number at once. view: how its pictures are taken (how far he's turned, how near).
 // only: for one body, like the same mark on the choices themselves. hers: what's different on the female one's menu
 const MENU = {
-  head: { name: 'Head shape', key: 'head', list: HEADS, view: [0, 1.8] },
-  hair: { name: 'Hair style', key: 'hair', list: HAIR, view: [.42, 2], colors: ['hair'] },
-  nose: { name: 'Nose shape', key: 'nose', list: NOSES, view: [.62, 1.2] },
+  head: { name: 'Head Shape', key: 'head', list: HEADS, view: [0, 1.8] },
+  hair: { name: 'Hair Style', key: 'hair', list: HAIR, view: [.42, 2], colors: ['hair'] },
+  nose: { name: 'Nose Shape', key: 'nose', list: NOSES, view: [.62, 1.2] },
   eyes: { name: 'Eyes', key: 'eyes', list: EYES, view: [0, 1.15], colors: ['eyes'] },
   brows: { name: 'Eyebrows', only: 'female', key: 'brows', list: BROWS, view: [0, 1.15] },
-  skin: { name: 'Skin color', colors: ['skin'] },
-  piercings: { name: 'Piercings', key: 'piercings', many: true, list: PIERCINGS, view: [.3, 1.4], colors: ['metal'], hers: { colors: ['earrings', 'metal'], names: { metal: 'Other piercings' } } },
-  beard: { name: 'Facial hair', only: 'male', key: 'beard', list: BEARDS, view: [.3, 1.41] },
+  skin: { name: 'Skin Color', colors: ['skin'] },
+  piercings: { name: 'Piercings', key: 'piercings', many: true, list: PIERCINGS, view: [.3, 1.4], colors: ['metal'], hers: { colors: ['earrings', 'metal'], names: { metal: 'Other Piercings' } } },
+  beard: { name: 'Facial Hair', only: 'male', key: 'beard', list: BEARDS, view: [.3, 1.41] },
   face: { name: 'Expression', key: 'face', list: FACES, view: [0, 1.4] },
   clothes: { name: 'Clothes', body: true, colors: ['shirt', 'stripe', 'pants', 'shoes'], hers: { names: { stripe: 'Star And Hair Ties', pants: 'Jeans' } } },
 };
@@ -92,9 +92,9 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     e.preventDefault(); const next = all[(all.findIndex((b) => b.id === 'cc-' + tab) + step + all.length) % all.length]; next.click(); next.focus();
   } });
   const title = h('div', { class: 'cc-name', 'aria-hidden': 'true' }), body = h('div', { class: 'cc-body', role: 'tabpanel' });
-  const panel = h('section', { class: 'creator', hidden: true, 'aria-label': 'Create your character' },
-    h('h1', {}, 'Who are you?'), h('div', { class: 'cc-bodies', role: 'group', 'aria-label': 'Body' }, bodies), tabs, title, body,
-    h('div', { class: 'cc-foot' }, btn('Randomize', randomize), btn('Start over', () => change(tidy(BODIES[look.body][1]))), btn('Done', leave, { class: 'cc-done' })));
+  const panel = h('section', { class: 'creator', hidden: true, 'aria-label': 'Create Your Character' },
+    h('h1', {}, 'Who Are You?'), h('div', { class: 'cc-bodies', role: 'group', 'aria-label': 'Body' }, bodies), tabs, title, body,
+    h('div', { class: 'cc-foot' }, btn('Randomize', randomize), btn('Start Over', () => change(tidy(BODIES[look.body][1]))), btn('Done', leave, { class: 'cc-done' })));
   for (const [id, m] of Object.entries(MENU)) {
     const b = btn('', () => { tab = id; aim = 0; close = !m.body; fill(); }, { role: 'tab', id: 'cc-' + id, 'aria-label': m.name, title: m.name });
     b.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true">${ICONS[id]}</svg>`; tabs.append(b);
@@ -106,14 +106,14 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     const m = menu(); tiles.clear(); dots.clear(); body.replaceChildren(); body.scrollTop = 0; title.textContent = m.name; body.setAttribute('aria-labelledby', 'cc-' + tab);
     for (const b of tabs.children) { const now = b.id === 'cc-' + tab; b.setAttribute('aria-selected', now); b.tabIndex = now ? 0 : -1; b.hidden = !suits(MENU[b.id.slice(3)], look.body); }
     for (const b of bodies) b.setAttribute('aria-pressed', b.dataset.body === look.body);
-    if (m.many) body.append(h('p', {}, look.body === 'female' ? 'One pair of earrings, and as many others as you like.' : 'Wear as many as you like.'));
+    if (m.many) body.append(h('p', {}, look.body === 'female' ? 'One Pair Of Earrings, And As Many Others As You Like.' : 'Wear As Many As You Like.'));
     if (m.list) body.append(h('div', { class: 'cc-grid' }, offered(m.list, look.body).map((id) => {
       const image = h('canvas', { width: 176, height: 176, 'aria-hidden': 'true' }), button = h('button', { type: 'button', onclick: () => pick(id) }, image, h('span', {}, m.list[id].name));
       tiles.set(id, { button, image }); return button;
     })));
     for (const c of m.colors || []) {
       const [plain, list] = COLORS[c], name = m.names?.[c] || plain, row = list.map((hex) => [hex, h('button', { type: 'button', class: 'cc-dot', style: 'background:' + css(hex), title: css(hex), 'aria-label': `${name} ${css(hex)}`, onclick: () => dye(c, hex) })]);
-      const own = h('input', { type: 'color', title: 'Pick any color', 'aria-label': name + ': pick any color', oninput: () => dye(c, parseInt(own.value.slice(1), 16)) });
+      const own = h('input', { type: 'color', title: 'Pick Any Color', 'aria-label': name + ': pick any color', oninput: () => dye(c, parseInt(own.value.slice(1), 16)) });
       dots.set(c, { row, own }); if (m.list || m.colors.length > 1) body.append(h('h2', {}, m.list && m.colors.length < 2 ? 'Color' : name));
       body.append(h('div', { class: 'cc-dots' }, row.map(([, b]) => b), h('label', { class: 'cc-any' }, own)));
     }
