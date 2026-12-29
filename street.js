@@ -7,7 +7,10 @@ const SLATE = [0x5b7da8, 0x53749e, 0x6486b1, 0x4c6c95], JOINT = 0x2a3860, CURB =
 // ---- Sidewalk ----
 // A 7 m stretch of slate-blue slabs, z -3.65 (under the houses) to 3.65, where its curb drops to the road. A storm drain opens in the
 // curb's upright face.
-export const sidewalkSolid = [[-3.5, 3.5, -3.65, 3.65, PAVEMENT]], lampSolid = [[-.24, .24, -.24, .24, 6]];
+export const sidewalkSolid = [[-3.5, 3.5, -3.65, 3.65, PAVEMENT]], lampSolid = [   // the lamp's stepped base, its column, the ring half way, and the arm and bell over the street
+  [-.3, .3, -.3, .3, .46], [-.19, .19, -.19, .19, 1.08], [-.1, .1, -.1, .1, 6.32], [-.2, .2, -.2, .2, 5.41, 5.15], [-.07, .07, -.06, .14, 6.6, 6.1], [-.07, .07, .14, .7, 6.8, 6.1], [-.07, .07, .7, .9, 6.6, 5.9],
+  [-.22, .22, .62, 1.06, 5.76, 5.42], [-.13, .13, .71, .97, 6, 5.42],
+];
 export function sidewalkGeometry({ seed = 1 } = {}) {
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
   rand();

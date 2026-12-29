@@ -4,11 +4,11 @@
 // comes back behind once he moves. Both buttons run ahead, Num Lock keeps him running, Shift sprints until he's out of breath, / switches walking on and off, Space jumps and the wheel zooms.
 import * as THREE from 'three';
 import { createCharacter } from './character.js';
-import { STEP } from './solid.js';
+import { TALL } from './solid.js';
 
 const WALK = 2.3, RUN = 5.6, SPRINT = 8.6, BREATH = 5, REST = 4,   // seconds of sprinting, and to get his breath back
   BACKING = .65, TURN = Math.PI, RADIUS = .3,   // BACKING: how much slower he goes backwards
-  JUMP = 5.2, GRAVITY = 15, CROUCH = .1;   // (a jump is 0.9 m high, after a tenth of a second's crouch)
+  JUMP = 5.454, GRAVITY = 15, CROUCH = .1;   // (a jump is 1 m high, after a tenth of a second's crouch, and he scrambles up the last step's height)
 
 export function createPlayer(scene, camera, solids, keys) {
   const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3();
@@ -65,15 +65,17 @@ export function createPlayer(scene, camera, solids, keys) {
       vx += ((sin * ahead - cos * side) * top - vx) * grip; vz += ((cos * ahead + sin * side) * top - vz) * grip;
       if (!landed) { y = 1; solids.push(at, y, RADIUS); y = solids.floor(at.x, at.z, y); }
       const x0 = at.x, z0 = at.z;
-      at.x += vx * dt; at.z += vz * dt; solids.push(at, y, RADIUS, air ? .1 : STEP);
+      at.x += vx * dt; at.z += vz * dt; solids.push(at, y, RADIUS);
       const went = dt > 0 ? Math.hypot(at.x - x0, at.z - z0) / dt : 0;   // against a wall, the legs only go as fast as the body
       speed += (went - speed) * (1 - Math.exp(-14 * dt));
-      const jump = keys.has('Space'), ground = solids.floor(at.x, at.z, y, air ? .1 : STEP);
+      const jump = keys.has('Space'), ground = solids.floor(at.x, at.z, y);
       if (!air && y > ground + .4) { air = true; rise = wind = 0; flung = true; }   // off an edge
       if (!air && jump && !held && !wind) wind = CROUCH;
       else if (wind && (wind = Math.max(0, wind - dt)) === 0) { air = true; rise = JUMP; flung = Math.hypot(vx, vz) > 1; }
       held = jump;
-      if (air) { rise -= GRAVITY * dt; y += rise * dt; if (rise < 0 && y <= ground) { y = ground; air = false; } }
+      if (air) { const above = y >= ground; rise -= GRAVITY * dt; y += rise * dt;
+        const over = solids.ceiling(at.x, at.z, y) - TALL; if (y > over) { y = over; rise = Math.min(0, rise); }
+        if (rise < 0 && y <= ground) { air = false; if (above) y = ground; } }   // (or he caught an edge, and goes up onto it like a step)
       else y += (ground - y) * (1 - Math.exp(-16 * dt));   // up and down steps
 
       if (!air) { back = ahead < 0; off = any ? (back ? Math.PI : 0) - Math.atan2(side, ahead) : 0; }
@@ -90,7 +92,7 @@ export function createPlayer(scene, camera, solids, keys) {
       const room = Math.max(1.1, solids.clear(eye, to) * view.far);
       view.now += (room - view.now) * (1 - Math.exp(-(room < view.now ? 30 : 4) * dt));
       camera.position.lerpVectors(eye, to, view.now / view.far);
-      solids.push(camera.position, camera.position.y - .35, .4, 0);   // slides round posts and lamps
+      solids.push(camera.position, camera.position.y - .35, .4, 0, .7);   // slides round posts and lamps
       camera.position.y = Math.max(camera.position.y, solids.floor(camera.position.x, camera.position.z, camera.position.y) + .25);
       camera.lookAt(eye); landed = true;
       return at;

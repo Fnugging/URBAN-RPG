@@ -15,18 +15,56 @@ const DOOR_X = -1.85;                                       // the stoop, the do
 const BAY = { x: 1.45, back: 1.8, front: 1.1, out: 1.1 };   // the bay's middle, half its width at the wall and at its front, how far it stands out
 const LEAN = .035;                                          // metres the front leans out for each metre up
 
-// What can't be walked through, and what can be walked up (see solid.js): walls, bay, the steps, their sides, the fence.
-export const brownstoneSolid = [
-  [-HALF, HALF, BACK, FRONT, TOP], [BAY.x - 1.85, BAY.x + 1.85, FRONT, FRONT + .6, TOP], [BAY.x - 1.3, BAY.x + 1.3, FRONT, FRONT + 1.25, TOP],
-  ...[0, 1, 2, 3, 4, 5].map((k) => [DOOR_X - .84, DOOR_X + .84, FRONT, FRONT + .91 + k * .37, FLOOR * (1 - k / 6) + PAVEMENT]),
-  ...[-1, 1].flatMap((d) => { const x = DOOR_X + d * 1.04; return [[x - .2, x + .2, FRONT, FRONT + 3, 3], [x - .33, x + .33, FRONT + 2.83, FRONT + 3.49, 2.4]]; }),
-  [DOOR_X + 1.36, HALF, FRONT + 3.11, FRONT + 3.21, 1.3], [-HALF, DOOR_X - 1.36, FRONT + 3.11, FRONT + 3.21, 1.3],
-];
 
 const C = {
   stone: 0xcb3b30, light: 0xe0654a, dark: 0x82203f, party: 0xa0303a, roof: 0x43365f, step: 0xe39a72, stepIn: 0xcf8763, riser: 0xa84638,
   green: 0x18cc5e, greenLight: 0x52f283, greenDark: 0x0a8f56, cream: 0xefdcae, sash: 0x2a1545, glass: 0x35b8f0, shine: 0xd6f6ff, gold: 0xffd021, door: 0xff4f9e, iron: IRON, ironLight: IRON_LIGHT,
 };
+
+const ROWS = [[2.35, 2.05], [6.05, 1.75], [9.4, 1.4]];   // each floor's windowsill, and how tall its windows are
+
+// What can be stood on and what's in the way (see solid.js), following the shapes below: walls, ledges, sills, lintels, steps, railings, posts, fence, roof.
+export const brownstoneSolid = (() => {
+  const list = [], out = (y) => LEAN * Math.max(0, y);   // how far the front leans out at a height
+  const add = (x0, x1, z0, z1, top, bottom, end, frame) => list.push([x0, x1, z0, z1, top + PAVEMENT, bottom === undefined ? undefined : bottom + PAVEMENT, end === undefined ? undefined : end + PAVEMENT, frame]);
+  const slant = Math.hypot(BAY.out, BAY.back - BAY.front), turn = Math.atan2(BAY.out, BAY.back - BAY.front), mid = (BAY.back + BAY.front) / 2;
+  const faces = [{ x: BAY.x, z: FRONT + BAY.out, turn: 0, w: 1.5, wide: BAY.front }, { x: BAY.x - mid, z: FRONT + BAY.out / 2, turn: -turn, w: .72, wide: slant / 2 }, { x: BAY.x + mid, z: FRONT + BAY.out / 2, turn, w: .72, wide: slant / 2 }];
+  add(-HALF, HALF, BACK, FRONT, EAVES + 1);   // the house, up to its roof
+  add(-HALF, HALF, FRONT, FRONT + .2, FLOOR);   // the ledge along the top of the basement
+  const left = (f) => f.x < BAY.x && f.turn < 0 ? .4 : 0, right = (f) => f.turn > 0 && f.turn < 3 ? .4 : 0;   // the bay's side ledges run on into the wall, so that nobody is caught behind their ends
+  for (const f of faces) { add(-f.wide, f.wide, -.8, 0, EAVES + 1, undefined, undefined, f); add(-f.wide - .08 - left(f), f.wide + .08 + right(f), -.2, .2, FLOOR, undefined, undefined, f); }
+  const opening = (f, y, h, hood) => {
+    const z = f.turn === Math.PI ? 0 : out(y), W = f.w / 2 + .2;
+    add(-W - left(f), W + right(f), 0, z + .34, y, y - .2, undefined, f);
+    if (hood) { const v = y + h + .14; add(-W - left(f), W + right(f), 0, z + .4, v + .12, v - .02, undefined, f); add(-W * .5 - left(f) * 2, W * .5 + right(f) * 2, 0, z + .4, v + .36, v, undefined, f); }
+  };
+  for (const [i, [y, h]] of ROWS.entries()) {
+    for (const f of faces) opening(f, y, h, true);
+    if (i) opening({ x: DOOR_X, z: FRONT, turn: 0, w: 1.3 }, y, h, true);
+    for (const x of [-1.7, 1.7]) opening({ x, z: BACK, turn: Math.PI, w: 1.3 }, y, h);
+  }
+  for (const d of [-1, 1]) add(DOOR_X + d * .87 - .15, DOOR_X + d * .87 + .15, FRONT, FRONT + .27, FLOOR + 2.7);   // beside the door, and the lintel over it
+  add(DOOR_X - 1.05, DOOR_X + 1.05, FRONT, FRONT + .48, FLOOR + 2.84, FLOOR + 2.7); add(DOOR_X - .5, DOOR_X + .5, FRONT, FRONT + .48, FLOOR + 3.08, FLOOR + 2.72);
+  add(DOOR_X + 1.05, BAY.x - 1.3, FRONT, FRONT + .48, FLOOR + 2.84, FLOOR + 2.7);   // the gap from there to the bay, too narrow to fall into
+  for (let k = 0; k < 6; k++) add(DOOR_X - .84, DOOR_X + .84, FRONT, FRONT + .91 + k * .37, FLOOR * (1 - k / 6));
+  for (const d of [-1, 1]) {   // the handrails, level beside the landing and then sloping, and the ball-topped posts at their feet
+    const x = DOOR_X + d * 1.04, z = FRONT + 3.16, high = FLOOR + 1.19;
+    add(x - .2, x + .2, FRONT, FRONT + .75, high); add(x - .2, x + .2, FRONT + .75, FRONT + 3, high, undefined, high - 2.25 * FLOOR / 6 / .37);
+    add(x - .32, x + .32, z - .32, z + .32, 1.58); add(x - .22, x + .22, z - .22, z + .22, 2.2);
+  }
+  const fence = FRONT + 3.16, gate = (DOOR_X * 2 + WIDTH) / 2;
+  add(DOOR_X + 1.36, HALF, fence - .05, fence + .05, .97); add(-HALF, DOOR_X - 1.36, fence - .05, fence + .05, .97);
+  for (const d of [-1, 1]) add(gate + d * .5 - .07, gate + d * .5 + .07, fence - .07, fence + .07, 1.24);
+  // the cornice, and what stands on the roof
+  const lip = FRONT + out(TOP);
+  add(-HALF, HALF, lip - .4, lip + .8, TOP, EAVES + .85);
+  for (const k of [0, 1, 2, 3]) { const w = 2.15 - k * .2; add(BAY.x - w, Math.min(HALF, BAY.x + w), lip, lip + 1 + k * .3, TOP, EAVES + .85); }   // (narrower the further out, round the bay)
+  for (const x of [-3.12, 3.12]) { const z = FRONT + .42 + out(EAVES); add(x - .35, x + .35, z - .35, z + .35, EAVES + 1.96, EAVES + 1.3); add(x - .2, x + .2, z - .2, z + .2, EAVES + 2.56, EAVES + 1.9); }
+  add(-HALF, HALF, BACK, BACK + .35, EAVES + 1.3);
+  add(1.5, 2.9, -3.2, -2.3, EAVES + 2.7); add(1.35, 3.05, -3.35, -2.15, EAVES + 2.95, EAVES + 2.7);
+  for (const x of [1.85, 2.55]) add(x - .2, x + .2, -2.95, -2.55, EAVES + 3.47, EAVES + 2.9);
+  return list;
+})();
 
 export function brownstoneGeometry({ seed = 1 } = {}) {
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -98,7 +136,6 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
     if (sill) { box(m, C.step, -x - .2, x + .2, -.2, 0, 0, .34); }
     if (hood) lintel(new THREE.Matrix4().multiplyMatrices(m, at(0, h + .14, 0)), w);
   }
-  const ROWS = [[2.35, 2.05], [6.05, 1.75], [9.4, 1.4]];   // each floor's windowsill, and how tall its windows are
   for (const [i, [y, h]] of ROWS.entries()) {
     for (const f of bayFaces) windowAt(f.m(y), f.w, h);
     if (i) windowAt(at(DOOR_X, y, FRONT), 1.3, h);

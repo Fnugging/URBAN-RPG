@@ -11,7 +11,7 @@
 // Optional: search: 'box wooden' (other words that find it), rooted: true (stands on y = 0 even when tilted, for buildings
 // and trees), row: 7 (a row house exactly 7 m wide, front to +z: it snaps to the side of others of its kind),
 // join: { sidewalk: [[0, 5]] } (snaps to a sidewalk, 5 m in front of its middle; any number of such places), reach: 2 (how near it has to be to snap, in metres), wear: true (gets the Weathering slider), scatter: 3 (can be painted on in handfuls, 3 m apart),
-// solid: [[x0, x1, z0, z1, top]] (boxes the player can't walk through, or can step up on if they're low: see solid.js).
+// solid: [[x0, x1, z0, z1, top, ...]] (boxes to stand on, or that are in the way: see solid.js).
 // build must give a new geometry each time. seed (1 to 99999) is what the ‹ › buttons change: use it to vary the model.
 import * as THREE from 'three';
 import { brownstoneGeometry, brownstoneSolid, WIDTH } from './brownstone.js';
