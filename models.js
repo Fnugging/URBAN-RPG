@@ -9,13 +9,17 @@
 //   }
 //
 // Optional: search: 'box wooden' (other words that find it), rooted: true (stands on y = 0 even when tilted, for buildings
-// and trees), row: 7 (a row house exactly 7 m wide, front to +z: it snaps to the side of others), wear: true (gets the Weathering slider), scatter: 3 (can be painted on in handfuls, 3 m apart).
+// and trees), row: 7 (a row house exactly 7 m wide, front to +z: it snaps to the side of others of its kind),
+// join: { sidewalk: [[0, 5]] } (snaps to a sidewalk, 5 m in front of its middle; any number of such places), reach: 2 (how near it has to be to snap, in metres), wear: true (gets the Weathering slider), scatter: 3 (can be painted on in handfuls, 3 m apart).
 // build must give a new geometry each time. seed (1 to 99999) is what the ‹ › buttons change: use it to vary the model.
 import * as THREE from 'three';
-import { brownstoneGeometry, WIDTH as BROWNSTONE } from './brownstone.js';
+import { brownstoneGeometry, WIDTH } from './brownstone.js';
+import { sidewalkGeometry, lampGeometry } from './street.js';
 
 export const MODELS = {
-  brownstone: { name: 'Brownstone', category: 'Buildings', search: 'house row townhouse stoop new york', rooted: true, row: BROWNSTONE, build: brownstoneGeometry },
+  brownstone: { name: 'Brownstone', category: 'Buildings', search: 'house row townhouse stoop new york fence gate', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, build: brownstoneGeometry },
+  sidewalk: { name: 'Sidewalk', category: 'Street', search: 'pavement curb kerb drain slate path', rooted: true, row: WIDTH, join: { brownstone: [[0, 8.55]] }, build: sidewalkGeometry },
+  lamp: { name: 'Street lamp', category: 'Street', search: 'light lamppost lantern', rooted: true, join: { sidewalk: [[-3.5, 2.8], [3.5, 2.8]] }, reach: 1.8, build: lampGeometry },
 };
 
 // category -> its models' keys, as the World Builder lists them
@@ -26,7 +30,7 @@ export const objMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatSh
 
 // Things that light up at dusk. A model's optional `glow` attribute says which of its corners do: 0 doesn't, otherwise a kind plus a
 // number from 0 to 1 that is the window's own, so that each keeps its own hours:
-//   1 glass, 2 the shine on it (they go on and off together, by that number), 4 a lamp, always on
+//   1 glass, 2 the shine on it (they go on and off together, by that number), 4 an indoor lamp, always on; 5 a street lamp
 export const clock = { value: 0 };   // seconds
 objMat.onBeforeCompile = (s) => {
   s.uniforms.clock = clock;
@@ -41,13 +45,26 @@ objMat.onBeforeCompile = (s) => {
       float on = step(dice(me, turn), .5), was = step(dice(me, turn - 1.), .5);
       if (since < .5 && on > was) on = step(.45, dice(floor(clock * 16.), me));   // stutters as it comes on
       vec3 lamp = vec3(1., .52, .1);   // every lit window is the same warm yellow
-      if (kind > 3.5) { on = 1.; }
+      if (kind > 3.5) on = 1.;
+      if (kind > 4.5) lamp = vec3(1., .19, .01);
       lamp *= .94 + .06 * sin(clock * 7. + me * 40.) * sin(clock * 2.3 + me * 9.);
       if (kind > 1.5 && kind < 2.5) lamp *= 1.25;
       vLit = vec4(lamp, on);
     }`);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLit;')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.rgb *= 1. - vLit.a * .85; totalEmissiveRadiance += vLit.rgb * vLit.a;');
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.rgb *= 1. - vLit.a * .85; totalEmissiveRadiance += vLit.rgb * vLit.a;')
+    // a pool of lamplight stays orange even on blue stone, which by itself would only turn it grey
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    #if NUM_SPOT_LIGHTS > 0
+      float lampLit = 0.;
+      for (int k = 0; k < NUM_SPOT_LIGHTS; k++) {
+        IncidentLight lamp; getSpotLightInfo(spotLights[k], geometryPosition, lamp);
+        float facing = max(dot(normal, lamp.direction), 0.);
+        reflectedLight.directDiffuse += lamp.color * facing * .06; lampLit += lamp.color.r * facing;
+      }
+      vec3 warm = mix(vec3(1.), vec3(1., .66, .26), min(1., lampLit * .22));
+      reflectedLight.directDiffuse *= warm; reflectedLight.indirectDiffuse *= warm;
+    #endif`);
 };
 
 // Coloured shapes joined into one: [{ geo, color, pos, rot, scale }], the last three optional.

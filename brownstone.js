@@ -3,9 +3,10 @@
 // lintels and a heavy cornice. The look: PaRappa and Tomodachi Life's few, chunky, bold shapes; Mission Hill's flat clashing colours and thick dark
 // outlines; Downtown's street grit. The top leans out over the street, but the windows and walls hang straight.
 //
-// It stands on y = 0 with its front facing +z, and is exactly WIDTH wide. Its sides are flat and its bands and cornice run right to
+// An iron fence runs from its steps to the next house's. It stands on y = 0 with its front facing +z, and is exactly WIDTH wide. Its sides are flat and its bands and cornice run right to
 // them at the same heights, so houses set WIDTH apart join into one continuous row.
 import * as THREE from 'three';
+import { shapes, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
 
 export const WIDTH = 7;
 const HALF = WIDTH / 2, FRONT = 5, BACK = -5, DEEP = -1;   // DEEP: how far it goes into the ground, for uneven streets
@@ -14,75 +15,20 @@ const DOOR_X = -1.85;                                       // the stoop, the do
 const BAY = { x: 1.45, back: 1.8, front: 1.1, out: 1.1 };   // the bay's middle, half its width at the wall and at its front, how far it stands out
 const LEAN = .035;                                          // metres the front leans out for each metre up
 
-const INK = 0x1c1030;   // the outlines
 const C = {
   stone: 0xcb3b30, light: 0xe0654a, dark: 0x82203f, party: 0xa0303a, roof: 0x43365f, step: 0xe39a72, stepIn: 0xcf8763, riser: 0xa84638,
-  green: 0x18cc5e, greenLight: 0x52f283, greenDark: 0x0a8f56, cream: 0xefdcae, sash: 0x2a1545, glass: 0x35b8f0, shine: 0xd6f6ff, gold: 0xffd021, door: 0xff4f9e,
+  green: 0x18cc5e, greenLight: 0x52f283, greenDark: 0x0a8f56, cream: 0xefdcae, sash: 0x2a1545, glass: 0x35b8f0, shine: 0xd6f6ff, gold: 0xffd021, door: 0xff4f9e, iron: IRON, ironLight: IRON_LIGHT,
 };
 
 export function brownstoneGeometry({ seed = 1 } = {}) {
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
   rand();
-  let proud = false;   // true for what may stand out past the sides
-  let light = 0;   // what the next shapes light up as (see objMat in models.js)
-  const pos = [], col = [], glow = [], v = new THREE.Vector3(), c = new THREE.Color();
-
-  // Everything goes through here: moved into place, then the whole house's lean, which fades to nothing at the back.
-  // ink: how thick its outline is, in metres. The outline is the same shape a size larger and inside out, so only what shows round the edges
-  // is seen. Over 0: the shape is fixed to something behind it, so its outline lies just in front of that. Under 0: it stands free. 0: none.
-  function put(p, hex, m, clamp) {
-    c.setHex(hex);
-    for (let i = 0; i < p.length; i += 3) {
-      v.fromArray(p, i); if (m) v.applyMatrix4(m);
-      if (clamp && !proud) v.x = THREE.MathUtils.clamp(v.x, -HALF, HALF);   // (no outline between two joined houses)
-      v.z += LEAN * Math.max(0, v.y) * THREE.MathUtils.clamp((v.z - BACK) / (FRONT - BACK), 0, 1);
-      pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); glow.push(hex === INK ? 0 : light);
-    }
-  }
-  function add(geo, hex, m, ink = 0) {
-    const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position.array;
-    put(p, hex, m);
-    if (!ink) return;
-    const size = Math.abs(ink), big = new Float32Array(p.length), sides = new Map(), keys = [];
-    const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), tri = new THREE.Triangle();
-    let behind = Infinity;
-    for (let i = 0; i < p.length; i += 9) {
-      tri.set(a.fromArray(p, i), b.fromArray(p, i + 3), d.fromArray(p, i + 6));
-      const flat = tri.getArea() < 1e-8, n = tri.getNormal(new THREE.Vector3());
-      for (let k = i; k < i + 9; k += 3) {
-        const key = Math.round(p[k] * 1e3) + ',' + Math.round(p[k + 1] * 1e3) + ',' + Math.round(p[k + 2] * 1e3); keys.push(key);
-        if (!sides.has(key)) sides.set(key, []);
-        const list = sides.get(key); if (!flat && !list.some((q) => q.dot(n) > .999)) list.push(n);
-        behind = Math.min(behind, p[k + 2]);
-      }
-    }
-    const out = new Map();
-    for (const [key, list] of sides) {
-      const n = list.reduce((sum, q) => sum.add(q), new THREE.Vector3()).normalize();
-      out.set(key, n.multiplyScalar(size / Math.max(.5, Math.min(1, ...list.map((q) => q.dot(n))))));
-    }
-    for (let i = 0; i < p.length; i += 3) {
-      const o = out.get(keys[i / 3]), to = i % 9 === 0 ? i : i % 9 === 3 ? i + 3 : i - 3;   // (each triangle turned round)
-      big[to] = p[i] + o.x; big[to + 1] = p[i + 1] + o.y;
-      big[to + 2] = ink > 0 && p[i + 2] < behind + 1e-3 ? behind + .014 : p[i + 2] + o.z;
-    }
-    put(big, INK, m, true);
-  }
-  const at = (x, y, z, turn = 0) => new THREE.Matrix4().makeRotationY(turn).setPosition(x, y, z);
-  const cuts = (n) => Math.max(1, Math.ceil(Math.abs(n) / 1.1));
-  // a box from one corner to the other, in the frame m
-  function box(m, hex, x0, x1, y0, y1, z0, z1, ink = m ? .035 : -.06) {
-    add(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0, cuts(x1 - x0), cuts(y1 - y0), 1).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), hex, m, ink);
-  }
-  // a flat outline [[x, y], ...] made z0 to z1 thick
-  function slab(m, hex, points, z0, z1, ink = .035) {
-    add(new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), { depth: z1 - z0, bevelEnabled: false }).translate(0, 0, z0), hex, m, ink);
-  }
-  // a floor plan [[x, z], ...] made y0 to y1 tall
-  function storey(hex, plan, y0, y1, ink = 0) {
-    add(new THREE.ExtrudeGeometry(new THREE.Shape(plan.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: y1 - y0, bevelEnabled: false, steps: cuts(y1 - y0) }).rotateX(-Math.PI / 2).translate(0, y0, 0), hex, null, ink);
-  }
-  const ball = (m, hex, x, y, z, r, ink = -.025) => add(new THREE.SphereGeometry(r, 10, 7).translate(x, y, z), hex, m, ink);
+  // Everything is drawn a pavement's height up, on its foundations, so that the steps start at the top of the pavement in front.
+  // The front leans out, which fades to nothing at the back.
+  const kit = shapes({ half: HALF, bend(v) {
+    v.z += LEAN * Math.max(0, v.y) * THREE.MathUtils.clamp((v.z - BACK) / (FRONT - BACK), 0, 1); v.y += PAVEMENT;
+  } });
+  const { add, at, cuts, box, slab, storey, ball } = kit;
 
   // The outline of the front, bay and all, standing `e` further out: what the bands and the cornice follow.
   const slant = Math.hypot(BAY.out, BAY.back - BAY.front), nx = BAY.out / slant, nz = (BAY.back - BAY.front) / slant;
@@ -112,12 +58,12 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
   band(C.step, .2, FLOOR - .25, FLOOR);   // along the top of the basement; the wall above it is one plain sheet
   // a plain strip of lighter stone up each edge
   for (const [x, w] of [[-HALF + .13, .26], [HALF - .07, .14]]) box(at(x, 0, FRONT), C.light, -w / 2, w / 2, FLOOR, EAVES, 0, .07, .03);
-  proud = true;
+  kit.proud = true;
   for (const side of [-1, 1]) for (let i = 0; i < 7; i++) {   // patches of bare brick on the side walls
     const y = 1.2 + rand() * 9.6, z = -4 + rand() * 7.4;
     for (const [u, k, w] of [[0, 0, .62], [.34, 1, .55], [-.18, 2, .5], [.5, 2, .4]]) if (rand() < .8) box(at(side * HALF, y + k * .3, z + u, side * Math.PI / 2), k % 2 ? C.stone : C.dark, -w / 2, w / 2, 0, .24, 0, .04, .025);
   }
-  proud = false;
+  kit.proud = false;
 
   // ---- lintels: a broad, low triangle with a sunken panel, on a bar, both as wide as the sill below ----
   function lintel(m, w) {
@@ -134,10 +80,10 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
     const x = w / 2, f = Math.min(.13, w * .14);
     box(m, C.cream, -x - .13, x + .13, -.02, h + .12, 0, .06, .05);
     const own = .02 + .96 * rand();   // which window this is: it lights up in its own time
-    light = 1 + own; box(m, C.glass, -x, x, 0, h, 0, .08, 0);
+    kit.light = 1 + own; box(m, C.glass, -x, x, 0, h, 0, .08, 0);
     const g = Math.min(w * .3, .4), y = h * .12;   // the shine: one slanting stroke
-    light = 2 + own; slab(m, C.shine, [[-x * .75, y], [-x * .75 + g * .55, y], [-x * .75 + g * 1.35, y + h * .26], [-x * .75 + g * .8, y + h * .26]], 0, .088, 0);
-    light = 0; box(m, C.sash, -x, -x + f, 0, h, .1, .17, .03); box(m, C.sash, x - f, x, 0, h, .1, .17, .03);
+    kit.light = 2 + own; slab(m, C.shine, [[-x * .75, y], [-x * .75 + g * .55, y], [-x * .75 + g * 1.35, y + h * .26], [-x * .75 + g * .8, y + h * .26]], 0, .088, 0);
+    kit.light = 0; box(m, C.sash, -x, -x + f, 0, h, .1, .17, .03); box(m, C.sash, x - f, x, 0, h, .1, .17, .03);
     box(m, C.sash, -x + f, x - f, 0, f, .1, .165, .03); box(m, C.sash, -x + f, x - f, h - f, h, .1, .165, .03);
     box(m, C.sash, -x + f, x - f, h * .5 - f / 2, h * .5 + f / 2, .1, .19, .03);
     if (bars) box(m, C.sash, -f * .35, f * .35, f, h - f, .1, .14, .02);
@@ -166,7 +112,7 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
     box(m, INK, -.025, .025, 0, h, .08, .18, 0);
     for (const side of [-1, 1]) ball(m, C.gold, side * .12, .98, .2, .08);
     box(m, C.cream, -w - .06, w + .06, h, h + .12, .08, .2);
-    light = 4.5; box(m, C.shine, -w, w, h + .12, 2.6, 0, .1, 0); light = 0;   // the hall light over the door, always on
+    kit.light = 4.5; box(m, C.shine, -w, w, h + .12, 2.6, 0, .1, 0); kit.light = 0;   // the hall light over the door, always on
     for (const x of [-.24, .24]) box(m, C.cream, x - .04, x + .04, h + .12, 2.6, .1, .15, .025);
     lintel(at(DOOR_X, FLOOR + 2.72, FRONT), 1.7);
   }
@@ -229,10 +175,33 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
   box(null, C.light, 1.35, 3.05, EAVES + 2.7, EAVES + 2.95, -3.35, -2.15);
   for (const x of [1.85, 2.55]) add(new THREE.CylinderGeometry(.2, .26, .55, 10).translate(x, EAVES + 3.2, -2.75), C.step, null, -.05);
 
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  out.setAttribute('glow', new THREE.Float32BufferAttribute(glow, 1));
-  out.computeVertexNormals(); out.computeBoundingSphere();
-  return out;
+  // ---- the iron fence, from these steps to the next house's, with a gate half way ----
+  {
+    const z = FRONT + 3.16, from = DOOR_X + 1.36, to = WIDTH + DOOR_X - 1.36, gate = (from + to) / 2, G = .5;   // (gate: the middle of it; G: half its width)
+    const m = at(0, 0, z), rail = (x0, x1, y) => box(m, C.iron, x0, x1, y, y + .055, -.03, .03, -.012);
+    const bar = (x, top) => {
+      add(new THREE.CylinderGeometry(.021, .021, top + .1, 5).translate(x, top / 2 - .05, 0), C.iron, m);
+      add(new THREE.ConeGeometry(.05, .15, 4).translate(x, top + .07, 0), C.ironLight, m);   // a spear point
+    };
+    for (const [x0, x1] of [[from - .04, gate - G], [gate + G, HALF], [-HALF, to - WIDTH + .04]]) { rail(x0, x1, .1); rail(x0, x1, .72); }
+    for (let x = from + .1; x < to; x += .2) if (Math.abs(x - gate) > G + .06) bar(x > HALF ? x - WIDTH : x, .82);
+    for (const side of [-1, 1]) {   // gateposts
+      const x = gate + side * G;
+      box(m, C.iron, x - .05, x + .05, -.2, 1.06, -.05, .05, -.02);
+      box(m, C.ironLight, x - .075, x + .075, 1.06, 1.11, -.075, .075, -.015);
+      ball(m, C.ironLight, x, 1.19, 0, .085, -.02);
+    }
+    // the gate: bars under an arch
+    const g = G - .08, arch = (x) => .74 + .24 * Math.cos(x / g * Math.PI / 2);
+    rail(gate - g, gate + g, .1); rail(gate - g, gate + g, .5);
+    for (const side of [-1, 1]) box(m, C.iron, gate + side * g - .025, gate + side * g + .025, .1, .8, -.03, .03, -.012);
+    for (let i = 0; i < 8; i++) {
+      const x0 = -g + i * g / 4, x1 = x0 + g / 4, y0 = arch(x0), y1 = arch(x1);
+      slab(m, C.iron, [[gate + x0, y0], [gate + x1, y1], [gate + x1, y1 + .055], [gate + x0, y0 + .055]], -.03, .03, 0);
+    }
+    for (const x of [-.26, -.13, 0, .13, .26]) add(new THREE.CylinderGeometry(.018, .018, arch(x) - .1, 5).translate(gate + x, (arch(x) + .1) / 2, 0), C.iron, m);
+    box(m, C.ironLight, gate + g - .12, gate + g + .02, .58, .66, -.05, .05, -.012);   // the latch
+  }
+
+  return kit.finish();
 }

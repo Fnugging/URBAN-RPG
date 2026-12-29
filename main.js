@@ -7,6 +7,7 @@ import { furrowGeometry, furrowMat } from './furrows.js';
 import { MODELS, objMat, combine, clock } from './models.js';
 import { createEditor } from './editor.js';
 import { h, btn, slider } from './ui.js';
+import { createLamplight } from './lamplight.js';
 import { createDusk, SUN_DIR } from './dusk.js';
 import startMap from './map.js';
 
@@ -22,7 +23,7 @@ const sun = new THREE.DirectionalLight(), REACH = 90;
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06;
 Object.assign(sun.shadow.camera, { left: -REACH, right: REACH, top: REACH, bottom: -REACH, near: 1, far: 500 });
 scene.add(sun, sun.target);
-const dusk = createDusk(scene, sun);
+const dusk = createDusk(scene, sun), lamplight = createLamplight(scene);
 function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -106,6 +107,6 @@ renderer.setAnimationLoop(() => {
   if (TUNE.freeCam) flyCamera(dt);
   hooks.mapFrame?.();
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 220);
-  clock.value = now / 1000; dusk.frame(clock.value, camera);
+  clock.value = now / 1000; dusk.frame(clock.value, camera); lamplight.frame(clock.value, camera);
   renderer.render(scene, camera);
 });

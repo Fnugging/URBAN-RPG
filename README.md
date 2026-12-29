@@ -7,7 +7,10 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `main.js`: renderer, camera, the placed map, and what the World Builder is given to work with
 - `editor.js`, `editor.css`, `ui.js`: the World Builder (brought over from the Tornado game, without its models)
 - `models.js`: every model the World Builder can place. How to add one is at the top of the file
-- `brownstone.js`: the brownstone row house
+- `shapes.js`: the drawing tools the models share, outlines and all
+- `brownstone.js`: the brownstone row house and its iron fence
+- `street.js`: the sidewalk and the street lamp
+- `lamplight.js`: the light the street lamps give
 - `dusk.js`: the sky and the light, always dusk
 - `world.js`, `sculpt.js`: the ground, and what the terrain, paint and water brushes do to it
 - `roads.js`, `furrows.js`: drawn roads and ploughed fields
@@ -17,4 +20,4 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 The references for the whole game: Hey Arnold!, Mission Hill, MTV's Downtown, Tomodachi Life and PaRappa the Rapper.
 - **Shapes:** few, chunky and exaggerated. Buildings can lean, but windows hang straight. Bold flat colours, thick dark outlines, not much detail.
 - **City:** a worn, lived-in New York: stoops, bare brick on side walls. Keep the fronts plain and uncluttered.
-- **Light:** always dusk, always moody, never still. Violet and navy skies, heavy shadows, and lit windows as the brightest thing on the street. Windows are only ever two colours: warm yellow lit, blue dark.
+- **Light:** always dusk, always moody, never still. Violet and navy skies, heavy shadows, and lit windows and lamps as the brightest things on the street. Windows are only ever two colours: warm yellow lit, blue dark. Street lamps are a gloomy yellow-orange, each with its own pool on the ground.

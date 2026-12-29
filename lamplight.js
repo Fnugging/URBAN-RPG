@@ -1,0 +1,57 @@
+// ---------- Lamplight ----------
+// What the street lamps shine: a pool of gloomy yellow-orange on the ground, a faint cone of lit air above it and a halo round the lantern.
+// Every lamp in the scene has the cone and the halo. Only the nearest few really light what's around them, since each of those costs every
+// surface some work; the rest are too far off to tell. Any mesh whose geometry has userData.lamp (where on it the light is) is a lamp.
+import * as THREE from 'three';
+import { PAVEMENT } from './shapes.js';
+import { LAMP } from './street.js';
+
+const COLOR = new THREE.Color(0xff8a1a), POOLS = 8, SPILLS = 4, MOST = 400, ANGLE = .545;
+
+export function createLamplight(scene) {
+  const pools = [], spills = [], flicker = { value: 1 }, tint = { value: COLOR };
+  for (let i = 0; i < POOLS; i++) { const l = new THREE.SpotLight(COLOR, 0, 16, ANGLE, .22, 1.2); scene.add(l, l.target); pools.push(l); }
+  for (let i = 0; i < SPILLS; i++) { const l = new THREE.PointLight(COLOR, 0, 15, 1.4); scene.add(l); spills.push(l); }
+
+  const glow = (vertexShader, fragmentShader) => new THREE.ShaderMaterial({ uniforms: { flicker, tint }, vertexShader, fragmentShader, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const each = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, MOST); m.count = 0; m.frustumCulled = false; m.renderOrder = 5; m.raycast = () => {}; scene.add(m); return m; };
+  const HEAD = LAMP.y, FOOT = PAVEMENT + .03, wide = Math.tan(ANGLE) * (HEAD - FOOT);
+  const cones = each(new THREE.CylinderGeometry(LAMP.r, wide + .15, HEAD - FOOT, 48, 1, true).translate(0, (HEAD + FOOT) / 2, LAMP.z), glow(
+    `varying float up; varying vec3 n, eye;
+     void main() { up = uv.y; vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.); eye = -p.xyz; n = mat3(modelViewMatrix) * mat3(instanceMatrix) * normal; gl_Position = projectionMatrix * p; }`,
+    `uniform float flicker; uniform vec3 tint; varying float up; varying vec3 n, eye;
+     void main() { float edge = abs(dot(normalize(n), normalize(eye))); gl_FragColor = vec4(tint, smoothstep(0., .85, edge) * mix(.1, .62, up * up * up) * smoothstep(1., .93, up) * flicker);
+     #include <colorspace_fragment>
+     }`));
+  const halos = each(new THREE.PlaneGeometry(1, 1), glow(
+    `varying vec2 at;
+     void main() { at = position.xy * 2.; vec4 p = modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.); p.xyz *= 1. - .6 / max(1., length(p.xyz)); p.xy += position.xy * 4.4; gl_Position = projectionMatrix * p; }`,
+    `uniform float flicker; uniform vec3 tint; varying vec2 at;
+     void main() { float d = 1. - min(1., length(at)); gl_FragColor = vec4(mix(tint, vec3(1., .33, .05), pow(d, 5.)), (pow(d, 7.) * .75 + pow(d, 2.4) * .5) * flicker);
+     #include <colorspace_fragment>
+     }`));
+
+  const lamps = [], p = new THREE.Vector3(), m = new THREE.Matrix4(); let tick = 0;
+  function find() {
+    lamps.length = 0;
+    scene.traverseVisible((o) => { const h = o.isMesh && o.geometry.userData.lamp; if (h && lamps.length < MOST) lamps.push({ o, h, d: 0 }); });
+    cones.count = halos.count = lamps.length;
+  }
+  return {
+    frame(seconds, camera) {
+      if (tick++ % 6 === 0) find();
+      flicker.value = .93 + .05 * Math.sin(seconds * 2.1) * Math.sin(seconds * 5.3 + 1) + .02 * Math.sin(seconds * 23);
+      lamps.forEach((l, i) => {
+        cones.setMatrixAt(i, l.o.matrixWorld);
+        l.at = (l.at || new THREE.Vector3()).set(0, l.h.y, l.h.z).applyMatrix4(l.o.matrixWorld); l.d = l.at.distanceTo(camera.position);
+        halos.setMatrixAt(i, m.makeTranslation(l.at.x, l.at.y, l.at.z));
+      });
+      cones.instanceMatrix.needsUpdate = halos.instanceMatrix.needsUpdate = true;
+      const near = [...lamps].sort((a, b) => a.d - b.d);
+      // each light fades out as its lamp drops out of the nearest few, so none is seen to jump from lamp to lamp
+      const share = (l, n) => l ? THREE.MathUtils.clamp(((near[n]?.d ?? Infinity) - l.d) / 10, 0, 1) * flicker.value : 0;
+      pools.forEach((s, i) => { const l = near[i]; s.intensity = 88 * share(l, POOLS); if (l) { s.position.copy(l.at); s.target.position.copy(p.set(0, 0, l.h.z).applyMatrix4(l.o.matrixWorld)); } });
+      spills.forEach((s, i) => { const l = near[i]; s.intensity = 6 * share(l, SPILLS); if (l) s.position.copy(l.at); });
+    },
+  };
+}

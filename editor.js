@@ -1324,18 +1324,20 @@ export function createEditor(G,{h,btn,slider,freeCam,setPaused,close}){
     }
     return null;
   }
-  // Row houses join on to each other: near the free side of one already there, the one in hand lines up with it, facing the same way.
+  // Pieces of street join up: near a free place beside one of its own kind (row) or against another kind (join), the one in hand moves
+  // into it and faces the same way.
   let ownYaw=null;   // the way it faced before it lined up
   function joinRow([x,z]){
-    const wide=MODELS[working.type]?.row;
-    if(!wide)return [x,z];
-    let best=4.5,spot=null;
+    const kind=MODELS[working.type],wide=kind?.row;
+    if(!wide&&!kind?.join)return [x,z];
+    let best=kind.reach||4.5,spot=null;
     items.forEach((o,i)=>{
-      const w=MODELS[o.type]?.row;if(!w||i===selected)return;
-      const a=o.yaw*Math.PI/180,d=(w+wide)/2;
-      for(const side of [-1,1]){
-        const u=o.x+Math.cos(a)*d*side,v=o.z-Math.sin(a)*d*side,off=Math.hypot(u-x,v-z);
-        if(off<best&&inside(u,v)&&!items.some((q,j)=>j!==selected&&MODELS[q.type]?.row&&Math.hypot(q.x-u,q.z-v)<wide*.45)){best=off;spot={x:round(u),z:round(v),yaw:o.yaw};}
+      if(i===selected)return;
+      const places=[...(wide&&o.type===working.type?[[-wide,0],[wide,0]]:[]),...(kind.join?.[o.type]||[])];
+      const c=Math.cos(o.yaw*Math.PI/180),s=Math.sin(o.yaw*Math.PI/180);
+      for(const [px,pz] of places){
+        const u=o.x+c*px+s*pz,v=o.z-s*px+c*pz,off=Math.hypot(u-x,v-z);
+        if(off<best&&inside(u,v)&&!items.some((q,j)=>j!==selected&&q.type===working.type&&Math.hypot(q.x-u,q.z-v)<(wide||2)*.45)){best=off;spot={x:round(u),z:round(v),yaw:o.yaw};}
       }
     });
     const yaw=spot?spot.yaw:ownYaw;
