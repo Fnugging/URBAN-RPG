@@ -50,3 +50,4 @@ body.creating .dev-launch{display:none}
 
 .door-prompt{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:5;padding:10px 20px;border:3px solid #1c1030;border-radius:12px;background:#ffc53d;color:#1c1030;font:700 17px 'Trebuchet MS',sans-serif;cursor:pointer;white-space:pre}
 .door-prompt[hidden]{display:none}
+.door-dark{position:fixed;inset:0;z-index:4;background:#0d0718;opacity:0;pointer-events:none}

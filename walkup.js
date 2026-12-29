@@ -103,7 +103,8 @@ export const walkupSolid = (() => {
   // the hall and the stairs, where the camera has little room: [x0, x1, z0, z1, bottom, top]
   list.tight = [[-IN, HALL, LAND, F - T, lift(0), lift(G2)], [-IN, WELL, Z2, LAND, lift(0), lift(CEIL)]];
   // doors, hung on their left side as you go in: where the middle is, the way you go in (turn 0: towards -z), width and height. way: 1 if it only opens inwards. wide: how far it opens, if not as far as most
-  list.doors = [{ x: SLANT.x - .07, z: SLANT.z - .07, turn: SLANT.turn, y: lift(0), w: ENTRY.w, h: ENTRY.h, color: C.red, dark: 0x9c1f3a, window: true }, { x: DOOR.x, z: F - T / 2, turn: 0, y: lift(0), w: DOOR.w, h: DOOR.h, color: C.door, dark: C.doorDark, window: true, way: 1 }, { x: FLAT.x, z: LAND, turn: Math.PI, y: lift(G4), w: FLAT.w, h: FLAT.h, color: C.red, dark: 0x9c1f3a, way: 1 },
+  // leads: a door that takes him somewhere else instead of opening, [x, z, height, the way he then faces]; says: the word for it. The building's front door and his flat's lead to each other
+  list.doors = [{ x: SLANT.x - .07, z: SLANT.z - .07, turn: SLANT.turn, y: lift(0), w: ENTRY.w, h: ENTRY.h, color: C.red, dark: 0x9c1f3a, window: true }, { x: DOOR.x, z: F - T / 2, turn: 0, y: lift(0), w: DOOR.w, h: DOOR.h, color: C.door, dark: C.doorDark, window: true, way: 1, says: 'Enter', leads: [FLAT.x, LAND + 1.1, lift(G4), .6] }, { x: FLAT.x, z: LAND, turn: Math.PI, y: lift(G4), w: FLAT.w, h: FLAT.h, color: C.red, dark: 0x9c1f3a, way: 1, says: 'Exit', leads: [DOOR.x, F + 1.5, lift(0), Math.PI / 2] },
     { x: (ARCH[0] + ARCH[1]) / 2, z: LAND, turn: 0, y: lift(G4), w: ARCH[1] - ARCH[0], h: FLAT.h, color: C.cream, dark: 0xc9a06a, way: 1, wide: 1.55 }];
   return list;
 })();

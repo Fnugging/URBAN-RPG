@@ -30,7 +30,8 @@ export function createPlayer(scene, camera, solids, keys) {
     root, setLook,
     show(v) { root.visible = v; },
     get y() { return y; },
-    place(x, z, height = 0) { view.follow = true; gone.value.fill(0); Object.assign(at, { x, z }); high0 = height + 1; climbing = false; vx = vz = speed = rise = wind = 0; facing = heading = was = Math.PI; off = 0; back = auto = air = stroll = spent = false; breath = BREATH; Object.assign(view, { yaw: 0, pitch: .16, now: view.far }); landed = false; },
+    place(x, z, height = 0, way = Math.PI) {   // way: which way he faces
+      view.follow = true; gone.value.fill(0); Object.assign(at, { x, z }); high0 = height + 1; climbing = false; vx = vz = speed = rise = wind = 0; facing = heading = was = way; off = 0; back = auto = air = stroll = spent = false; breath = BREATH; Object.assign(view, { yaw: way - Math.PI, pitch: .16, now: view.far }); landed = false; },
     mouse(l, r) {   // which buttons are down. The right one turns him to face the way the camera looks
       if (r && !right) {
         const by = turnTo(facing, view.yaw + Math.PI), c = Math.cos(by), s = Math.sin(by);

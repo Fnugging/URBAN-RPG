@@ -30,7 +30,7 @@ export function createSolids(surfaceY, bounds) {
        const list = o.points ? [] : models[o.type].solid || [], whole = { x: o.x, z: o.z, turn: o.yaw * Math.PI / 180 };
        for (const l of list.ladders || []) { const p = place(l.x, l.z, l.turn, whole); ladders.push({ ...p, c: Math.cos(p.turn), s: Math.sin(p.turn), bottom: o.y + l.bottom, top: o.y + l.top }); }
        for (const [x0, x1, z0, z1, bottom, top] of list.tight || []) { const p = place((x0 + x1) / 2, (z0 + z1) / 2, 0, whole); tight.push({ ...p, c: Math.cos(p.turn), s: Math.sin(p.turn), hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, bottom: o.y + bottom, top: o.y + top }); }
-       for (const d of list.doors || []) { const p = place(d.x, d.z, d.turn, whole), box = { x: p.x, z: p.z, c: Math.cos(p.turn), s: Math.sin(p.turn), hx: d.w / 2, hz: .06, r: d.w, top: o.y + d.y + d.h, bottom: o.y + d.y, slope: 0, wall: true }; boxes.push(box); doors.push({ ...d, ...p, y: o.y + d.y, box, open: 0 }); }
+       for (const d of list.doors || []) { const p = place(d.x, d.z, d.turn, whole), box = { x: p.x, z: p.z, c: Math.cos(p.turn), s: Math.sin(p.turn), hx: d.w / 2, hz: .06, r: d.w, top: o.y + d.y + d.h, bottom: o.y + d.y, slope: 0, wall: true }; boxes.push(box); doors.push({ ...d, ...p, y: o.y + d.y, box, open: 0, leads: d.leads && { ...place(d.leads[0], d.leads[1], d.leads[3], whole), y: o.y + d.leads[2] } }); }
        for (const [x0, x1, z0, z1, top, bottom = -Infinity, end = top, frame, wall, piece, drawn] of list) {
         let at = whole;
         if (frame) at = place(frame.x, frame.z, frame.turn, at);

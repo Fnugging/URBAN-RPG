@@ -1,4 +1,5 @@
 // ---------- Doors ----------
+// Some lead somewhere else: the screen fades, and he's there.
 // The doors of whatever's on the map (`solid.doors`: see walkup.js). F, or a click on the prompt, opens and closes the one in reach.
 // A closed door is in the way; an open one swings away from whoever opened it (or always inwards, if it only goes that way), and stands beside the doorway.
 import * as THREE from 'three';
@@ -6,10 +7,11 @@ import { shapes, INK } from './shapes.js';
 import { objMat } from './models.js';
 import { SWING } from './solid.js';
 
-const REACH = 1.7;
+const REACH = 1.7, DARK = .22, HOLD = .12, CLEAR = .35;   // DARK, HOLD, CLEAR: seconds to fade out, stay dark and fade back in
 
-export function createDoors(scene, solids, { h, btn }) {
-  let doors = [], near = null, side = 1;
+export function createDoors(scene, solids, { h, btn }, go) {   // go: puts him at a place: { x, z, y, turn }
+  let doors = [], near = null, side = 1, trip = null;   // trip: on his way through a door that leads somewhere
+  const dark = h('div', { class: 'door-dark', 'aria-hidden': 'true' }); document.body.append(dark);
   const prompt = btn('', () => use()); prompt.className = 'door-prompt'; prompt.hidden = true; document.body.append(prompt);
 
   function leaf({ w, h: high, color, dark, window }) {   // hung on x = 0, reaching along +x
@@ -25,7 +27,7 @@ export function createDoors(scene, solids, { h, btn }) {
     const mesh = new THREE.Mesh(kit.finish(), objMat); mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
   }
-  function use() { if (near) solids.swing(near, near.open ? 0 : side); }
+  function use() { if (!near || trip) return; if (near.leads) trip = { to: near.leads, t: 0, there: false }; else solids.swing(near, near.open ? 0 : side); }
   return {
     set() {
       for (const d of doors) { scene.remove(d.hinge); d.hinge.children[0].geometry.dispose(); }
@@ -34,17 +36,21 @@ export function createDoors(scene, solids, { h, btn }) {
         const c = Math.cos(d.turn), s = Math.sin(d.turn);
         d.hinge = new THREE.Group(); d.hinge.position.set(d.x - c * d.w / 2, d.y, d.z + s * d.w / 2); d.hinge.rotation.y = d.turn; d.hinge.add(leaf(d)); d.swing = 0; scene.add(d.hinge);
       }
-      near = null;
+      near = trip = null; dark.style.opacity = 0;
     },
     use,
     frame(dt, at, y, on) {   // on: someone is walking about, at `at` and height y
+      if (trip) {
+        trip.t += Math.min(dt, .05); if (!on) trip = null; else if (!trip.there && trip.t >= DARK) { trip.there = true; go(trip.to); at = trip.to; y = trip.to.y; }
+        dark.style.opacity = !trip ? 0 : trip.t < DARK ? trip.t / DARK : Math.min(1, 1 - (trip.t - DARK - HOLD) / CLEAR); if (trip?.t >= DARK + HOLD + CLEAR) trip = null;
+      }
       near = null; let best = REACH;
       for (const d of doors) {
         d.swing += (d.open - d.swing) * (1 - Math.exp(-9 * dt)); d.hinge.rotation.y = d.turn + (d.wide || SWING) * d.swing;
         const far = Math.hypot(at.x - d.x, at.z - d.z); if (on && far < best && Math.abs(y - d.y) < 1) { best = far; near = d; side = (at.x - d.x) * Math.sin(d.turn) + (at.z - d.z) * Math.cos(d.turn) > 0 ? 1 : -1; }
       }
       // nobody gets shut in the doorway: it stays open till they're out of it
-      prompt.hidden = !near || near.open && best < .75; if (prompt.hidden) near = null; else { const text = near.open ? 'F  Close door' : 'F  Open door'; if (prompt.textContent !== text) prompt.textContent = text; }
+      prompt.hidden = !near || !!trip || near.open && best < .75; if (prompt.hidden) near = null; else { const text = near.leads ? 'F  ' + near.says : near.open ? 'F  Close door' : 'F  Open door'; if (prompt.textContent !== text) prompt.textContent = text; }
     },
   };
 }

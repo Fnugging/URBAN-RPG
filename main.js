@@ -49,7 +49,7 @@ function mapModel(item) {
   return { geometry: MODELS[item.type].build({ seed: item.seed, wear: item.wear }) };
 }
 const placed = [];   // what the map put in the world, for play: meshes, each with its map item in userData.item
-const solids = createSolids(land.surfaceY, BOUNDS), doors = createDoors(scene, solids, { h, btn });
+const solids = createSolids(land.surfaceY, BOUNDS), doors = createDoors(scene, solids, { h, btn }, (to) => player.place(to.x, to.z, to.y, to.turn));
 function clearMap() { for (const m of placed.splice(0)) { scene.remove(m); m.geometry.dispose(); } }
 function playMap(items) {
   clearMap();
