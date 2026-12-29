@@ -87,7 +87,10 @@ function flyCamera(dt) {   // WASD or arrows, Q/E down and up, Shift faster, rig
   const d = Math.min(120, p.y / Math.max(.15, -sp) * cp);   // where the view meets the ground, for the shadows
   focus.set(p.x - sy * d, 0, p.z - cy * d); focus.y = land.surfaceY(focus.x, focus.z);
 }
-function teleport(x, z) { camera.position.set(x, land.surfaceY(x, z) + 14, z + 26); camera.lookAt(x, land.surfaceY(x, z), z); freeCam.set(TUNE.freeCam); }
+function teleport(x, z) {   // stands back across the street from a spot, low down, looking up at it
+  const y = land.surfaceY(x, z);
+  camera.position.set(x, Math.max(y, land.surfaceY(x, z + 17)) + 3, z + 17); camera.lookAt(x, y + 4.6, z); freeCam.set(TUNE.freeCam);
+}
 
 // ---------- World Builder ----------
 const none = [];   // nothing in this game is generated yet: every object on the map comes from the World Builder
