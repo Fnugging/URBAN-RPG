@@ -1,6 +1,6 @@
 # Urban RPG
 
-A browser game in plain JavaScript with three.js (in `vendor/`, no build step). So far: one block of brownstones to walk around, and the World Builder.
+A browser game in plain JavaScript with three.js (in `vendor/`, no build step). So far: one block of brownstones, facing each other across the street, to walk around, and the World Builder.
 
 Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127.0.0.1:8790/.
 

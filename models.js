@@ -17,9 +17,23 @@ import * as THREE from 'three';
 import { brownstoneGeometry, brownstoneSolid, WIDTH } from './brownstone.js';
 import { sidewalkGeometry, lampGeometry, sidewalkSolid, lampSolid } from './street.js';
 
+// A model the other way round, left for right: for the far side of a street, where its doors then face the ones across from them.
+function mirrored(build) {
+  return (options) => {
+    const g = build(options);
+    for (const { array: a, itemSize: n } of [g.attributes.position, g.attributes.color, g.attributes.glow])
+      for (let i = 0; i < a.length; i += n * 3) for (let k = 0; k < n; k++) { const was = a[i + n + k]; a[i + n + k] = a[i + n * 2 + k]; a[i + n * 2 + k] = was; }   // (each triangle turned round, to face outwards still)
+    const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 3) p[i] = -p[i];
+    g.computeVertexNormals(); g.computeBoundingSphere();
+    return g;
+  };
+}
+const mirroredSolid = (list) => list.map(([x0, x1, z0, z1, top, bottom, end, f]) => [-x1, -x0, z0, z1, top, bottom, end, f && { x: -f.x, z: f.z, turn: -f.turn }]);
+
 export const MODELS = {
   brownstone: { name: 'Brownstone', category: 'Buildings', search: 'house row townhouse stoop new york fence gate', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: brownstoneSolid, build: brownstoneGeometry },
-  sidewalk: { name: 'Sidewalk', category: 'Street', search: 'pavement curb kerb drain slate path', rooted: true, row: WIDTH, join: { brownstone: [[0, 8.55]] }, solid: sidewalkSolid, build: sidewalkGeometry },
+  brownstoneMirrored: { name: 'Brownstone, mirrored', category: 'Buildings', search: 'house row townhouse stoop new york fence gate opposite flipped', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: mirroredSolid(brownstoneSolid), build: mirrored(brownstoneGeometry) },
+  sidewalk: { name: 'Sidewalk', category: 'Street', search: 'pavement curb kerb drain slate path', rooted: true, row: WIDTH, join: { brownstone: [[0, 8.55]], brownstoneMirrored: [[0, 8.55]] }, solid: sidewalkSolid, build: sidewalkGeometry },
   lamp: { name: 'Street lamp', category: 'Street', search: 'light lamppost lantern', rooted: true, join: { sidewalk: [[-3.5, 2.8], [3.5, 2.8]] }, reach: 1.8, solid: lampSolid, build: lampGeometry },
 };
 
