@@ -1194,7 +1194,7 @@ export function createEditor(G,{h,btn,slider,freeCam,setPaused,close}){
     say(label(working.type)+' · #'+(i+1));sync();
   }
   function begin(type,i=-1,source=null){
-    idle();selected=i;grip=[0,0];
+    idle();selected=i;grip=[0,0];ownYaw=null;
     working=i>=0?{...items[i]}:source?{...source}:fresh(type);
     revealType(working.type);
     mode=i>=0?'move':'place';
@@ -1324,8 +1324,29 @@ export function createEditor(G,{h,btn,slider,freeCam,setPaused,close}){
     }
     return null;
   }
+  // Row houses join on to each other: near the free side of one already there, the one in hand lines up with it, facing the same way.
+  let ownYaw=null;   // the way it faced before it lined up
+  function joinRow([x,z]){
+    const wide=MODELS[working.type]?.row;
+    if(!wide)return [x,z];
+    let best=4.5,spot=null;
+    items.forEach((o,i)=>{
+      const w=MODELS[o.type]?.row;if(!w||i===selected)return;
+      const a=o.yaw*Math.PI/180,d=(w+wide)/2;
+      for(const side of [-1,1]){
+        const u=o.x+Math.cos(a)*d*side,v=o.z-Math.sin(a)*d*side,off=Math.hypot(u-x,v-z);
+        if(off<best&&inside(u,v)&&!items.some((q,j)=>j!==selected&&MODELS[q.type]?.row&&Math.hypot(q.x-u,q.z-v)<wide*.45)){best=off;spot={x:round(u),z:round(v),yaw:o.yaw};}
+      }
+    });
+    const yaw=spot?spot.yaw:ownYaw;
+    if(spot&&ownYaw===null)ownYaw=working.yaw;
+    if(!spot)ownYaw=null;
+    if(yaw!==null&&yaw!==working.yaw){working.yaw=yaw;controls.yaw.refresh();}
+    return spot?[spot.x,spot.z]:[x,z];
+  }
   let previousLine='';
   function preview(){
+
     if(!cursor)return;
     if(tools[mode]||mode==='carry'){
       const target=held(aim(...cursor));
@@ -1354,7 +1375,7 @@ export function createEditor(G,{h,btn,slider,freeCam,setPaused,close}){
     marker.visible=!!target;
     if(ghost)ghost.visible=!!target;
     if(!target)return;
-    const [x,z]=target;
+    const [x,z]=ghost?joinRow(target):target;
     marker.position.set(x,land.surfaceY(x,z)+.04,z);
     if(mode==='fence')readGround(x,z);
     if(ghost){

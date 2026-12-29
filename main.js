@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { BOUNDS, SIZE, buildLand } from './world.js';
 import { roadGeometry, roadMat, junctions } from './roads.js';
 import { furrowGeometry, furrowMat } from './furrows.js';
-import { MODELS, objMat, combine } from './models.js';
+import { MODELS, objMat, combine, clock } from './models.js';
 import { createEditor } from './editor.js';
 import { h, btn, slider } from './ui.js';
+import { createDusk, SUN_DIR } from './dusk.js';
 import startMap from './map.js';
 
 // ---------- Renderer, sky and sun ----------
@@ -14,14 +15,14 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
-const scene = new THREE.Scene(), SKY = 0xb9cad6;
-scene.background = new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, 250, 900);
+const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, .3, 2000);
 camera.position.set(0, 32, 62); camera.lookAt(0, 0, 0);
-const sun = new THREE.DirectionalLight(0xffe9c8, 2.7), SUN_DIR = new THREE.Vector3(.85, 1.2, .5).normalize(), REACH = 90;
+const sun = new THREE.DirectionalLight(), REACH = 90;
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06;
 Object.assign(sun.shadow.camera, { left: -REACH, right: REACH, top: REACH, bottom: -REACH, near: 1, far: 500 });
-scene.add(sun, sun.target, new THREE.HemisphereLight(0xd6e2f0, 0x77705f, 1.3));
+scene.add(sun, sun.target);
+const dusk = createDusk(scene, sun);
 function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -105,5 +106,6 @@ renderer.setAnimationLoop(() => {
   if (TUNE.freeCam) flyCamera(dt);
   hooks.mapFrame?.();
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 220);
+  clock.value = now / 1000; dusk.frame(clock.value, camera);
   renderer.render(scene, camera);
 });
