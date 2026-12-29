@@ -160,14 +160,12 @@ export const FACES = {
   grin: { name: 'Big grin', brow: -.08, mouth: () => [[blob(0, .07, .176, .08, .042, .024), INK], [blob(0, .086, .186, .064, .016, .02), WHITE]] },
   tough: { name: 'Tough', brow: .38, mouth: () => [[blob(0, .062, .188, .05, .011, .013, -.12), INK]] },
 };
-// tall, wide: the eyes' size. lid: how much of the eye the eyelid covers, 0 to 1. tilt: how far the outer corners go up
+// tall, wide: the eyes' size. lid: how much of the eye the eyelid covers, 0 to 1.
 export const EYES = {
   easy: { name: 'Relaxed', tall: .88, wide: 1, lid: .34 },
   round: { name: 'Round', tall: 1, wide: 1, lid: 0 },
-  big: { name: 'Big', tall: 1.25, wide: 1.2, lid: 0 },
   sleepy: { name: 'Sleepy', tall: .85, wide: 1, lid: .56 },
   narrow: { name: 'Narrow', tall: .56, wide: 1.15, lid: .2 },
-  almond: { name: 'Almond', tall: .68, wide: 1.2, lid: .24, tilt: .32 },
 };
 // under: where a ring through the nose hangs from, as height and forward
 export const NOSES = {
@@ -254,10 +252,10 @@ function build(root, look) {
   const metal = (look.piercings || []).filter((a) => PIERCINGS[a]).flatMap((a) => PIERCINGS[a].build(nose.under)); if (metal.length) head.add(fit(metal.map((g) => [g, C.metal])));
   for (const a of worn) { const { on, plain, build } = ACCESSORIES[a]; ({ head, chest })[on].add((on === 'head' ? fit : part)(build(C), !plain)); }
   const eyes = [-1, 1].map((s) => joint(head, ...place(s * .082, .235, .183),
-    part([[blob(0, 0, 0, .056 * eye.wide, .072 * eye.tall, .03, s * (eye.tilt || 0)), WHITE]]),
+    part([[blob(0, 0, 0, .056 * eye.wide, .072 * eye.tall, .03), WHITE]]),
     part([[blob(-s * .012, -.006, .026, .031, Math.min(.041, .062 * eye.tall), .01), C.eyes], [blob(-s * .012, -.006, .032, .016, Math.min(.024, .042 * eye.tall), .008), INK]], false),
     // the eyelid lies flat over the top of the eye, no bigger than the eye itself
-    ...(eye.lid ? [part([[new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, Math.acos(1 - 2 * eye.lid)).scale(.058 * eye.wide, .074 * eye.tall, .044).rotateZ(s * (eye.tilt || 0)), C.skin]])] : [])));
+    ...(eye.lid ? [part([[new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, Math.acos(1 - 2 * eye.lid)).scale(.058 * eye.wide, .074 * eye.tall, .044), C.skin]])] : [])));
   const brows = [-1, 1].map((s) => joint(head, ...place(s * .085, .335, .198), part([[blob(0, 0, 0, .052, .015, .018, s * face.brow), C.hair]], false)));
 
   for (const b of brows) b.userData.y = b.position.y;
