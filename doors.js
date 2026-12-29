@@ -1,6 +1,6 @@
 // ---------- Doors ----------
 // The doors of whatever's on the map (`solid.doors`: see walkup.js). F, or a click on the prompt, opens and closes the one in reach.
-// A closed door is in the way; an open one swings away from whoever opened it, and stands beside the doorway.
+// A closed door is in the way; an open one swings away from whoever opened it (or always inwards, if it only goes that way), and stands beside the doorway.
 import * as THREE from 'three';
 import { shapes, INK } from './shapes.js';
 import { objMat } from './models.js';
