@@ -28,7 +28,7 @@ const MENU = {
   piercings: { name: 'Piercings', key: 'piercings', many: true, list: PIERCINGS, view: [.3, 1.4], colors: ['metal'], hers: { colors: ['earrings', 'metal'], names: { metal: 'Other piercings' } } },
   beard: { name: 'Facial hair', only: 'male', key: 'beard', list: BEARDS, view: [.3, 1.41] },
   face: { name: 'Expression', key: 'face', list: FACES, view: [0, 1.4] },
-  clothes: { name: 'Clothes', body: true, colors: ['shirt', 'stripe', 'pants', 'shoes'], hers: { names: { stripe: 'Star and hair ties', pants: 'Jeans' } } },
+  clothes: { name: 'Clothes', body: true, colors: ['shirt', 'stripe', 'pants', 'shoes'], hers: { names: { stripe: 'Star And Hair Ties', pants: 'Jeans' } } },
 };
 // The tabs' icons, 32 by 32. The ones for colours show the colour he has: --hair and so on are set in mark()
 const ICONS = {

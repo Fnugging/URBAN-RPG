@@ -160,7 +160,7 @@ function bend({ tall, wide }, p) {   // moves p = { x, y, z } from the classic h
 
 // ---- hairstyles ----
 // Each gives its shapes, on the head's own frame (chin at 0, crown at .45, face to +z). under: there's a hat on, so only what shows below it.
-// A shape in a pair with a number, 0 to 1, is hair cut that close: the lower, the more of the scalp shows through. One in a pair with 'tie' is a hair tie, with 'line' an inked line, and with 'strand' a lock picked out in a shade of the hair's own colour.
+// A shape in a pair with a number, 0 to 1, is hair cut that close: the lower, the more of the scalp shows through; with 'flat' after it, it's stubble lying on the skin, with no outline. One in a pair with 'tie' is a hair tie, with 'line' an inked line, and with 'strand' a lock picked out in a shade of the hair's own colour.
 const puffs = (rows) => rows.flatMap(([y, r, n, from, to, size]) => Array.from({ length: n }, (_, i) => {
   const a = -(from + (to - from) * (n > 1 ? i / (n - 1) : 0));
   return blob(r * Math.cos(a) * 1.05, y + .012 * Math.sin(i * 5), r * Math.sin(a) - .015, size * (1 + .1 * Math.sin(i * 3.7)));
@@ -192,8 +192,8 @@ function onHead(a, y, off) {
   const [A, B] = [HEAD[i], HEAD[i + 1]], k = (y - A[0]) / (B[0] - A[0]), mix = (n) => (A[n] || 0) * (1 - k) + (B[n] || 0) * k, v = new THREE.Vector3(mix(1) * Math.sin(a), y - .25, mix(3) + mix(2) * Math.cos(a));
   v.setLength(v.length() + off); return [v.x, v.y + .25, v.z];
 }
-function sleek(hairline, thick) {
-  const sides = 80, rows = 16, p = [], at = [];
+function sleek(hairline, thick, sides = 80) {
+  const rows = 16, p = [], at = [];
   for (let i = 0; i <= rows; i++) for (let j = 0; j < sides; j++) {
     const a = j / sides * Math.PI * 2, low = along(hairline, Math.min(a, Math.PI * 2 - a)), k = Math.max(0, i - 1) / (rows - 1);
     p.push(...onHead(a, low + (.449 - low) * Math.sin(k * Math.PI / 2), i ? thick : -.01));
@@ -260,12 +260,18 @@ export const HAIR = {
       ...[[[2.98, .33], [2.9, .16], [2.78, -.06]], [[2.66, .24], [2.52, .06], [2.4, -.15]], [[3.28, .2], [3.36, .02], [3.44, -.2]], [[3.62, .32], [3.76, .13], [3.88, -.08]]].map((at) => [fits(crease(at, [.0005, .005, .0005])[0]), 'strand'])];
   } },
   // cropped sides, and the middle swept up into a ridge of locks that lean back, highest in front
-  faux: { name: 'Fauxhawk', only: 'female', build: (under) => [[sleek([[0, .425], [.5, .405], [.9, .335], [1.25, .275], [1.6, .25], [2, .205], [2.5, .165], [Math.PI, .15]], .014), .72], ...(under ? [] : [blob(0, .385, .02, .112, .095, .165),
-    strand([[0, .4, .02], [0, .415, -.07], onHead(Math.PI, .37, .012), onHead(Math.PI, .29, .012), onHead(Math.PI, .2, .014), onHead(Math.PI, .11, .012)], [.085, .088, .074, .057, .038, 0]),   // one smooth ridge down the back, to a point
-    ...[[.72, .215], [.4, .235], [.06, .215], [-.3, .175], [-.66, .125]].map(([a, tall], i) => {
-    const s = i % 2 ? 1 : -1, at = (r, back, x) => [s * x, .26 + r * Math.cos(a - back), -.02 + r * Math.sin(a - back)];
-    return strand([at(.13, 0, .018), at(.13 + tall * .55, .02, .022), at(.13 + tall, .2, .006)], [.085, .078, .01]);
-  })])] },
+  faux: { name: 'Mohawk', only: 'female', build: (under) => [
+    // the sides are stubble. Their hairline: back at the temple, down to a short sideburn, up round the ear, then down behind it to the nape
+    [sleek([[0, .425], [.45, .4], [.68, .352], [.84, .322], [.98, .3], [1.06, .262], [1.12, .185], [1.18, .158], [1.27, .156], [1.33, .19], [1.4, .226], [1.5, .243], [1.62, .246], [1.74, .236], [1.84, .206], [1.91, .155], [2, .112], [2.2, .088], [2.6, .076], [Math.PI, .07]], .0065, 200), .5, 'flat'], ...(under ? [] : [blob(0, .385, .015, .118, .09, .165),
+    strand([[0, .4, .02], [0, .41, -.07], onHead(Math.PI, .37, .008), onHead(Math.PI, .29, .008), onHead(Math.PI, .2, .01), onHead(Math.PI, .12, .01)], [.085, .085, .07, .05, .032, 0]),   // short down the back, to a point
+    // sharp locks falling forward over the forehead, as [root x, tip x, y, z]
+    ...[[-.1, -.155, .325, .185], [-.055, -.09, .29, .232], [0, -.028, .325, .255], [.05, .035, .288, .25], [.1, .125, .318, .205]].map(([x, X, y, z]) => strand([[x * .8, .4, .06], [x, .425, .14], [(x + X) / 2, .39, z - .02], [X, y, z]], [.05, .05, .036, 0])),
+    // and rows of spikes from there to the back: [angle from the top, how far they stand up, how far they sweep forward, how many across, how far apart]
+    ...[[.58, .19, .115, 4, .062], [.28, .2, .1, 3, .07], [-.02, .205, .08, 4, .05], [-.36, .19, .03, 3, .058], [-.72, .165, -.01, 2, .062], [-1.06, .14, -.03, 3, .036], [-1.4, .11, -.03, 1, 0]].flatMap(([a, up, on, many, gap], row) => Array.from({ length: many }, (_, i) => {
+      const x = (i - (many - 1) / 2) * gap, k = 1 + .2 * Math.sin(row * 2.3 + i * 4.1), root = [x, .265 + .15 * Math.cos(a), -.015 + .16 * Math.sin(a)];
+      const at = (u, f) => [x * (1 + .55 * u) + .012 * u * Math.sin(row + i * 2.6), root[1] + up * k * u * Math.cos(a * .55) - .22 * Math.max(0, on) * f, root[2] + up * k * u * Math.sin(a * .55) + on * k * f];
+      return strand([root, at(.62, .3), at(1, 1)], [.046, .038, 0]);
+    }))])] },
   pixie: { name: 'Pixie', only: 'female', build: () => [scalp(), blob(0, .37, -.03, .218, .13, .2),
     // pointed bangs, swept across from one side
     ...[[[-.01, .445, .11], [-.11, .405, .135], [-.198, .268, .112]], [[.025, .43, .14], [-.045, .4, .175], [-.128, .292, .188]], [[.06, .42, .15], [.025, .392, .186], [-.03, .3, .218]], [[.1, .415, .135], [.105, .385, .165], [.082, .312, .205]], [[.12, .41, .105], [.152, .37, .125], [.178, .255, .13]]]
@@ -400,8 +406,8 @@ function build(root, look) {
   const style = of(HAIR, 'hair'), whole = shape.wide; if (style.long || style.straight) shape.wide = [style.straight ? whole[1] : Math.max(whole[0], whole[1]), ...whole.slice(1)];   // long hair doesn't draw in to a narrow chin
   const hair = style.build(worn.some((a) => ACCESSORIES[a].hat));
   const own = new THREE.Color(C.hair), shade = own.getHSL({}).l < .06 ? own.clone().lerp(new THREE.Color(0xffffff), .035) : own.clone().multiplyScalar(.66);   // (very dark hair: a shade lighter, or it wouldn't show)
-  const drawn = (g) => g[1] === 'line' || g[1] === 'strand', lines = hair.filter(drawn); if (lines.length) head.add(fit(lines.map(([g, kind]) => [g, kind === 'line' ? 0x07040f : shade.getHex()]), false));
-  if (hair.length) head.add(fit(hair.filter((g) => !drawn(g)).map((g) => Array.isArray(g) ? [g[0], g[1] === 'tie' ? C.stripe : new THREE.Color(C.skin).lerp(new THREE.Color(C.hair), g[1]).getHex()] : [g, C.hair])));
+  const cropped = (k) => new THREE.Color(C.skin).lerp(new THREE.Color(C.hair), k).getHex(), drawn = (g) => g[1] === 'line' || g[1] === 'strand' || g[2] === 'flat', lines = hair.filter(drawn); if (lines.length) head.add(fit(lines.map(([g, kind]) => [g, kind === 'line' ? 0x07040f : kind === 'strand' ? shade.getHex() : cropped(kind)]), false));
+  if (hair.length) head.add(fit(hair.filter((g) => !drawn(g)).map((g) => Array.isArray(g) ? [g[0], g[1] === 'tie' ? C.stripe : cropped(g[1])] : [g, C.hair])));
   shape.wide = whole;
   const whiskers = beard.build(); if (whiskers.length) head.add(fit(whiskers.map((g) => [g, beard.faint ? new THREE.Color(C.skin).lerp(new THREE.Color(C.hair), .38).getHex() : C.hair]), !beard.faint));
   const wears = (ear) => (look.piercings || []).filter((a) => PIERCINGS[a] && !PIERCINGS[a].ear === !ear).flatMap((a) => PIERCINGS[a].build(nose.under)), metal = wears(false).map((g) => [g, C.metal]); if (metal.length) head.add(fit(metal));
