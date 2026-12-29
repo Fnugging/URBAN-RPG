@@ -252,7 +252,16 @@ export const HAIR = {
     return [bowl(false, (a) => .316 - .314 * S(a, .8, 1), .16), ...sides, blob(0, .13, -.1, .2, .15, .13)];
   } },
   // long, to the shoulders, falling to either side of the face
-  middle: { name: 'Middle part', only: 'female', long: true, straight: true, build: () => { const S = THREE.MathUtils.smoothstep; return [bowl(false, (a) => .455 - .13 * S(a, 0, .55) - .415 * S(a, .5, 1.05) - .02 * S(a, 1.2, 2.6), .06, true, .3), blob(0, .1, -.1, .21, .18, .13)]; } },
+  middle: { name: 'Middle part', only: 'female', long: true, straight: true, build: () => {
+    const S = THREE.MathUtils.smoothstep, g = bowl(false, (a) => .455 - .13 * S(a, 0, .55) - .43 * S(a, .5, 1.05), .06, true, .3), p = g.attributes.position;
+    // from the side, the front edge scoops back beside the cheek, then flicks forward to a point; the back corner is rounded: [height, how far forward]
+    const FRONT = [[-.12, .135], [-.09, .112], [-.06, .062], [-.03, .02], [0, -.008], [.04, -.025], [.1, -.034], [.17, -.029], [.25, -.014], [.34, 0], [.6, 0]];
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i), a = Math.abs(Math.atan2(p.getX(i), p.getZ(i))), front = 1 - S(a, 1.1, 2.1);
+      p.setZ(i, p.getZ(i) + front * along(FRONT, y) + S(a, 1.9, 2.9) * .055 * THREE.MathUtils.clamp((.06 - y) / .15, 0, 1) ** 2);
+    }
+    g.computeVertexNormals(); return [g, blob(0, .1, -.1, .21, .18, .13)];
+  } },
   // parted in the middle, tucked behind the ears, and down the back past the shoulders. straight: hangs as wide as the cheeks, whatever the chin (as pigtails do)
   long: { name: 'Long', only: 'female', straight: true, build: () => {
     const edge = [[0, .455], [.3, .425], [.6, .366], [.9, .303], [1.15, .264], [1.4, .24], [1.6, .23], [1.72, .205], [1.82, .1], [1.92, -.27], [2.3, -.315], [Math.PI, -.34]], fits = (g) => g.scale(.89, .97, .89);
