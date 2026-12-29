@@ -1,17 +1,24 @@
 // ---------- Lamplight ----------
 // What the street lamps shine: a pool of gloomy yellow-orange on the ground, a faint cone of lit air above it and a halo round the lantern.
 // Every lamp in the scene has the cone and the halo. Only the nearest few really light what's around them, since each of those costs every
-// surface some work; the rest are too far off to tell. Any mesh whose geometry has userData.lamp (where on it the light is) is a lamp.
+// surface some work; the rest are too far off to tell. The nearest two also throw light back at the
+// houses, which casts real shadows on them: of the fences and stair rails, and of anyone walking by. Any mesh whose geometry has userData.lamp (where on it the light is) is a lamp.
 import * as THREE from 'three';
 import { PAVEMENT } from './shapes.js';
 import { LAMP } from './street.js';
 
-const COLOR = new THREE.Color(0xff8a1a), POOLS = 8, SPILLS = 4, MOST = 400, ANGLE = .545;
+const COLOR = new THREE.Color(0xff8a1a), POOLS = 8, SPILLS = 4, THROWS = 2, MOST = 400, ANGLE = .545;
 
 export function createLamplight(scene) {
-  const pools = [], spills = [], flicker = { value: 1 }, tint = { value: COLOR };
+  const pools = [], spills = [], throws = [], flicker = { value: 1 }, tint = { value: COLOR };
   for (let i = 0; i < POOLS; i++) { const l = new THREE.SpotLight(COLOR, 0, 16, ANGLE, .22, 1.2); scene.add(l, l.target); pools.push(l); }
   for (let i = 0; i < SPILLS; i++) { const l = new THREE.PointLight(COLOR, 0, 15, 1.4); scene.add(l); spills.push(l); }
+
+  for (let i = 0; i < THROWS; i++) {
+    const l = new THREE.SpotLight(COLOR, 0, 22, .95, .45, 1); l.castShadow = true;
+    l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.002; l.shadow.normalBias = .03; l.shadow.camera.near = 1.15;   // (from beyond its own post)
+    scene.add(l, l.target); throws.push(l);
+  }
 
   const glow = (vertexShader, fragmentShader) => new THREE.ShaderMaterial({ uniforms: { flicker, tint }, vertexShader, fragmentShader, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const each = (geo, mat) => { const m = new THREE.InstancedMesh(geo, mat, MOST); m.count = 0; m.frustumCulled = false; m.renderOrder = 5; m.raycast = () => {}; scene.add(m); return m; };
@@ -51,7 +58,8 @@ export function createLamplight(scene) {
       // each light fades out as its lamp drops out of the nearest few, so none is seen to jump from lamp to lamp
       const share = (l, n) => l ? THREE.MathUtils.clamp(((near[n]?.d ?? Infinity) - l.d) / 10, 0, 1) * flicker.value : 0;
       pools.forEach((s, i) => { const l = near[i]; s.intensity = 88 * share(l, POOLS); if (l) { s.position.copy(l.at); s.target.position.copy(p.set(0, 0, l.h.z).applyMatrix4(l.o.matrixWorld)); } });
-      spills.forEach((s, i) => { const l = near[i]; s.intensity = 6 * share(l, SPILLS); if (l) s.position.copy(l.at); });
+      throws.forEach((s, i) => { const l = near[i]; s.intensity = 20 * share(l, THROWS); if (l) { s.position.copy(l.at); s.target.position.copy(p.set(0, 1.2, l.h.z - 7).applyMatrix4(l.o.matrixWorld)); } });
+      spills.forEach((s, i) => { const l = near[i]; s.intensity = 1.6 * share(l, SPILLS); if (l) s.position.copy(l.at); });
     },
   };
 }

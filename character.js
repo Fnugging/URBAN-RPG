@@ -205,11 +205,11 @@ export function createCharacter(look = LOOK) {
   let phase = 0, time = 0, nextBlink = 2;
   const step = [0, 0, 0];
   const swing = (v, to, k) => v + (to - v) * k;
-  let stride = 0, rush = 0, dash = 0, lift = 0, thud = 0, dip = 0, leader = 1;
+  let stride = 0, rush = 0, dash = 0, glance = 0, lift = 0, thud = 0, dip = 0, leader = 1;
   // speed: metres a second over the ground. turning: how fast it is turning, radians a second. air: off the ground.
   // rise: how fast it's going up, metres a second. crouch: gathering itself to jump
-  // back: walking backwards
-  function pose(dt, speed, turning = 0, air = false, back = false, rise = 0, crouch = false) {
+  // back: walking backwards. gaze: where to look, as an angle to the left of where the body points
+  function pose(dt, speed, turning = 0, air = false, back = false, rise = 0, crouch = false, gaze = 0) {
     time += dt;
     // A jump: a small crouch, off with whichever leg was in front leading and the other hanging nearly straight below, then feet together to land, knees giving
     if (air && lift < .05) leader = Math.sin(phase) > 0 ? -1 : 1;
@@ -220,6 +220,7 @@ export function createCharacter(look = LOOK) {
     dash = swing(dash, back ? 0 : THREE.MathUtils.clamp((speed - 5.9) / 2.2, 0, 1), 1 - Math.exp(-7 * dt));   // sprinting: further forward, with longer strides
     if (!air) phase += dt * speed * (back ? -1 : 1) * (3.6 - 1.35 * rush - .38 * dash);   // a longer step when running
     const free = (1 - lift) * Math.max(0, 1 - 1.3 * give), run = rush * stride * free, A = stride * .52 * free, rest = 1 - stride;   // run: how much of the running stride shows
+    glance = swing(glance, THREE.MathUtils.clamp(gaze, -1.55, 1.55), 1 - Math.exp(-14 * dt));   // the shoulders go a third of the way round, the head the rest
     const lean = (.05 * stride + .17 * rush + .13 * dash) * (back ? -.6 : 1);
     let tallest = 0;
     for (const { s, thigh, shin, foot } of legs) {
@@ -241,7 +242,7 @@ export function createCharacter(look = LOOK) {
     hips.position.x = .02 * run * Math.cos(phase);   // over whichever foot is down
     hips.rotation.set(lean, .16 * stride * Math.sin(phase), .05 * stride * Math.cos(phase) + rest * .03 * Math.sin(time * .8) - THREE.MathUtils.clamp(turning * .03, -.16, .16) * stride);
     const squash = 1 + .035 * stride * (bounce - .5) + .012 * rest * breath;   // loose and springy
-    chest.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash)); chest.rotation.set(0, -(.3 + .1 * run) * stride * Math.sin(phase), 0);
+    chest.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash)); chest.rotation.set(0, .32 * glance - (.3 + .1 * run) * stride * Math.sin(phase), 0);
     chest.updateMatrix(); for (const { thigh } of legs) thigh.updateMatrix();
     shirt.drape(chest, legs.map((l) => l.thigh));
     for (const { s, upper, lower } of arms) {
@@ -252,7 +253,7 @@ export function createCharacter(look = LOOK) {
     }
     // the head stays level, nods with the step, and looks about when standing
     const look = rest * .45 * THREE.MathUtils.smoothstep(Math.sin(time * .55), .3, .9) - rest * .4 * THREE.MathUtils.smoothstep(Math.sin(time * .37 + 2), .5, .95);
-    head.rotation.set(-.1 * rush - .12 * dash + .05 * stride * Math.cos(phase * 2 + .6), .14 * stride * Math.sin(phase) + look, -hips.rotation.z * .6);
+    head.rotation.set(-.1 * rush - .12 * dash + .05 * stride * Math.cos(phase * 2 + .6), .68 * glance + .14 * stride * Math.sin(phase) + look * (1 - Math.min(1, Math.abs(glance))), -hips.rotation.z * .6);
     if (time > nextBlink + .13) nextBlink = time + 1.5 + Math.random() * 3.5;
     const open = time > nextBlink ? .08 : 1;
     for (const e of eyes) e.scale.y = open;

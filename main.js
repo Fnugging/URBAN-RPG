@@ -8,7 +8,7 @@ import { MODELS, objMat, combine, clock } from './models.js';
 import { createEditor } from './editor.js';
 import { h, btn, slider } from './ui.js';
 import { createLamplight } from './lamplight.js';
-import { createDusk, SUN_DIR } from './dusk.js';
+import { createDusk, cloudShadows, SUN_DIR } from './dusk.js';
 import { createSolids } from './solid.js';
 import { createPlayer } from './player.js';
 import startMap from './map.js';
@@ -21,8 +21,8 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, .3, 2000);
 camera.position.set(0, 32, 62); camera.lookAt(0, 0, 0);
-const sun = new THREE.DirectionalLight(), REACH = 90;
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06;
+const sun = new THREE.DirectionalLight(), REACH = 60;
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06;
 Object.assign(sun.shadow.camera, { left: -REACH, right: REACH, top: REACH, bottom: -REACH, near: 1, far: 500 });
 scene.add(sun, sun.target);
 const dusk = createDusk(scene, sun), lamplight = createLamplight(scene);
@@ -35,6 +35,10 @@ const land = buildLand(scene);
   const far = 2400, mat = new THREE.MeshLambertMaterial({ color: 0x646a53 });
   for (const [w, d, x, z] of [[far, far, 0, -(SIZE + far) / 2], [far, far, 0, (SIZE + far) / 2], [far, SIZE, -(SIZE + far) / 2, 0], [far, SIZE, (SIZE + far) / 2, 0]])
     scene.add(new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, 0, z), mat));
+}
+{ // cloud shadows on the ground and on everything that can be placed
+  const mats = new Set([objMat, roadMat, furrowMat]); scene.traverse((o) => { if (o.material?.isMeshLambertMaterial) mats.add(o.material); });
+  mats.forEach(cloudShadows);
 }
 // The geometry of anything on a map, the same in the World Builder and in play.
 function mapModel(item) {

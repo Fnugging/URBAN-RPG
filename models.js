@@ -58,7 +58,7 @@ objMat.onBeforeCompile = (s) => {
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
     #if NUM_SPOT_LIGHTS > 0
       float lampLit = 0.;
-      for (int k = 0; k < NUM_SPOT_LIGHTS; k++) {
+      for (int k = NUM_SPOT_LIGHT_SHADOWS; k < NUM_SPOT_LIGHTS; k++) {
         IncidentLight lamp; getSpotLightInfo(spotLights[k], geometryPosition, lamp);
         float facing = max(dot(normal, lamp.direction), 0.);
         reflectedLight.directDiffuse += lamp.color * facing * .06; lampLit += lamp.color.r * facing;

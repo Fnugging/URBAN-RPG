@@ -66,7 +66,7 @@ export function createPlayer(scene, camera, solids, keys) {
       const turning = dt > 0 ? turnTo(was, heading) / dt : 0;
       was = heading;
       root.position.set(at.x, y, at.z); root.rotation.y = heading;
-      pose(dt, Math.max(speed, Math.min(1, Math.abs(turning) * .3)), turning, air, back, rise, wind > 0);
+      pose(dt, Math.max(speed, Math.min(1, Math.abs(turning) * .3)), turning, air, back, rise, wind > 0, turnTo(heading, facing));
 
       const cp = Math.cos(view.pitch), high = 1.25;
       eye.lerp(to.set(at.x, y + high, at.z), landed ? 1 - Math.exp(-14 * dt) : 1);

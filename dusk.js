@@ -1,10 +1,36 @@
 // ---------- Dusk ----------
-// The city's only time of day. A low orange sun under a violet sky, never moving, but never still either: clouds drift over, and as they
-// cross the sun its light sinks and swells. The windows that come on and go off are in models.js (objMat).
+// The city's only time of day. A low orange sun under a violet sky, always setting, but never still: it sways a little from side to side,
+// so that long shadows creep across the fronts of the houses, and clouds drift over, dimming it and trailing their own shadows down the street. The windows that come on and go off are in models.js (objMat).
 import * as THREE from 'three';
 
 const FOG = 0x4a3478;
-export const SUN_DIR = new THREE.Vector3(-.62, .5, .72).normalize();   // low in the south-west, so shadows run long
+export const SUN_DIR = new THREE.Vector3();   // towards the sun: low in the south-west, raking along the fronts of houses that face south
+function moveSun(seconds) {
+  const round = -1.0 + .2 * Math.sin(seconds * .052), up = .47 + .05 * Math.sin(seconds * .037 + 1);   // radians
+  SUN_DIR.set(Math.sin(round) * Math.cos(up), Math.sin(up), Math.cos(round) * Math.cos(up));
+}
+moveSun(0);
+
+// Makes a material catch the shadows of drifting clouds: hard-edged patches where the sun, and only the sun, is dimmed.
+const drift = { value: 0 }, toSun = { value: SUN_DIR };
+export function cloudShadows(material) {
+  const before = material.onBeforeCompile, sunlight = 'getDirectionalLightInfo( directionalLight, directLight );';
+  material.onBeforeCompile = (s, r) => {
+    before.call(material, s, r); Object.assign(s.uniforms, { drift, toSun });
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      uniform float drift; uniform vec3 toSun;
+      float cloudHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float cloudNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+        return mix(mix(cloudHash(i), cloudHash(i + vec2(1, 0)), f.x), mix(cloudHash(i + vec2(0, 1)), cloudHash(i + vec2(1, 1)), f.x), f.y); }
+      float cloudLight(vec3 at) {
+        vec3 side = normalize(cross(toSun, vec3(0., 1., 0.))), top = cross(side, toSun);
+        vec2 p = vec2(dot(at, side), dot(at, top)) * vec2(.11, .17) + vec2(drift * .06, drift * .012);
+        return mix(.22, 1., smoothstep(.34, .38, cloudNoise(p) * .7 + cloudNoise(p * 2.3 + 5.) * .3));
+      }`).replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(sunlight,
+      sunlight + '\n directLight.color *= cloudLight((vec4(-vViewPosition, 0.) * viewMatrix).xyz + cameraPosition);'));
+  };
+  material.customProgramCacheKey = () => 'clouds' + material.id;
+}
 
 export function createDusk(scene, sun) {
   const fill = new THREE.HemisphereLight(0x8478f0, 0x6a3c70, 1.5);
@@ -43,10 +69,11 @@ export function createDusk(scene, sun) {
   return {
     time,
     frame(seconds, camera) {
-      time.value = seconds; sky.position.copy(camera.position);
+      moveSun(seconds); sunset.value.set(SUN_DIR.x, SUN_DIR.z).normalize();
+      time.value = drift.value = seconds; sky.position.copy(camera.position);
       // a cloud crossing the sun: slow and uneven, because the three waves never line up twice the same way
       const wave = Math.sin(seconds * .19) + Math.sin(seconds * .083 + 1.7) + .5 * Math.sin(seconds * .41 + .6), open = THREE.MathUtils.smoothstep(wave, -1.5, 1.1);
-      sun.intensity = 0.9 + 2.0 * open; sun.color.lerpColors(dim, clear, open); fill.intensity = 2.15 - .3 * open;
+      sun.intensity = 4.2 + 1.8 * open; sun.color.lerpColors(dim, clear, open); fill.intensity = 1.5 - .2 * open;
     },
   };
 }
