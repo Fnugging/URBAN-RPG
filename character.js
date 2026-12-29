@@ -1,5 +1,5 @@
 // ---------- The character ----------
-// Kids with large heads, hands and shoes, in bold flat colours: a male one in a big t-shirt and baggier pants, and a female one, slimmer, in a short
+// Young adults, cartoon style, with large heads, hands and shoes, in bold flat colours: a male one in a big t-shirt and baggier pants, and a female one, slimmer, in a short
 // fitted t-shirt with a star on it and bellbottom jeans. They share a skeleton, so they stand as tall and move alike. Hair, face and colours can all be swapped.
 // Built from soft shapes on a skeleton of joints that pose() swings by hand-written rules. The outline is rough on purpose: uneven, and redrawn a few times a second, like inked animation.
 import * as THREE from 'three';
@@ -80,15 +80,16 @@ function cutout(points, deep) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(at); g.computeVertexNormals(); return g;
 }
 // A print on the front of a loft: an outline laid on its surface at height `high`, standing `off` it.
-function print(points, rings, high, off) {
+function print(corners, rings, high, off, bulge = () => 0) {   // bulge: how much further out it is at x and y
+  const points = corners.flatMap(([x, y], i) => { const [X, Y] = corners[(i + 1) % corners.length]; return [0, .25, .5, .75].map((k) => [x + (X - x) * k, y + (Y - y) * k]); });   // (closely spaced, or the cloth comes through between them)
   const n = points.length, p = [], nor = [], at = [];
   const lay = (x, y) => {
     let k = 0; while (k < rings.length - 2 && rings[k + 1][0] < y) k++;
     const f = (y - rings[k][0]) / (rings[k + 1][0] - rings[k][0]), rx = rings[k][1] * (1 - f) + rings[k + 1][1] * f, rz = rings[k][2] * (1 - f) + rings[k + 1][2] * f, c = Math.sqrt(1 - (x / rx) ** 2);
-    p.push(x, y, rz * c + off); const v = new THREE.Vector3(x / rx / rx, 0, c / rz).normalize(); nor.push(v.x, v.y, v.z);
+    p.push(x, y, rz * c + off + bulge(x, y)); const v = new THREE.Vector3(x / rx / rx, 0, c / rz).normalize(); nor.push(v.x, v.y, v.z);
   };
-  lay(0, high); for (const k of [.5, 1]) for (const [x, y] of points) lay(x * k, high + y * k);
-  for (let i = 0; i < n; i++) { const j = (i + 1) % n; at.push(0, 1 + i, 1 + j, 1 + i, 1 + n + i, 1 + j, 1 + j, 1 + n + i, 1 + n + j); }
+  const M = 10; lay(0, high); for (let k = 1; k <= M; k++) for (const [x, y] of points) lay(x * k / M, high + y * k / M);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; at.push(0, 1 + i, 1 + j); for (let q = 1; q < M * n - n + 1; q += n) at.push(q + i, q + n + i, q + j, q + j, q + n + i, q + n + j); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(at); return g;
 }
 const blob = (x, y, z, rx, ry = rx, rz = rx, tilt = 0) => new THREE.SphereGeometry(1, 14, 10).scale(rx, ry, rz).rotateZ(tilt).translate(x, y, z);
@@ -398,13 +399,28 @@ function build(root, look) {
   const her = look.body === 'female', BASE = her ? HER_LOOK : LOOK, C = { ...BASE.colors, ...look.colors }, of = (list, k) => list[look[k]] || list[BASE[k]], shape = { ...of(HEADS, 'head') }, face = of(FACES, 'face'), eye = of(EYES, 'eyes'), nose = of(NOSES, 'nose'), beard = of(BEARDS, 'beard'), worn = (look.accessories || []).filter((a) => ACCESSORIES[a]);
   const hips = joint(root, 0, THIGH + SHIN + ANKLE, 0);
   hips.rotation.order = 'YXZ';
-  hips.add(part([[loft(her ? [[-.13, .1, .095], [-.06, .155, .124], [.05, .15, .122], [.07, .14, .114]] : [[-.13, .12, .11], [-.06, .18, .14], [.08, .18, .14]]), C.pants]], true, 0));
+  const finer = (rings) => rings.flatMap((a, i) => i ? [.25, .5, .75, 1].map((k) => a.map((v, n) => rings[i - 1][n] * (1 - k) + v * k)) : [a]);
+  const seat = () => {   // her hips: a little wider than her waist, and gently rounded behind
+    const g = loft(finer([[-.2, .1, .08], [-.17, .135, .1], [-.12, .16, .116], [-.07, .175, .124], [-.01, .166, .123], [.05, .15, .122], [.07, .14, .114]]), 40), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (z < 0) p.setZ(i, z - .046 * Math.exp(-(((Math.abs(x) - .074) / .068) ** 2) - ((y + .085) / .078) ** 2) * Math.min(1, -z / .06));
+    }
+    g.computeVertexNormals(); return g;
+  };
+  hips.add(part([[her ? seat() : loft([[-.13, .12, .11], [-.06, .18, .14], [.08, .18, .14]]), C.pants]], true, 0, her ? (y) => THREE.MathUtils.smoothstep(y, -.15, -.07) : undefined));   // (no line where her legs come out of it)
 
   // his t-shirt, a size too big, with a stripe round it; hers, fitted and only down to the waist, with a star on the front
-  const TEE = [[.018, .15, .123], [.03, .162, .134], [.1, .153, .127], [.17, .153, .125], [.26, .166, .13], [.33, .172, .126], [.39, .13, .1], [.43, .072, .07]];
-  const shirt = her ? { mesh: part([[loft(TEE, 24), C.shirt]]), drape() {} } : cloth(loft([[-.17, .25, .185], [-.15, .278, .205], [-.1, .269, .198], [-.05, .259, .192], [0, .25, .185], [.06, .243, .178], [.17, .2265, .164], [.2, .222, .16], [.33, .215, .145], [.4, .16, .12], [.44, .09, .085]], 28), C.shirt, C.stripe, .06, .17);
+  const TEE = [[.018, .15, .123], [.03, .162, .134], [.09, .147, .122], [.16, .145, .12], [.26, .166, .13], [.33, .172, .126], [.39, .13, .1], [.43, .072, .07]];
+  // her chest: a soft shape under the shirt, which hangs across it
+  const bust = (x, y) => .048 * Math.exp(-(((Math.abs(x) - .062) / .062) ** 2) - ((y - .262) / (y > .262 ? .078 : .055)) ** 2);
+  const fitted = () => {
+    const g = loft(finer(TEE), 40), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) p.setZ(i, p.getZ(i) + bust(p.getX(i), p.getY(i)) * Math.min(1, p.getZ(i) / .06));
+    g.computeVertexNormals(); return g;
+  };
+  const shirt = her ? { mesh: part([[fitted(), C.shirt]]), drape() {} } : cloth(loft([[-.17, .25, .185], [-.15, .278, .205], [-.1, .269, .198], [-.05, .259, .192], [0, .25, .185], [.06, .243, .178], [.17, .2265, .164], [.2, .222, .16], [.33, .215, .145], [.4, .16, .12], [.44, .09, .085]], 28), C.shirt, C.stripe, .06, .17);
   const chest = joint(hips, 0, 0, 0, shirt.mesh, part([[loft([[.38, her ? .054 : .062], [.52, her ? .054 : .062]]), C.skin]]),
-    ...(her ? [part([[print(star(.088), TEE, .225, .005), 0x07040f], [print(star(.066), TEE, .225, .009), C.stripe]], false, .195)] : []));
+    ...(her ? [part([[print(star(.088), TEE, .225, .005, bust), 0x07040f], [print(star(.066), TEE, .225, .009, bust), C.stripe]], false, .225)] : []));
 
   const at = new THREE.Vector3(), place = (x, y, z) => { bend(shape, at.set(x, y, z)); return [at.x, at.y, at.z]; };
   const fit = (list, ...more) => {   // a part, bent to the head's shape
@@ -450,7 +466,7 @@ function build(root, look) {
   const aboveKnee = (y) => THREE.MathUtils.smoothstep(y, -.41, -.35), belowKnee = (y) => 1 - THREE.MathUtils.smoothstep(y, -.03, .05);
   const legs = [-1, 1].map((s) => {
     if (her) {   // bellbottoms: close to the knee, then opening out all the way down
-      const thigh = joint(hips, s * .086, 0, 0, part([[loft([[-.41, .08, .084], [-.36, .085, .09], [-.2, .097, .103], [-.12, .093, .097], [-.04, .073, .077], [.03, .043, .048]]), C.pants]], true, 0, aboveKnee));
+      const thigh = joint(hips, s * .086, 0, 0, part([[loft([[-.41, .08, .084], [-.36, .085, .09], [-.28, .096, .101, -.004], [-.2, .104, .111, -.014], [-.12, .101, .11, -.024], [-.04, .075, .08, -.012], [.03, .043, .048]]), C.pants]], true, 0, aboveKnee));
       const shin = joint(thigh, 0, -THIGH, 0, part([[cuff(loft([[-.385, .15, .165, .008], [-.375, .176, .2, .012], [-.33, .163, .184, .01], [-.25, .13, .144, .005], [-.17, .102, .11], [-.09, .085, .09], [-.02, .081, .086], [.05, .076, .08]], 28)), C.pants]], true, 0, belowKnee));
       const foot = joint(shin, 0, -SHIN, 0, part([[loft([[-ANKLE + .035, .096, .175, .092], [-.02, .096, .166, .088], [.02, .08, .12, .036], [.07, .058, .066, -.01]]), C.shoes], [loft([[-ANKLE, .096, .175, .095], [-ANKLE + .012, .107, .191, .095], [-ANKLE + .04, .105, .187, .095]]), SOLE]], true, 0));
       return { s, thigh, shin, foot };
