@@ -122,7 +122,7 @@ const G = {
   map: { scene, land, BOUNDS, things: none, stands: none, crags: none, mapModel, playMap, roadMat, furrowMat, joinRoads: junctions, start() {}, disarm() {}, started: () => true },
 };
 const editor = createEditor(G, { h, btn, slider, freeCam, setPaused: (v) => { TUNE.paused = v; }, close: () => editor.leave() });
-document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · F door · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom')));
+document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · F door · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom, all the way in for his eyes')));
 if (startMap) editor.ship(startMap);   // straight into play; with no map to start on, the World Builder opens instead
 else editor.open();
 
