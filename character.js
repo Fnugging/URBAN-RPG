@@ -400,14 +400,7 @@ function build(root, look) {
   const hips = joint(root, 0, THIGH + SHIN + ANKLE, 0);
   hips.rotation.order = 'YXZ';
   const finer = (rings) => rings.flatMap((a, i) => i ? [.25, .5, .75, 1].map((k) => a.map((v, n) => rings[i - 1][n] * (1 - k) + v * k)) : [a]);
-  const seat = () => {   // her hips: a little wider than her waist, and gently rounded behind
-    const g = loft(finer([[-.2, .1, .08], [-.17, .135, .1], [-.12, .16, .116], [-.07, .175, .124], [-.01, .166, .123], [.05, .15, .122], [.07, .14, .114]]), 40), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (z < 0) p.setZ(i, z - .046 * Math.exp(-(((Math.abs(x) - .074) / .068) ** 2) - ((y + .085) / .078) ** 2) * Math.min(1, -z / .06));
-    }
-    g.computeVertexNormals(); return g;
-  };
-  hips.add(part([[her ? seat() : loft([[-.13, .12, .11], [-.06, .18, .14], [.08, .18, .14]]), C.pants]], true, 0, her ? (y) => THREE.MathUtils.smoothstep(y, -.15, -.07) : undefined));   // (no line where her legs come out of it)
+  hips.add(part([[loft(her ? [[-.13, .1, .095], [-.06, .155, .124], [.05, .15, .122], [.07, .14, .114]] : [[-.13, .12, .11], [-.06, .18, .14], [.08, .18, .14]]), C.pants]], true, 0));
 
   // his t-shirt, a size too big, with a stripe round it; hers, fitted and only down to the waist, with a star on the front
   const TEE = [[.018, .15, .123], [.03, .162, .134], [.09, .147, .122], [.16, .145, .12], [.26, .166, .13], [.33, .172, .126], [.39, .13, .1], [.43, .072, .07]];
@@ -466,7 +459,7 @@ function build(root, look) {
   const aboveKnee = (y) => THREE.MathUtils.smoothstep(y, -.41, -.35), belowKnee = (y) => 1 - THREE.MathUtils.smoothstep(y, -.03, .05);
   const legs = [-1, 1].map((s) => {
     if (her) {   // bellbottoms: close to the knee, then opening out all the way down
-      const thigh = joint(hips, s * .086, 0, 0, part([[loft([[-.41, .08, .084], [-.36, .085, .09], [-.28, .096, .101, -.004], [-.2, .104, .111, -.014], [-.12, .101, .11, -.024], [-.04, .075, .08, -.012], [.03, .043, .048]]), C.pants]], true, 0, aboveKnee));
+      const thigh = joint(hips, s * .086, 0, 0, part([[loft([[-.41, .08, .084], [-.36, .085, .09], [-.2, .097, .103], [-.12, .093, .097], [-.04, .073, .077], [.03, .043, .048]]), C.pants]], true, 0, aboveKnee));
       const shin = joint(thigh, 0, -THIGH, 0, part([[cuff(loft([[-.385, .15, .165, .008], [-.375, .176, .2, .012], [-.33, .163, .184, .01], [-.25, .13, .144, .005], [-.17, .102, .11], [-.09, .085, .09], [-.02, .081, .086], [.05, .076, .08]], 28)), C.pants]], true, 0, belowKnee));
       const foot = joint(shin, 0, -SHIN, 0, part([[loft([[-ANKLE + .035, .096, .175, .092], [-.02, .096, .166, .088], [.02, .08, .12, .036], [.07, .058, .066, -.01]]), C.shoes], [loft([[-ANKLE, .096, .175, .095], [-ANKLE + .012, .107, .191, .095], [-ANKLE + .04, .105, .187, .095]]), SOLE]], true, 0));
       return { s, thigh, shin, foot };
