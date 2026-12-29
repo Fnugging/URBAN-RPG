@@ -697,7 +697,7 @@ export function createEditor(G,{h,btn,slider,freeCam,setPaused,close}){
       Object.entries(edits).some(([id,o])=>!/^([str])\d+:\w+$/.test(id)||!o||
         ![o.x,o.z,o.yaw,o.pitch??0,o.roll??0,o.lift??0].every(Number.isFinite)||!inside(o.x,o.z)||Math.abs(o.yaw)>360||typeof o.deleted!=='boolean'))
       throw Error('Invalid world edits.');
-    if(doc.spawn!=null&&(!Array.isArray(doc.spawn)||doc.spawn.length!==2||!doc.spawn.every(Number.isFinite)||!inside(...doc.spawn)))throw Error('Invalid start');
+    if(doc.spawn!=null&&(!Array.isArray(doc.spawn)||![2,3].includes(doc.spawn.length)||!doc.spawn.every(Number.isFinite)||!inside(doc.spawn[0],doc.spawn[1])))throw Error('Invalid start');
     return {spawn:doc.spawn,items:readMap(JSON.stringify(doc),BOUNDS),terrain:ops,changes:edits};
   }
   // The base map is rebuilt deterministically. Keep transforms separate from additions.

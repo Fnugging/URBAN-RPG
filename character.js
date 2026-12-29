@@ -30,11 +30,11 @@ const ink = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
 ink.onBeforeCompile = (s) => {
   tuck(s);
   s.uniforms.clock = clock;
-  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float clock;')
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float clock; attribute float line;')
     .replace('#include <begin_vertex>', `#include <begin_vertex>
     float draw = floor(clock * 6.) * 2.4;   // each drawing is held for a sixth of a second
     float rough = sin(dot(position, vec3(37., 23., 31.)) + draw) + sin(dot(position, vec3(-29., 47., 19.)) + draw * 1.7);
-    transformed += normal * (.017 + .0055 * rough);`);
+    transformed += normal * (.017 + .0055 * rough) * line;`);
 };
 
 // ---- soft shapes ----
@@ -92,16 +92,16 @@ function print(points, rings, high, off) {
 }
 const blob = (x, y, z, rx, ry = rx, rz = rx, tilt = 0) => new THREE.SphereGeometry(1, 14, 10).scale(rx, ry, rz).rotateZ(tilt).translate(x, y, z);
 // shapes with their colours, as one mesh; with its outline, unless it's a mark drawn on something else
-function part(list, outlined = true, tuck = .19) {
-  const pos = [], nor = [], col = [], back = [], c = new THREE.Color();
+function part(list, outlined = true, tuck = .19, line = () => 1) {   // line: how thick the outline is at each height, from 0 to 1
+  const pos = [], nor = [], col = [], back = [], lines = [], c = new THREE.Color();
   for (const [geo, hex] of list) {
     const g = geo.toNonIndexed(); c.setHex(hex);
     pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
-    for (let i = 0; i < g.attributes.position.count; i++) { col.push(c.r, c.g, c.b); back.push(tuck); }
+    for (let i = 0; i < g.attributes.position.count; i++) { col.push(c.r, c.g, c.b); back.push(tuck); lines.push(line(g.attributes.position.getY(i))); }
   }
   const g = new THREE.BufferGeometry();
   for (const [name, list] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, 3));
-  g.setAttribute('tuck', new THREE.Float32BufferAttribute(back, 1));
+  g.setAttribute('tuck', new THREE.Float32BufferAttribute(back, 1)); g.setAttribute('line', new THREE.Float32BufferAttribute(lines, 1));
   const mesh = new THREE.Mesh(g, paint); mesh.castShadow = outlined; mesh.receiveShadow = true;
   if (outlined) mesh.add(new THREE.Mesh(g, ink));
   return mesh;
@@ -435,24 +435,26 @@ function build(root, look) {
 
   const arms = [-1, 1].map((s) => {
     if (her) {   // slimmer, with sleeves a quarter of the way down
-      const upper = joint(chest, s * .163, .345, 0, part([[loft([[-.24, .038], [-.1, .043], [.0, .044]]), C.skin], [loft([[-.098, .066, .064], [-.084, .077, .074], [-.02, .071, .068], [.04, .044, .044]]), C.shirt]]));
-      const lower = joint(upper, 0, -.22, 0, part([[loft([[-.24, .033], [-.1, .041], [.05, .039]]), C.skin], [blob(0, -.28, 0, .059, .072, .055), C.skin], [blob(-s * .018, -.262, .055, .023, .033, .027), C.skin]]));
+      const upper = joint(chest, s * .163, .345, 0, part([[loft([[-.24, .038], [-.205, .0393], [-.1, .043], [.0, .044]]), C.skin], [loft([[-.098, .066, .064], [-.084, .077, .074], [-.02, .071, .068], [.04, .044, .044]]), C.shirt]], true, .19, (y) => THREE.MathUtils.smoothstep(y, -.24, -.205)));   // (no line across the elbow, as with the knees)
+      const lower = joint(upper, 0, -.22, 0, part([[loft([[-.24, .033], [-.1, .041], [0, .0397], [.05, .039]]), C.skin], [blob(0, -.28, 0, .059, .072, .055), C.skin], [blob(-s * .018, -.262, .055, .023, .033, .027), C.skin]], true, .19, (y) => 1 - THREE.MathUtils.smoothstep(y, 0, .05)));
       return { s, upper, lower };
     }
     const upper = joint(chest, s * .205, .345, 0, part([[loft([[-.23, .118, .112], [-.21, .128, .12], [-.1, .11, .105], [0, .092, .092], [.05, .05, .05]]), C.shirt]]));
     const lower = joint(upper, 0, -.22, 0, part([[loft([[-.24, .04], [-.1, .05], [.06, .05]]), C.skin], [blob(0, -.285, 0, .068, .078, .062), C.skin], [blob(-s * .02, -.265, .062, .026, .036, .03), C.skin]]));
     return { s, upper, lower };
   });
+  // the two halves of a leg have no outline where they meet, or it would draw a line across the knee
+  const aboveKnee = (y) => THREE.MathUtils.smoothstep(y, -.41, -.35), belowKnee = (y) => 1 - THREE.MathUtils.smoothstep(y, -.03, .05);
   const legs = [-1, 1].map((s) => {
     if (her) {   // bellbottoms: close to the knee, then opening out all the way down
-      const thigh = joint(hips, s * .086, 0, 0, part([[loft([[-.41, .08, .084], [-.36, .085, .09], [-.2, .097, .103], [-.12, .093, .097], [-.04, .073, .077], [.03, .043, .048]]), C.pants]], true, 0));
-      const shin = joint(thigh, 0, -THIGH, 0, part([[cuff(loft([[-.385, .15, .165, .008], [-.375, .176, .2, .012], [-.33, .163, .184, .01], [-.25, .13, .144, .005], [-.17, .102, .11], [-.09, .085, .09], [-.02, .081, .086], [.05, .076, .08]], 28)), C.pants]], true, 0));
+      const thigh = joint(hips, s * .086, 0, 0, part([[loft([[-.41, .08, .084], [-.36, .085, .09], [-.2, .097, .103], [-.12, .093, .097], [-.04, .073, .077], [.03, .043, .048]]), C.pants]], true, 0, aboveKnee));
+      const shin = joint(thigh, 0, -THIGH, 0, part([[cuff(loft([[-.385, .15, .165, .008], [-.375, .176, .2, .012], [-.33, .163, .184, .01], [-.25, .13, .144, .005], [-.17, .102, .11], [-.09, .085, .09], [-.02, .081, .086], [.05, .076, .08]], 28)), C.pants]], true, 0, belowKnee));
       const foot = joint(shin, 0, -SHIN, 0, part([[loft([[-ANKLE + .035, .096, .175, .092], [-.02, .096, .166, .088], [.02, .08, .12, .036], [.07, .058, .066, -.01]]), C.shoes], [loft([[-ANKLE, .096, .175, .095], [-ANKLE + .012, .107, .191, .095], [-ANKLE + .04, .105, .187, .095]]), SOLE]], true, 0));
       return { s, thigh, shin, foot };
     }
-    const thigh = joint(hips, s * .108, 0, 0, part([[loft([[-.41, .112, .116], [-.36, .122, .126], [-.2, .121, .124], [-.12, .102, .106], [-.04, .076, .08], [.03, .045, .05]]), C.pants]], true, 0));   // tapered at the top, where the shirt hides it
+    const thigh = joint(hips, s * .108, 0, 0, part([[loft([[-.41, .112, .116], [-.36, .122, .126], [-.2, .121, .124], [-.12, .102, .106], [-.04, .076, .08], [.03, .045, .05]]), C.pants]], true, 0, aboveKnee));   // tapered at the top, where the shirt hides it
     // from the knee they flare, and bunch up in folds over the shoes
-    const shin = joint(thigh, 0, -THIGH, 0, part([[cuff(loft([[-.385, .15, .16], [-.378, .2, .212, .008], [-.335, .204, .216, .008], [-.305, .172, .182, .004], [-.275, .184, .195, .004], [-.24, .177, .187], [-.215, .15, .158], [-.185, .158, .166], [-.13, .148, .154], [-.02, .124, .128], [.06, .1, .106]], 28)), C.pants]], true, 0));
+    const shin = joint(thigh, 0, -THIGH, 0, part([[cuff(loft([[-.385, .15, .16], [-.378, .2, .212, .008], [-.335, .204, .216, .008], [-.305, .172, .182, .004], [-.275, .184, .195, .004], [-.24, .177, .187], [-.215, .15, .158], [-.185, .158, .166], [-.13, .148, .154], [-.02, .124, .128], [.06, .1, .106]], 28)), C.pants]], true, 0, belowKnee));
     const foot = joint(shin, 0, -SHIN, 0, part([[loft([[-ANKLE + .035, .112, .19, .1], [-.02, .112, .18, .095], [.02, .095, .13, .04], [.07, .07, .075, -.01]]), C.shoes], [loft([[-ANKLE, .112, .19, .103], [-ANKLE + .012, .124, .207, .103], [-ANKLE + .04, .122, .203, .103]]), SOLE]], true, 0));
     return { s, thigh, shin, foot };
   });
@@ -493,12 +495,13 @@ export function createCharacter(look = LOOK) {
   let phase = 0, time = 0, nextBlink = 2;
   const step = [0, 0, 0];
   const swing = (v, to, k) => v + (to - v) * k;
-  let stride = 0, rush = 0, dash = 0, glance = 0, lift = 0, thud = 0, dip = 0, leader = 1;
+  let stride = 0, rush = 0, dash = 0, glance = 0, lift = 0, thud = 0, dip = 0, leader = 1, grip = 0, rung = 0;
   // speed: metres a second over the ground. turning: how fast it is turning, radians a second. air: off the ground.
   // rise: how fast it's going up, metres a second. crouch: gathering itself to jump
+  // climb: on a ladder, having gone up it by `climbed` since the last frame
   // back: walking backwards. gaze: where to look, as an angle to the left of where the body points. still: no looking about
-  function pose(dt, speed, turning = 0, air = false, back = false, rise = 0, crouch = false, gaze = 0, still = false) {
-    time += dt;
+  function pose(dt, speed, turning = 0, air = false, back = false, rise = 0, crouch = false, gaze = 0, still = false, climb = false, climbed = 0) {
+    time += dt; grip = swing(grip, climb ? 1 : 0, 1 - Math.exp(-14 * dt)); rung += climbed * 4.6; if (climb) speed = 0;
     // A jump: a small crouch, off with whichever leg was in front leading and the other hanging nearly straight below, then feet together to land, knees giving
     if (air && lift < .05) leader = Math.sin(phase) > 0 ? -1 : 1;
     if (air) thud = 1; else thud *= Math.exp(-(rush > .5 ? 9 : 6.5) * dt);
@@ -515,7 +518,8 @@ export function createCharacter(look = LOOK) {
       const p = phase + (s > 0 ? Math.PI : 0), up = Math.max(0, Math.cos(p));
       const [reach, bend, toes] = runLeg(p / (Math.PI * 2), step), ahead = reach * (1 + .2 * dash);
       const hip = swing(-A * Math.sin(p) - .12 * rush, -ahead - lean, run) - split * (s === leader ? 1.15 : lean - .12 * rush - .1) - .3 * tuck - .55 * give, knee = swing(stride * (.12 + .75 * up) * free, bend, run) + split * (s === leader ? 1.2 : .12) + .4 * tuck + 1.05 * give;
-      thigh.rotation.set(hip, 0, s * (.06 + .045 * rest)); shin.rotation.x = knee;
+      const reachUp = .5 + .5 * Math.sin(rung + (s > 0 ? Math.PI : 0));   // climbing: hand over hand, each foot up with the other hand
+      thigh.rotation.set(swing(hip, -.35 - .85 * reachUp, grip), 0, s * (.06 + .045 * rest)); shin.rotation.x = swing(knee, .5 + .95 * reachUp, grip);
       // on the ground the foot stays flat; lifted, the toes point down so that the shoe hangs clear of the pants.
       // In a jump the leading foot is nearly level, and the one he pushed off from points steeply down
       const flat = swing(-(hip + knee) * .75 * (1 - .8 * stride * up) - .25 * stride * Math.max(0, Math.sin(p)), toes + ahead - bend, run);
@@ -538,6 +542,7 @@ export function createCharacter(look = LOOK) {
       const arm = Math.sin(p - .3 * run);   // the arms trail the legs a little; elbows bent, closing in front and opening behind
       upper.rotation.set((s === leader ? .7 : -.9) * split + .5 * dip + swing(-A * .95 * arm, .24 - (.92 + .2 * dash) * arm, run) + .05 * rest * Math.sin(time * 1.3 + s), -s * .12 * run * Math.max(0, arm), s * (.2 + run * (.44 - .08 * arm) + .03 * rest * breath + .75 * lift));
       lower.rotation.x = -(.22 + stride * .25 + 1.0 * rush + (.25 + .3 * run) * stride * arm);
+      if (grip > .01) { const up = .5 + .5 * Math.sin(rung + (s > 0 ? 0 : Math.PI)); upper.rotation.x = swing(upper.rotation.x, -1.5 - .95 * up, grip); upper.rotation.z = swing(upper.rotation.z, s * .08, grip); lower.rotation.x = swing(lower.rotation.x, -1.0 + .75 * up, grip); }
     }
     // the head stays level, nods with the step, and looks about when standing
     const look = still ? 0 : rest * .45 * THREE.MathUtils.smoothstep(Math.sin(time * .55), .3, .9) - rest * .4 * THREE.MathUtils.smoothstep(Math.sin(time * .37 + 2), .5, .95);

@@ -38,6 +38,25 @@ export function sidewalkGeometry({ seed = 1 } = {}) {
   return kit.finish();
 }
 
+// ---- Sidewalk corner ----
+// Where two sidewalks meet: 6 m along x and as deep as a sidewalk, with its curb along +z, round the corner and along +x.
+export const cornerSolid = [[-3, 3, -3.65, 3.65, PAVEMENT]];
+export function cornerGeometry({ seed = 1 } = {}) {
+  let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
+  rand();
+  const kit = shapes(), { box } = kit, H = PAVEMENT, X = 3, Z = 3.65, W = .35, R = 1.1;
+  const round = (e, r) => [[-X, -Z], [X - e, -Z], ...Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI / 2; return [X - e - r + r * Math.cos(a), Z - e - r + r * Math.sin(a)]; }), [-X, Z - e]];
+  kit.storey(CURB_FACE, round(0, R), -1, H - .05); kit.storey(CURB, round(-.02, R), H - .05, H + .015); kit.storey(INK, round(-.03, R), -.02, .012);
+  kit.storey(JOINT, round(W, R - W), H - .05, H + .017);
+  const w = (X * 2 - W) / 3, d = (Z * 2 - W) / 4, gap = .025;
+  for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) {
+    const x = -X + i * w, z = -Z + k * d, hex = SLATE[Math.floor(rand() * SLATE.length)], y = H + .021 + rand() * .004;
+    if (i < 2 || k < 3) box(null, hex, x + gap, x + w - gap, H - .05, y, z + gap, z + d - gap, 0);
+    else kit.storey(hex, [[x + gap, z + gap], [x + w - gap, z + gap], ...round(W + gap, R - W).slice(2, 11), [x + gap, z + d - gap]], H - .05, y);
+  }
+  return kit.finish();
+}
+
 // ---- Street lamp ----
 // A New York "bishop's crook": a thin column on a stepped base, fluted for a third of its height and smooth above, arching over at the top to a bell with a glowing globe hung under it.
 // It arches out over the street (towards +z, the way the curb faces). LAMP is the middle of the globe, where it shines from; lamplight.js finds lamps by it.

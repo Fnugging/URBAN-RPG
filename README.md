@@ -17,11 +17,14 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `character.js`: the player's character, male or female, how it's drawn and how it moves
 - `creator.js`, `creator.css`: the character creation menu. It lists whatever hairstyles, faces and so on `character.js` has
 - `player.js`: the controls and the camera that follows
+- `walkup.js`: the corner walkup: the bodega, the hall and stairs, and the main character's flat at the top
+- `doors.js`: doors that open
 - `solid.js`: walls, steps and curbs
 - `map.js`: the map the game starts with (a World Builder save)
 
 ## The look
 The references for the whole game: Hey Arnold!, Mission Hill, MTV's Downtown, Tomodachi Life and PaRappa the Rapper.
+- **One world:** every building, street, prop and character shares this look. Photos only guide layout and features. Everything is sized to the characters, who are about 1.7 m tall.
 - **Shapes:** few, chunky and exaggerated. Buildings can lean, but windows hang straight. Bold flat colours, thick dark outlines, not much detail.
 - **People:** big heads, hands and shoes, loose clothes, flat colours. Their outlines are rougher than the city's, and shift like inked animation.
 - **City:** a worn, lived-in New York: stoops, bare brick on side walls. Keep the fronts plain and uncluttered.

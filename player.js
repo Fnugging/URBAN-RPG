@@ -8,11 +8,11 @@ import { TALL } from './solid.js';
 
 const WALK = 2.3, RUN = 5.6, SPRINT = 8.6, BREATH = 5, REST = 4,   // seconds of sprinting, and to get his breath back
   BACKING = .65, TURN = Math.PI, RADIUS = .3,   // BACKING: how much slower he goes backwards
-  JUMP = 5.454, GRAVITY = 15, CROUCH = .1;   // (a jump is 1 m high, after a tenth of a second's crouch, and he scrambles up the last step's height)
+  JUMP = 5.454, GRAVITY = 15, CROUCH = .1, CLIMB = 2.1;   // (a jump is 1 m high, after a tenth of a second's crouch, and he scrambles up the last step's height)
 
 export function createPlayer(scene, camera, solids, keys) {
   const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3();
-  let y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, vx = 0, vz = 0, landed = false, side0 = 0;
+  let y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, vx = 0, vz = 0, landed = false, side0 = 0, climbing = false, high0 = 1;
   const view = { yaw: 0, pitch: .16, far: 5, now: 5 };   // yaw: which side of the player the camera is on
   root.visible = false; scene.add(root);
   // facing: which way is ahead for him. off: how far his body is turned from that, to strafe. heading: where his body points, catching up with both
@@ -22,7 +22,8 @@ export function createPlayer(scene, camera, solids, keys) {
   return {
     root, setLook,
     show(v) { root.visible = v; },
-    place(x, z) { Object.assign(at, { x, z }); vx = vz = speed = rise = wind = 0; facing = heading = was = Math.PI; off = 0; back = auto = air = stroll = spent = false; breath = BREATH; Object.assign(view, { yaw: 0, pitch: .16, now: view.far }); landed = false; },
+    get y() { return y; },
+    place(x, z, height = 0) { Object.assign(at, { x, z }); high0 = height + 1; climbing = false; vx = vz = speed = rise = wind = 0; facing = heading = was = Math.PI; off = 0; back = auto = air = stroll = spent = false; breath = BREATH; Object.assign(view, { yaw: 0, pitch: .16, now: view.far }); landed = false; },
     mouse(l, r) {   // which buttons are down. The right one turns him to face the way the camera looks
       if (r && !right) facing = view.yaw + Math.PI;
       if (l && r) auto = false;
@@ -63,14 +64,25 @@ export function createPlayer(scene, camera, solids, keys) {
       const top = any ? (air || stroll && !sprint ? WALK : sprint ? SPRINT : RUN) * (ahead < 0 ? BACKING : 1) / any : 0, sin = Math.sin(facing), cos = Math.cos(facing);
       const grip = air && flung ? 0 : 1 - Math.exp(-(any ? 9 : 12) * dt);   // a running jump carries on the way it was going
       vx += ((sin * ahead - cos * side) * top - vx) * grip; vz += ((cos * ahead + sin * side) * top - vz) * grip;
-      if (!landed) { y = 1; solids.push(at, y, RADIUS); y = solids.floor(at.x, at.z, y); }
-      const x0 = at.x, z0 = at.z;
+      if (!landed) { y = high0; solids.push(at, y, RADIUS); y = solids.floor(at.x, at.z, y); }
+      const x0 = at.x, z0 = at.z, y0 = y;
+      // a ladder: walking into it goes up it, backing away goes down, and jumping lets go
+      const rungs = solids.ladder(at.x, at.z, y), jumped = keys.has('Space') && !held, into = rungs ? ((sin * ahead - cos * side) * rungs.inX + (cos * ahead + sin * side) * rungs.inZ) / Math.max(1, any) : 0;
+      if (climbing && jumped && rungs) { climbing = false; air = flung = true; rise = 2.5; vx = -rungs.inX * 2; vz = -rungs.inZ * 2; }
+      else climbing = !!rungs && (climbing || (!air || rise < 1) && (y < rungs.top - .05 ? into > .85 : into < -.85));   // (from the top, stepping off backwards or forwards goes down it)
+      if (climbing) {
+        const { l, u, v, inX, inZ, top: end } = rungs, foot = solids.floor(at.x, at.z, y), up = into > .3 ? 1 : into < -.3 ? -1 : 0, ease = 1 - Math.exp(-12 * dt);
+        y = Math.min(end, y + up * CLIMB * dt); vx = vz = rise = wind = 0; air = false;
+        if (up < 0 && y <= foot) { y = foot; climbing = false; }
+        at.x -= u * l.c * ease; at.z += u * l.s * ease;   // to the middle of it
+        if (up >= 0 && y >= end - .01) { at.x += inX * 1.7 * dt; at.z += inZ * 1.7 * dt; } else { at.x += inX * (v - .32) * ease; at.z += inZ * (v - .32) * ease; }   // over the top, or in reach of the rungs
+      }
       at.x += vx * dt; at.z += vz * dt; solids.push(at, y, RADIUS);
       const went = dt > 0 ? Math.hypot(at.x - x0, at.z - z0) / dt : 0;   // against a wall, the legs only go as fast as the body
       speed += (went - speed) * (1 - Math.exp(-14 * dt));
-      const jump = keys.has('Space'), ground = solids.floor(at.x, at.z, y);
+      const jump = keys.has('Space'), ground = climbing ? y : solids.floor(at.x, at.z, y);
       if (!air && y > ground + .4) { air = true; rise = wind = 0; flung = true; }   // off an edge
-      if (!air && jump && !held && !wind) wind = CROUCH;
+      if (!air && !climbing && jump && !held && !wind) wind = CROUCH;
       else if (wind && (wind = Math.max(0, wind - dt)) === 0) { air = true; rise = JUMP; flung = Math.hypot(vx, vz) > 1; }
       held = jump;
       if (air) { const above = y >= ground; rise -= GRAVITY * dt; y += rise * dt;
@@ -79,12 +91,13 @@ export function createPlayer(scene, camera, solids, keys) {
       else y += (ground - y) * (1 - Math.exp(-16 * dt));   // up and down steps
 
       if (!air) { back = ahead < 0; off = any ? (back ? Math.PI : 0) - Math.atan2(side, ahead) : 0; }
+      if (climbing) off = turnTo(facing, Math.atan2(rungs.inX, rungs.inZ));
       heading += turnTo(heading, facing + off) * (1 - Math.exp(-12 * dt));
       if (any && !left && !right) view.yaw += turnTo(view.yaw, facing + Math.PI) * (1 - Math.exp(-3.5 * dt));   // the camera comes back behind him
       const turning = dt > 0 ? turnTo(was, heading) / dt : 0;
       was = heading;
       root.position.set(at.x, y, at.z); root.rotation.y = heading;
-      pose(dt, Math.max(speed, Math.min(1, Math.abs(turning) * .3)), turning, air, back, rise, wind > 0, turnTo(heading, facing));
+      pose(dt, Math.max(speed, Math.min(1, Math.abs(turning) * .3)), turning, air, back, rise, wind > 0, climbing ? 0 : turnTo(heading, facing), false, climbing, y - y0);
 
       const cp = Math.cos(view.pitch), high = 1.25;
       eye.lerp(to.set(at.x, y + high, at.z), landed ? 1 - Math.exp(-14 * dt) : 1);

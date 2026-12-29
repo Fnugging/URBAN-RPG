@@ -38,14 +38,17 @@ export function createLamplight(scene) {
      #include <colorspace_fragment>
      }`));
 
+  // a lamp for indoors, which moves to whichever room of a building (geometry.userData.rooms: where its lamps hang) is being looked into
+  const bulb = new THREE.PointLight(0xffc27a, 0, 9, 1.1), rooms = []; let lit = null; scene.add(bulb);
   const lamps = [], p = new THREE.Vector3(), m = new THREE.Matrix4(); let tick = 0;
   function find() {
-    lamps.length = 0;
+    lamps.length = rooms.length = 0;
+    scene.traverseVisible((o) => { if (o.isMesh) for (const r of o.geometry.userData.rooms || []) rooms.push(new THREE.Vector3(...r).applyMatrix4(o.matrixWorld)); });
     scene.traverseVisible((o) => { const h = o.isMesh && o.geometry.userData.lamp; if (h && lamps.length < MOST) lamps.push({ o, h, d: 0 }); });
     cones.count = halos.count = lamps.length;
   }
   return {
-    frame(seconds, camera) {
+    frame(seconds, camera, eye = camera.position) {   // eye: who the light indoors is for
       if (tick++ % 6 === 0) find();
       flicker.value = .93 + .05 * Math.sin(seconds * 2.1) * Math.sin(seconds * 5.3 + 1) + .02 * Math.sin(seconds * 23);
       lamps.forEach((l, i) => {
@@ -54,6 +57,9 @@ export function createLamplight(scene) {
         halos.setMatrixAt(i, m.makeTranslation(l.at.x, l.at.y, l.at.z));
       });
       cones.instanceMatrix.needsUpdate = halos.instanceMatrix.needsUpdate = true;
+      let room = null, best = 5.5;
+      for (const r of rooms) { const d = Math.hypot(r.x - eye.x, r.z - eye.z) + 2.5 * Math.max(0, Math.abs(r.y - 1.6 - eye.y) - .9); if (d < best) { best = d; room = r; } }
+      if (room !== lit) { bulb.intensity *= .72; if (bulb.intensity < .15) { lit = room; if (room) bulb.position.copy(room); } } else if (room) bulb.intensity += (10 - bulb.intensity) * .12;
       const near = [...lamps].sort((a, b) => a.d - b.d);
       // each light fades out as its lamp drops out of the nearest few, so none is seen to jump from lamp to lamp
       const share = (l, n) => l ? THREE.MathUtils.clamp(((near[n]?.d ?? Infinity) - l.d) / 10, 0, 1) * flicker.value : 0;

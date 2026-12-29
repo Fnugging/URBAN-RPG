@@ -1,5 +1,5 @@
 // The map the game starts with: put a map saved from the World Builder after "export default". null is the blank ground.
-// "spawn" is where the player starts: the sidewalk in the middle of the block.
+// "spawn" is where the player starts, [x, z, height]: at home, in the flat at the top of the corner walkup.
 export default {"format":"urban-map","version":1,"base":"flat-v1","units":"metres, degrees","items":[
 {"type":"brownstone","seed":11,"x":-21,"z":0,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"sidewalk","seed":11,"x":-21,"z":8.55,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
@@ -27,5 +27,12 @@ export default {"format":"urban-map","version":1,"base":"flat-v1","units":"metre
 {"type":"lamp","seed":4,"x":-17.5,"z":21.05,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"lamp","seed":5,"x":-3.5,"z":21.05,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"lamp","seed":6,"x":10.5,"z":21.05,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
-{"type":"road","seed":1,"points":[[-60,16.2],[0,16.2],[60,16.2]]}
-],"terrain":[],"changes":{},"spawn":[-7,10]};
+{"type":"walkup","seed":7,"x":15,"z":0,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"sidewalk","seed":21,"x":14,"z":8.55,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"sidewalkCorner","seed":5,"x":20.5,"z":8.55,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"sidewalk","seed":31,"x":19.85,"z":1.4,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"sidewalk","seed":41,"x":19.85,"z":-5.6,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"lamp","seed":7,"x":22.65,"z":5,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"road","seed":1,"points":[[-60,16.2],[0,16.2],[27.5,16.2],[60,16.2]]},
+{"type":"road","seed":2,"points":[[27.5,16.2],[27.5,-20],[27.5,-60]]}
+],"terrain":[],"changes":{},"spawn":[14.6,4.4,10.56]};

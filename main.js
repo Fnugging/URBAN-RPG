@@ -11,6 +11,7 @@ import { createLamplight } from './lamplight.js';
 import { createDusk, cloudShadows, SUN_DIR } from './dusk.js';
 import { createSolids } from './solid.js';
 import { createPlayer } from './player.js';
+import { createDoors } from './doors.js';
 import { createCreator } from './creator.js';
 import startMap from './map.js';
 
@@ -48,7 +49,7 @@ function mapModel(item) {
   return { geometry: MODELS[item.type].build({ seed: item.seed, wear: item.wear }) };
 }
 const placed = [];   // what the map put in the world, for play: meshes, each with its map item in userData.item
-const solids = createSolids(land.surfaceY, BOUNDS);
+const solids = createSolids(land.surfaceY, BOUNDS), doors = createDoors(scene, solids, { h, btn });
 function clearMap() { for (const m of placed.splice(0)) { scene.remove(m); m.geometry.dispose(); } }
 function playMap(items) {
   clearMap();
@@ -58,14 +59,14 @@ function playMap(items) {
     if (!item.points) { const r = Math.PI / 180; mesh.position.set(item.x, item.y, item.z); mesh.rotation.set(item.pitch * r, item.yaw * r, item.roll * r, 'YXZ'); }
     scene.add(mesh); placed.push(mesh);
   }
-  junctions(placed.filter((m) => m.userData.item.type === 'road')); solids.set(items, MODELS);
+  junctions(placed.filter((m) => m.userData.item.type === 'road')); solids.set(items, MODELS); doors.set();
 }
 function resetEnvironment() { clearMap(); hooks.beforeMapReset?.(); hooks.reloadMap?.(); }
 
 // ---------- Keys, and the flying camera ----------
 const TUNE = { paused: false, freeCam: false }, hooks = {}, keys = new Set();
 const typing = (e) => e.target.closest?.('input:not([type=range]):not([type=checkbox]), select, textarea');
-addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if (e.code === 'KeyC' && !e.repeat && !typing(e) && !e.ctrlKey && !e.metaKey && !TUNE.freeCam) creator.open(); if ((e.code === 'Space' || e.code === 'Slash') && playing() && !typing(e)) e.preventDefault(); });
+addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if (e.code === 'KeyC' && !e.repeat && !typing(e) && !e.ctrlKey && !e.metaKey && !TUNE.freeCam) creator.open(); if (e.code === 'KeyF' && !e.repeat && playing() && !typing(e) && !e.ctrlKey && !e.metaKey) doors.use(); if ((e.code === 'Space' || e.code === 'Slash') && playing() && !typing(e)) e.preventDefault(); });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); player.mouse(false, false); });
 addEventListener('contextmenu', (e) => { if (e.target === renderer.domElement) e.preventDefault(); });
@@ -108,9 +109,9 @@ function flyCamera(dt) {   // WASD or arrows, Q/E down and up, Shift faster, rig
   const d = Math.min(120, p.y / Math.max(.15, -sp) * cp);   // where the view meets the ground, for the shadows
   focus.set(p.x - sy * d, 0, p.z - cy * d); focus.y = land.surfaceY(focus.x, focus.z);
 }
-function teleport(x, z) {   // stands back across the street from a spot, low down, looking up at it
+function teleport(x, z, height) {   // stands back across the street from a spot, low down, looking up at it
   const y = land.surfaceY(x, z);
-  camera.position.set(x, Math.max(y, land.surfaceY(x, z + 17)) + 3, z + 17); camera.lookAt(x, y + 4.6, z); freeCam.set(TUNE.freeCam); player.place(x, z);
+  camera.position.set(x, Math.max(y, land.surfaceY(x, z + 17)) + 3, z + 17); camera.lookAt(x, y + 4.6, z); freeCam.set(TUNE.freeCam); player.place(x, z, height);
 }
 
 // ---------- World Builder ----------
@@ -121,7 +122,7 @@ const G = {
   map: { scene, land, BOUNDS, things: none, stands: none, crags: none, mapModel, playMap, roadMat, furrowMat, joinRoads: junctions, start() {}, disarm() {}, started: () => true },
 };
 const editor = createEditor(G, { h, btn, slider, freeCam, setPaused: (v) => { TUNE.paused = v; }, close: () => editor.leave() });
-document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom')));
+document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · F door · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom')));
 if (startMap) editor.ship(startMap);   // straight into play; with no map to start on, the World Builder opens instead
 else editor.open();
 
@@ -130,8 +131,9 @@ renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
   if (TUNE.freeCam) flyCamera(dt);
   else { if (creator.fresh) creator.open(); const p = creator.on ? creator.frame(dt) : player.frame(dt); focus.set(p.x, land.surfaceY(p.x, p.z), p.z); }
+  doors.frame(dt, player.root.position, player.y, playing());
   hooks.mapFrame?.();
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 220);
-  clock.value = now / 1000; dusk.frame(clock.value, camera); lamplight.frame(clock.value, camera);
+  clock.value = now / 1000; dusk.frame(clock.value, camera); lamplight.frame(clock.value, camera, TUNE.freeCam ? camera.position : player.root.position);
   renderer.render(scene, camera);
 });
