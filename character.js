@@ -419,7 +419,7 @@ function build(root, look) {
   if (hair.length) head.add(fit(hair.filter((g) => !drawn(g)).map((g) => Array.isArray(g) ? [g[0], g[1] === 'tie' ? C.stripe : cropped(g[1])] : [g, C.hair])));
   shape.wide = whole;
   const whiskers = beard.build(); if (whiskers.length) head.add(fit(whiskers.map((g) => [g, beard.faint ? new THREE.Color(C.skin).lerp(new THREE.Color(C.hair), .38).getHex() : C.hair]), !beard.faint));
-  const wears = (ear) => (look.piercings || []).filter((a) => PIERCINGS[a] && !PIERCINGS[a].ear === !ear).flatMap((a) => PIERCINGS[a].build(nose.under)), metal = wears(false).map((g) => [g, C.metal]); if (metal.length) head.add(fit(metal));
+  const wears = (ear) => (look.piercings || []).filter((a) => PIERCINGS[a] && !PIERCINGS[a].ear === !ear).flatMap((a) => PIERCINGS[a].build(nose.under)), metal = wears(false).map((g) => [g, C.metal]); if (metal.length) head.add(fit(metal, true, .19, (y) => y < .2 ? .22 : 1));   // (a fine line round the nose ring, or it's all outline)
   const [lx, ly, lz] = place(...LOBE), earrings = wears(true).map((g) => { g.computeBoundingBox(); const s = Math.sign(g.boundingBox.min.x + g.boundingBox.max.x); return [g.translate(s * (lx - LOBE[0] - (style.long ? .038 : 0)), ly - LOBE[1], lz - LOBE[2]), her ? C.earrings : C.metal]; });
   if (earrings.length) head.add(part(earrings));   // moved to where the ears are, but not bent
   for (const a of worn) { const { on, plain, build } = ACCESSORIES[a]; ({ head, chest })[on].add((on === 'head' ? fit : part)(build(C), !plain)); }
