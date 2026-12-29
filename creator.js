@@ -84,7 +84,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   const title = h('div', { class: 'cc-name', 'aria-hidden': 'true' }), body = h('div', { class: 'cc-body', role: 'tabpanel' });
   const panel = h('section', { class: 'creator', hidden: true, 'aria-label': 'Create your character' },
     h('h1', {}, 'Who are you?'), tabs, title, body,
-    h('div', { class: 'cc-foot' }, btn('Surprise me', surprise), btn('Start over', () => change(tidy(LOOK))), btn('Done', leave, { class: 'cc-done' })));
+    h('div', { class: 'cc-foot' }, btn('Randomize', randomize), btn('Start over', () => change(tidy(LOOK))), btn('Done', leave, { class: 'cc-done' })));
   for (const [id, m] of Object.entries(MENU)) {
     const b = btn('', () => { tab = id; aim = 0; close = !m.body; fill(); }, { role: 'tab', id: 'cc-' + id, 'aria-label': m.name, title: m.name });
     b.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true">${ICONS[id]}</svg>`; tabs.append(b);
@@ -131,7 +131,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     if (!many) { change({ ...look, [key]: id }); return; }
     change({ ...look, [key]: look[key].includes(id) ? look[key].filter((a) => a !== id) : [...look[key], id] });
   }
-  function surprise() {
+  function randomize() {
     const next = { colors: Object.fromEntries(Object.keys(COLORS).map((c) => [c, any(COLORS[c][1])])) };
     for (const { key, many, list } of LISTS) { const ids = Object.keys(list); next[key] = many ? [any(ids), any(ids)].slice(0, Math.floor(Math.random() * 3)) : any(ids); }
     change(tidy(next));
