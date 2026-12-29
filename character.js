@@ -211,7 +211,7 @@ export function createCharacter(look = LOOK) {
   // back: walking backwards
   function pose(dt, speed, turning = 0, air = false, back = false, rise = 0, crouch = false) {
     time += dt;
-    // A jump: a small crouch, off with whichever leg was in front leading and the other trailing, then feet together to land, knees giving
+    // A jump: a small crouch, off with whichever leg was in front leading and the other hanging nearly straight below, then feet together to land, knees giving
     if (air && lift < .05) leader = Math.sin(phase) > 0 ? -1 : 1;
     if (air) thud = 1; else thud *= Math.exp(-(rush > .5 ? 9 : 6.5) * dt);
     lift = swing(lift, air ? 1 : 0, 1 - Math.exp(-(air ? 20 : 45) * dt)); dip = swing(dip, crouch ? 1 : 0, 1 - Math.exp(-28 * dt));
@@ -225,12 +225,13 @@ export function createCharacter(look = LOOK) {
     for (const { s, thigh, shin, foot } of legs) {
       const p = phase + (s > 0 ? Math.PI : 0), up = Math.max(0, Math.cos(p));
       const [reach, bend, toes] = runLeg(p / (Math.PI * 2), step), ahead = reach * (1 + .2 * dash);
-      const hip = swing(-A * Math.sin(p) - .12 * rush, -ahead - lean, run) - split * (s === leader ? 1.15 : -.6) - .3 * tuck - .55 * give, knee = swing(stride * (.12 + .75 * up) * free, bend, run) + split * (s === leader ? 1.2 : .55) + .4 * tuck + 1.05 * give;
+      const hip = swing(-A * Math.sin(p) - .12 * rush, -ahead - lean, run) - split * (s === leader ? 1.15 : lean - .12 * rush - .1) - .3 * tuck - .55 * give, knee = swing(stride * (.12 + .75 * up) * free, bend, run) + split * (s === leader ? 1.2 : .12) + .4 * tuck + 1.05 * give;
       thigh.rotation.set(hip, 0, s * (.06 + .045 * rest)); shin.rotation.x = knee;
-      // on the ground the foot stays flat; lifted, or in a jump, the toes point down so that the shoe hangs clear of the pants
+      // on the ground the foot stays flat; lifted, the toes point down so that the shoe hangs clear of the pants.
+      // In a jump the leading foot is nearly level, and the one he pushed off from points steeply down
       const flat = swing(-(hip + knee) * .75 * (1 - .8 * stride * up) - .25 * stride * Math.max(0, Math.sin(p)), toes + ahead - bend, run);
-      foot.rotation.set(flat + (split * (s === leader ? .4 : .7) - flat) * split, s * .22, 0);
-      foot.position.y = -SHIN - .035 * split;
+      foot.rotation.set(swing(flat, (s === leader ? .1 : 1.25) - lean - hip - knee, split), s * .22, 0);
+      foot.position.y = -SHIN - (s === leader ? .02 : .05) * split;
       // how high the hips must be for this foot to touch the ground: on its toes when pushing off
       tallest = Math.max(tallest, swing(THIGH * Math.cos(hip) + SHIN * Math.cos(hip + knee) + ANKLE,
         THIGH * Math.cos(ahead) + SHIN * Math.cos(bend - ahead) + ANKLE * Math.cos(toes) + Math.max(.26 * Math.sin(toes), -.09 * Math.sin(toes)), run));
@@ -240,14 +241,14 @@ export function createCharacter(look = LOOK) {
     hips.position.x = .02 * run * Math.cos(phase);   // over whichever foot is down
     hips.rotation.set(lean, .16 * stride * Math.sin(phase), .05 * stride * Math.cos(phase) + rest * .03 * Math.sin(time * .8) - THREE.MathUtils.clamp(turning * .03, -.16, .16) * stride);
     const squash = 1 + .035 * stride * (bounce - .5) + .012 * rest * breath;   // loose and springy
-    chest.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash)); chest.rotation.set(0, -.3 * stride * Math.sin(phase), 0);
+    chest.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash)); chest.rotation.set(0, -(.3 + .1 * run) * stride * Math.sin(phase), 0);
     chest.updateMatrix(); for (const { thigh } of legs) thigh.updateMatrix();
     shirt.drape(chest, legs.map((l) => l.thigh));
     for (const { s, upper, lower } of arms) {
       const p = phase + (s > 0 ? 0 : Math.PI);
       const arm = Math.sin(p - .3 * run);   // the arms trail the legs a little; elbows bent, closing in front and opening behind
-      upper.rotation.set((s === leader ? .7 : -.9) * split + .5 * dip + swing(-A * .95 * arm, .22 - (.72 + .25 * dash) * arm, run) + .05 * rest * Math.sin(time * 1.3 + s), -s * .3 * run * Math.max(0, arm), s * (.2 + .02 * rush + .03 * rest * breath + .75 * lift));
-      lower.rotation.x = -(.22 + stride * .25 + 1.0 * rush + (.25 + .1 * run) * stride * arm);
+      upper.rotation.set((s === leader ? .7 : -.9) * split + .5 * dip + swing(-A * .95 * arm, .24 - (.92 + .2 * dash) * arm, run) + .05 * rest * Math.sin(time * 1.3 + s), -s * .12 * run * Math.max(0, arm), s * (.2 + run * (.44 - .08 * arm) + .03 * rest * breath + .75 * lift));
+      lower.rotation.x = -(.22 + stride * .25 + 1.0 * rush + (.25 + .3 * run) * stride * arm);
     }
     // the head stays level, nods with the step, and looks about when standing
     const look = rest * .45 * THREE.MathUtils.smoothstep(Math.sin(time * .55), .3, .9) - rest * .4 * THREE.MathUtils.smoothstep(Math.sin(time * .37 + 2), .5, .95);
