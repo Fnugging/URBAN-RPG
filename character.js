@@ -493,7 +493,7 @@ export function createCharacter(look = LOOK) {
   }
   setLook(look);
   let phase = 0, time = 0, nextBlink = 2;
-  const step = [0, 0, 0];
+  const step = [0, 0, 0], sole = new THREE.Vector3();
   const swing = (v, to, k) => v + (to - v) * k;
   let stride = 0, rush = 0, dash = 0, glance = 0, lift = 0, thud = 0, dip = 0, leader = 1, grip = 0, rung = 0;
   // speed: metres a second over the ground. turning: how fast it is turning, radians a second. air: off the ground.
@@ -533,6 +533,13 @@ export function createCharacter(look = LOOK) {
     hips.position.y = tallest + (.05 + .03 * dash) * run * flight - .012 * rest * (1 + breath) * .5;
     hips.position.x = .02 * run * Math.cos(phase);   // over whichever foot is down
     hips.rotation.set(lean, .16 * stride * Math.sin(phase), .05 * stride * Math.cos(phase) + rest * .03 * Math.sin(time * .8) - THREE.MathUtils.clamp(turning * .03, -.16, .16) * stride);
+    // whatever the legs are doing, no part of a sole goes into the ground
+    let lowest = Infinity; hips.updateMatrix();
+    for (const { thigh, shin, foot } of legs) {
+      for (const o of [thigh, shin, foot]) o.updateMatrix();
+      for (const x of [-.1, .1]) for (const z of [-.09, .28]) lowest = Math.min(lowest, sole.set(x, -ANKLE, z).applyMatrix4(foot.matrix).applyMatrix4(shin.matrix).applyMatrix4(thigh.matrix).applyMatrix4(hips.matrix).y);
+    }
+    hips.position.y += Math.max(0, .012 - lowest) * (1 - lift) * (1 - grip);
     const squash = 1 + .035 * stride * (bounce - .5) + .012 * rest * breath;   // loose and springy
     chest.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash)); chest.rotation.set(0, .32 * glance - (.3 + .1 * run) * stride * Math.sin(phase), 0);
     chest.updateMatrix(); for (const { thigh } of legs) thigh.updateMatrix();

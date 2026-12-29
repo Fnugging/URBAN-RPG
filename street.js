@@ -40,7 +40,7 @@ export function sidewalkGeometry({ seed = 1 } = {}) {
 
 // ---- Sidewalk corner ----
 // Where two sidewalks meet: 6 m along x and as deep as a sidewalk, with its curb along +z, round the corner and along +x.
-export const cornerSolid = [[-3, 3, -3.65, 3.65, PAVEMENT]];
+export const cornerSolid = [[-3, 1.9, -3.65, 3.65], [1.9, 3, -3.65, 2.55], [1.9, 2.35, 2.55, 3.5], [2.35, 2.7, 2.55, 3.3], [2.7, 2.9, 2.55, 2.95]].map((b) => [...b, PAVEMENT + .022]);   // (the last three fill in the rounded corner)
 export function cornerGeometry({ seed = 1 } = {}) {
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
   rand();

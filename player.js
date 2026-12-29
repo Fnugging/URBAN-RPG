@@ -7,11 +7,11 @@ import { createCharacter } from './character.js';
 import { TALL } from './solid.js';
 
 const WALK = 2.3, RUN = 5.6, SPRINT = 8.6, BREATH = 5, REST = 4,   // seconds of sprinting, and to get his breath back
-  BACKING = .65, TURN = Math.PI, RADIUS = .3,   // BACKING: how much slower he goes backwards
+  BACKING = .65, TURN = Math.PI, RADIUS = .45,   // BACKING: how much slower he goes backwards
   JUMP = 5.454, GRAVITY = 15, CROUCH = .1, CLIMB = 2.1;   // (a jump is 1 m high, after a tenth of a second's crouch, and he scrambles up the last step's height)
 
 export function createPlayer(scene, camera, solids, keys) {
-  const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3();
+  const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3();
   let y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, vx = 0, vz = 0, landed = false, side0 = 0, climbing = false, high0 = 1;
   const view = { yaw: 0, pitch: .16, far: 5, now: 5 };   // yaw: which side of the player the camera is on
   root.visible = false; scene.add(root);
@@ -33,6 +33,7 @@ export function createPlayer(scene, camera, solids, keys) {
     zoom(by) { view.far = THREE.MathUtils.clamp(view.far * (1 + by * .001), 2.4, 12); },
     // stands still to be looked at in the character creator, and goes back to how he was after
     sit(v) {
+      root.visible = true;
       vx = vz = speed = rise = wind = off = 0; air = auto = false; y = solids.floor(at.x, at.z, y);
       if (!v) { camera.clearViewOffset(); heading = was = facing; view.yaw = facing + Math.PI; view.now = Math.min(view.far, 2.4); return; }
       // the camera goes on whichever side of him is clear, from the street if it can
@@ -64,7 +65,7 @@ export function createPlayer(scene, camera, solids, keys) {
       const top = any ? (air || stroll && !sprint ? WALK : sprint ? SPRINT : RUN) * (ahead < 0 ? BACKING : 1) / any : 0, sin = Math.sin(facing), cos = Math.cos(facing);
       const grip = air && flung ? 0 : 1 - Math.exp(-(any ? 9 : 12) * dt);   // a running jump carries on the way it was going
       vx += ((sin * ahead - cos * side) * top - vx) * grip; vz += ((cos * ahead + sin * side) * top - vz) * grip;
-      if (!landed) { y = high0; solids.push(at, y, RADIUS); y = solids.floor(at.x, at.z, y); }
+      if (!landed) { y = high0; solids.push(at, y, RADIUS, undefined, .6); y = solids.floor(at.x, at.z, y); }
       const x0 = at.x, z0 = at.z, y0 = y;
       // a ladder: walking into it goes up it, backing away goes down, and jumping lets go
       const rungs = solids.ladder(at.x, at.z, y), jumped = keys.has('Space') && !held, into = rungs ? ((sin * ahead - cos * side) * rungs.inX + (cos * ahead + sin * side) * rungs.inZ) / Math.max(1, any) : 0;
@@ -77,7 +78,9 @@ export function createPlayer(scene, camera, solids, keys) {
         at.x -= u * l.c * ease; at.z += u * l.s * ease;   // to the middle of it
         if (up >= 0 && y >= end - .01) { at.x += inX * 1.7 * dt; at.z += inZ * 1.7 * dt; } else { at.x += inX * (v - .32) * ease; at.z += inZ * (v - .32) * ease; }   // over the top, or in reach of the rungs
       }
-      at.x += vx * dt; at.z += vz * dt; solids.push(at, y, RADIUS);
+      at.x += vx * dt; at.z += vz * dt; solids.push(at, air || climbing ? y : Math.max(y, solids.floor(at.x, at.z, y)), RADIUS);
+      // nothing can squeeze him through a wall
+      if (!climbing && solids.clear(eyeA.set(x0, y + 1, z0), eyeB.set(at.x, y + 1, at.z), .02, true) < 1) { at.x = x0; at.z = z0; vx = vz = 0; }
       const went = dt > 0 ? Math.hypot(at.x - x0, at.z - z0) / dt : 0;   // against a wall, the legs only go as fast as the body
       speed += (went - speed) * (1 - Math.exp(-14 * dt));
       const jump = keys.has('Space'), ground = climbing ? y : solids.floor(at.x, at.z, y);
@@ -99,14 +102,22 @@ export function createPlayer(scene, camera, solids, keys) {
       root.position.set(at.x, y, at.z); root.rotation.y = heading;
       pose(dt, Math.max(speed, Math.min(1, Math.abs(turning) * .3)), turning, air, back, rise, wind > 0, climbing ? 0 : turnTo(heading, facing), false, climbing, y - y0);
 
-      const cp = Math.cos(view.pitch), high = 1.25;
+      const high = 1.25, reach = (pitch) => {   // how far back the camera can go, at this pitch, before something's in the way
+        const cp = Math.cos(pitch); to.set(eye.x + Math.sin(view.yaw) * cp * view.far, eye.y + Math.sin(pitch) * view.far, eye.z + Math.cos(view.yaw) * cp * view.far);
+        return solids.clear(eye, to) * view.far;
+      };
       eye.lerp(to.set(at.x, y + high, at.z), landed ? 1 - Math.exp(-14 * dt) : 1);
-      to.set(eye.x + Math.sin(view.yaw) * cp * view.far, eye.y + Math.sin(view.pitch) * view.far, eye.z + Math.cos(view.yaw) * cp * view.far);
-      const room = Math.max(1.1, solids.clear(eye, to) * view.far);
-      view.now += (room - view.now) * (1 - Math.exp(-(room < view.now ? 30 : 4) * dt));
+      // with his back to a wall, it looks over him from higher up instead
+      let tilt = 0, best = reach(view.pitch);
+      if (best < 1.5) for (const more of [.35, .7, 1.05]) { const p = Math.min(1.35, view.pitch + more), far = reach(p); if (far > best + .1) { best = far; tilt = p - view.pitch; } if (best >= 1.5) break; }
+      view.tilt = landed ? (view.tilt || 0) + (tilt - (view.tilt || 0)) * (1 - Math.exp(-7 * dt)) : tilt;
+      const room = reach(view.pitch + view.tilt);
+      view.now = Math.min(room, view.now + (room - view.now) * (1 - Math.exp(-4 * dt)));
       camera.position.lerpVectors(eye, to, view.now / view.far);
       solids.push(camera.position, camera.position.y - .35, .4, 0, .7);   // slides round posts and lamps
       camera.position.y = Math.max(camera.position.y, solids.floor(camera.position.x, camera.position.z, camera.position.y) + .25);
+      const free = solids.clear(eye, camera.position, .2); if (free < 1) camera.position.lerpVectors(eye, to.copy(camera.position), free);
+      root.visible = camera.position.distanceTo(eye) > .7;   // (or it'd be inside his head)
       camera.lookAt(eye); landed = true;
       return at;
     },

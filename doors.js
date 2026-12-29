@@ -1,14 +1,15 @@
 // ---------- Doors ----------
 // The doors of whatever's on the map (`solid.doors`: see walkup.js). F, or a click on the prompt, opens and closes the one in reach.
-// A closed door is in the way; an open one swings inwards and isn't.
+// A closed door is in the way; an open one swings away from whoever opened it, and stands beside the doorway.
 import * as THREE from 'three';
 import { shapes, INK } from './shapes.js';
 import { objMat } from './models.js';
+import { SWING } from './solid.js';
 
-const REACH = 1.7, SWING = 1.72;
+const REACH = 1.7;
 
 export function createDoors(scene, solids, { h, btn }) {
-  let doors = [], near = null;
+  let doors = [], near = null, side = 1;
   const prompt = btn('', () => use()); prompt.className = 'door-prompt'; prompt.hidden = true; document.body.append(prompt);
 
   function leaf({ w, h: high, color, dark, window }) {   // hung on x = 0, reaching along +x
@@ -24,7 +25,7 @@ export function createDoors(scene, solids, { h, btn }) {
     const mesh = new THREE.Mesh(kit.finish(), objMat); mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
   }
-  function use() { if (near) near.box.open = !near.box.open; }
+  function use() { if (near) solids.swing(near, near.open ? 0 : side); }
   return {
     set() {
       for (const d of doors) { scene.remove(d.hinge); d.hinge.children[0].geometry.dispose(); }
@@ -39,11 +40,11 @@ export function createDoors(scene, solids, { h, btn }) {
     frame(dt, at, y, on) {   // on: someone is walking about, at `at` and height y
       near = null; let best = REACH;
       for (const d of doors) {
-        d.swing += ((d.box.open ? 1 : 0) - d.swing) * (1 - Math.exp(-9 * dt)); d.hinge.rotation.y = d.turn + SWING * d.swing;
-        const far = Math.hypot(at.x - d.x, at.z - d.z); if (on && far < best && Math.abs(y - d.y) < 1) { best = far; near = d; }
+        d.swing += (d.open - d.swing) * (1 - Math.exp(-9 * dt)); d.hinge.rotation.y = d.turn + (d.wide || SWING) * d.swing;
+        const far = Math.hypot(at.x - d.x, at.z - d.z); if (on && far < best && Math.abs(y - d.y) < 1) { best = far; near = d; side = (at.x - d.x) * Math.sin(d.turn) + (at.z - d.z) * Math.cos(d.turn) > 0 ? 1 : -1; }
       }
       // nobody gets shut in the doorway: it stays open till they're out of it
-      prompt.hidden = !near || near.box.open && best < .5; if (prompt.hidden) near = null; else { const text = near.box.open ? 'F  Close door' : 'F  Open door'; if (prompt.textContent !== text) prompt.textContent = text; }
+      prompt.hidden = !near || near.open && best < .75; if (prompt.hidden) near = null; else { const text = near.open ? 'F  Close door' : 'F  Open door'; if (prompt.textContent !== text) prompt.textContent = text; }
     },
   };
 }

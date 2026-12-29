@@ -3,8 +3,8 @@
 // cornice. Drawn like the brownstones it stands beside: few, chunky, bold shapes, flat clashing colours and thick dark outlines.
 //
 // Its front faces +z and is 9 m wide; its other finished side faces +x, for the corner. It comes right out to the pavement, in line with the
-// brownstones' fences, so it closes off the end of their row. The fire escape on the front can be climbed: a ladder up to the first landing, stairs
-// zigzagging from floor to floor, and a ladder over the cornice to the roof.
+// brownstones' fences, so it closes off the end of their row. The fire escape on the front can be climbed: stairs zigzagging from floor
+// to floor, and a ladder over the cornice to the roof. The ladder down to the pavement is pulled up, so it can't be got onto from the street.
 //
 // It's hollow where people go: the front door, left of the shop, opens on a hall with stairs at the back of it, up to the main character's
 // flat, which is the whole top floor. All of that is sized to the characters, who are 1.7 m tall. The bodega is a shop to walk
@@ -16,7 +16,7 @@ export const WALKUP_WIDTH = 9;
 const HALF = WALKUP_WIDTH / 2, FRONT = 8.25, BACK = -5, DEEP = -1;
 const FLOORS = [3.7, 7, 10.3], RISE = 3.3, ROOF = 14.5, TOP = 14.8, OVER = .9;   // OVER: how far the cornice stands out
 // the fire escape: half its length, how deep each of its two lanes is, and its stairs, in the outer lane and then the inner
-const LONG = 2.6, LANE = .9, STAIR = 1.3, TREADS = 10, GO = STAIR * 2 / 9, LADDER_X = -2.1;
+const LONG = 2.6, LANE = 1.4, DEPTH = LANE + 1.1, CLEAR = .38, STAIR = 1.3, TREADS = 10, GO = STAIR * 2 / 9, LADDER_X = -2.1;   // CLEAR: the flight nearest the wall keeps this far off it, past the window frames
 
 const C = {
   brick: 0x9e2b42, brickLight: 0xb93e4c, brickDark: 0x6d1c3c, course: 0xd98a5e, base: 0x5d1a44, pier: 0xa8443c, lintel: 0x4a2036, sill: 0xe39a72, roof: 0x43365f,
@@ -30,17 +30,17 @@ const FONT = { A: '01110 10001 11111 10001 10001', B: '11110 10001 11110 10001 1
 
 // the bodega's corner: CUT is how much of it is cut off, and SLANT the frame of the slanting wall there. Its windows: [middle, half width], along each wall
 const CUT = 1.7, SLANT = { x: HALF - CUT / 2, z: FRONT - CUT / 2, turn: Math.PI / 4 }, LONGWISE = CUT / Math.SQRT2, ENTRY = { w: 1.25, h: 2.25 };
-const FACADE = [[-1.15, .9], [1.3, .9]], FLANK = [[-4.9, 1.3]], PANE = [.95, 2.5];
+const FACADE = [[-1.1, .85], [1.3, .9]], FLANK = [[-4.9, 1.3]], PANE = [.95, 2.5];
 const COLUMNS = [-3.55, -1.2, 1.2, 3.55], OPEN = -1.2;   // the front windows, and the one in the flat that stands open on the fire escape
 const SIDE = [[-7.1, 1], [-5.35, 0], [-3.6, 1], [-.7, 1], [1.3, 0], [3.5, 1]];   // the side's, along it towards the back; 0 is bricked up
-const DOOR = { x: -3.45, w: 1.1, h: 2.25 }, FLAT = { x: -2.4, w: 1, h: 2.15 };   // the front door and the flat's
-const SHOP = { left: [-2.3, -1.95, 2.95, 7.6, 1.9], aisle: [-.9, -.25, 3.5, 6.7, 1.45], aisle2: [.85, 1.5, 3.5, 6.7, 1.45], counter: [2.65, 3.2, 3.2, 5.5, 1.0], chest: [3.55, 4.3, .1, 1.7, .9], coolers: [-1.2, 3.3, -1.2, -.5, 2.3], island: [.1, 2.3, .8, 1.4, 1.2] };   // the shop's shelves and so on: [x0, x1, z0, z1, height]
-// inside: the hall and stairs run up the left. T: the thickness of a wall. WELL: the stairs' right side; from their foot (Z0) to the half landing (Z1) and its back (Z2)
-const T = .2, IN = HALF - T, HALL = -2.5, WELL = -1.4, Z0 = 1, Z1 = -.95, Z2 = -2.3, LAND = 2.6, CEIL = 13, BED_BACK = -1.2, ARCH = [.2, 1.5];
-const FLIGHTS = [[0, 3.7, 6], [3.7, 3.3, 5], [7, 3.3, 5]].flatMap(([y, rise, n]) => [0, 1].map((k) => ({ y: y + k * rise / 2, step: rise / 2 / n, n, second: k, ground: !y, x0: k ? -2.75 : -IN, x1: k ? WELL : -2.95 })));
+const DOOR = { x: -3.3, w: 1.2, h: 2.25 }, FLAT = { x: -2.35, w: 1.3, h: 2.15 };   // the front door and the flat's
+const SHOP = { left: [-2.1, -1.75, 2.95, 7.6, 1.9], aisle: [.1, .75, 3.7, 6.6, 1.45], counter: [2.65, 3.2, 3.2, 5.5, 1.0], chest: [3.55, 4.3, .1, 1.7, .9], coolers: [-.1, 3.3, -1.2, -.5, 2.3], island: [1, 2.3, .8, 1.4, 1.2] };   // the shop's shelves and so on: [x0, x1, z0, z1, height]
+// inside: the hall and stairs run up the left. T: the thickness of a wall. WELL: the stairs' right side; from their foot (Z0) to the half landing (Z1) and its back (Z2). MID: the banisters between the flights
+const T = .2, IN = HALF - T, HALL = -2.3, WELL = -.4, MID = (WELL - IN) / 2, Z0 = 1, Z1 = -2.6, Z2 = -4.3, LAND = 2.6, CEIL = 13.2, BED_BACK = -1.2, ARCH = [-.1, 1.2];
+const FLIGHTS = [[0, 3.7, 8], [3.7, 3.3, 7], [7, 3.3, 7]].flatMap(([y, rise, n]) => [0, 1].map((k) => ({ y: y + k * rise / 2, step: rise / 2 / n, n, second: k, ground: !y, x0: k ? MID + .1 : -IN, x1: k ? WELL : MID - .1 })));
 const tread = (f, k) => { const go = (Z0 - Z1) / (f.n - 1), z = f.second ? Z1 + (k - 1) * go : Z0 - k * go; return [f.x0, f.x1, z, z + go, f.y + k * f.step]; };
 // the flat's furniture, for both its shape and what's in the way: [x0, x1, z0, z1, height]
-const ROOM = { bed: [2.2, 4.25, -1.15, .35, .55], couch: [1.9, 3.9, 6.9, 7.9, .5], couchBack: [1.9, 3.9, 7.55, 7.9, 1.0], table: [2.3, 3.5, 5.5, 6.15, .42], tv: [2.2, 3.6, 2.75, 3.2, .55], counter: [-4.25, -3.6, 3.1, 5.6, .95], fridge: [-4.25, -3.5, 5.65, 6.4, 1.9], crate: [-1.65, -.75, 7.5, 8.0, .33], dresser: [-1.25, -.75, .1, 1.5, .95], shelf: [-.7, .1, 2.72, 3.05, 1.7] };
+const ROOM = { bed: [2.2, 4.25, -1.15, .35, .55], couch: [1.9, 3.9, 6.9, 7.9, .5], couchBack: [1.9, 3.9, 7.55, 7.9, 1.0], table: [2.3, 3.5, 5.5, 6.15, .42], tv: [2.2, 3.6, 2.75, 3.2, .55], counter: [-4.25, -3.6, 3.1, 5.6, .95], fridge: [-4.25, -3.5, 5.65, 6.4, 1.9], crate: [-1.65, -.75, 7.5, 8.0, .33], dresser: [-.25, .25, -1.12, .2, .95], shelf: [-1.42, -.62, 2.72, 3.05, 1.7] };
 
 
 // What can be stood on, what's in the way and what can be climbed (see solid.js)
@@ -59,12 +59,12 @@ export const walkupSolid = (() => {
   wall(HALL, HALF - CUT, F - T, F, LOW); wall(HALF - T, HALF, BACK, F - CUT, LOW);
   for (const d of [-1, 1]) wall(d < 0 ? -LONGWISE : ENTRY.w / 2, d < 0 ? -ENTRY.w / 2 : LONGWISE, -T, 0, LOW, undefined, undefined, SLANT);
   wall(-LONGWISE, LONGWISE, -T, 0, LOW, ENTRY.h, undefined, SLANT);
-  for (const [x0, x1, z0, z1, h] of Object.values(SHOP)) add(x0, x1, z0, z1, h);
+  for (const [x0, x1, z0, z1, h] of Object.values(SHOP)) wall(x0, x1, z0, z1, h);
   // the floors: other people's flats, solid, and the landings outside them
   add(WELL, HALF, BACK, F, G4, G2 - .3); add(-HALF, WELL, LAND, F, G4, G2 - .3); for (const y of FLOORS) add(-IN, WELL, Z0, LAND, y, y - .3);
-  for (const f of FLIGHTS) for (let k = 1; k < f.n; k++) { const b = tread(f, k); add(...b, f.ground ? undefined : b[4] - .35); }
-  for (const f of FLIGHTS) if (!f.second) { const y = f.y + f.n * f.step, end = y + f.n * f.step; add(-IN, WELL, Z2, Z1, y, f.ground ? undefined : y - .3); add(-2.95, -2.75, Z1, Z0, y + .9, f.y - .3, f.y + .9); add(-2.95, -2.75, Z1, Z0, y + .9, y - .3, end + .9); }
-  add(-IN, -2.75, Z0 - .08, Z0, G4 + .95, G4 - .3);
+  for (const f of FLIGHTS) for (let k = 1; k < f.n; k++) { const b = tread(f, k); wall(...b, f.ground ? undefined : b[4] - .35); }
+  for (const f of FLIGHTS) if (!f.second) { const y = f.y + f.n * f.step, end = y + f.n * f.step; wall(-IN, WELL, Z2, Z1, y, f.ground ? undefined : y - .3); add(MID - .1, MID + .1, Z1, Z0, y + .9, f.y - .3, f.y + .9); add(MID - .1, MID + .1, Z1, Z0, y + .9, y - .3, end + .9); }
+  add(-IN, MID + .1, Z0 - .08, Z0, G4 + .95, G4 - .3);
   // the flat
   wall(-HALF, HALF, F - T, F, G4 + .6, G4); wall(-HALF, HALF, F - T, F, ROOF, G4 + 2.55);
   { let x = -HALF; for (const c of [OPEN]) { wall(x, c - W, F - T, F, ROOF, G4); x = c + W; } wall(x, HALF, F - T, F, ROOF, G4); }
@@ -72,10 +72,11 @@ export const walkupSolid = (() => {
   wall(WELL - .1, WELL + .1, BED_BACK, LAND, ROOF, G4);
   const across = (x0, x1, ...rest) => wall(x0, x1, LAND - .1, LAND + .1, ...rest);
   across(-HALF, FLAT.x - FLAT.w / 2, ROOF, G4); across(FLAT.x + FLAT.w / 2, ARCH[0], ROOF, G4); across(ARCH[1], HALF, ROOF, G4); across(-HALF, HALF, ROOF, G4 + FLAT.h);
-  for (const [x0, x1, z0, z1, h] of Object.values(ROOM)) add(x0, x1, z0, z1, G4 + h, G4);
+  for (const [x0, x1, z0, z1, h] of Object.values(ROOM)) wall(x0, x1, z0, z1, G4 + h, G4);
   add(-HALF, HALF, BACK, F, ROOF, CEIL);
+  add(OPEN - W, OPEN + W, F - T, F, G4 + 2.55, G4 + .6); list[list.length - 1][8] = 'air';   // the camera stays in when he climbs out of the window
   add(-HALF, HALF + OVER, F - .5, F + OVER, TOP, TOP - 1); add(HALF - .5, HALF + OVER, BACK, F, TOP, TOP - 1); add(-HALF, -HALF + .3, BACK, F, TOP); add(-HALF, HALF, BACK, BACK + .3, TOP);
-  const [a, b, c] = FLOORS, D = LANE * 2, S = STAIR;
+  const [a, b, c] = FLOORS, D = DEPTH, S = STAIR;
   add(-LONG, LONG, F, F + D, a, a - .1);
   add(-LONG, LONG, F, F + LANE, b, b - .1); add(-LONG, -S, F + LANE, F + D, b, b - .1); add(S - .02, LONG, F + LANE, F + D, b, b - .1);
   add(-LONG, LONG, F + LANE, F + D, c, c - .1); add(-LONG, -S + .02, F, F + LANE, c, c - .1); add(S, LONG, F, F + LANE, c, c - .1);
@@ -84,7 +85,7 @@ export const walkupSolid = (() => {
     add(x, x + GO, F + LANE + .04, F + D, a + y, a + y - .3); add(-x - GO, -x, F, F + LANE - .04, b + y, b + y - .3);
   }
   for (const y of FLOORS) {
-    for (const [x0, x1] of y === a ? [[-LONG, LADDER_X - .45], [LADDER_X + .45, LONG]] : [[-LONG, LONG]]) add(x0, x1, F + D - .06, F + D + .02, y + .95, y - .1);
+    add(-LONG, LONG, F + D - .06, F + D + .02, y + .95, y - .1);
     for (const s of [-1, 1]) add(s * LONG - .04, s * LONG + .04, F, F + D, y + .95, y - .1);
   }
   // the shop: awnings, and what stands outside
@@ -94,16 +95,17 @@ export const walkupSolid = (() => {
   add(-3.1, -.5, -3.4, -.8, ROOF + 3.5, ROOF + 1.2); for (const x of [-2.7, -.9]) for (const z of [-3, -1.2]) add(x - .1, x + .1, z - .1, z + .1, ROOF + 1.2);
   add(1.2, 3.4, -3.6, -.9, ROOF + 2.3);
   // ladders: { x, z, turn, bottom, top }, climbed facing away from the way they're turned
-  list.ladders = [{ x: LADDER_X, z: F + D + .06, turn: 0, bottom: lift(0), top: lift(a) }, { x: LADDER_X, z: F + OVER + .06, turn: 0, bottom: lift(c), top: lift(TOP) }];
-  // doors, hung on their left side as you go in: where the middle is, the way you go in (turn 0: towards -z), width and height
-  list.doors = [{ x: SLANT.x - .07, z: SLANT.z - .07, turn: SLANT.turn, y: lift(0), w: ENTRY.w, h: ENTRY.h, color: C.red, dark: 0x9c1f3a, window: true }, { x: DOOR.x, z: F - T / 2, turn: 0, y: lift(0), w: DOOR.w, h: DOOR.h, color: C.door, dark: C.doorDark, window: true }, { x: FLAT.x, z: LAND, turn: Math.PI, y: lift(G4), w: FLAT.w, h: FLAT.h, color: C.red, dark: 0x9c1f3a }];
+  list.ladders = [{ x: LADDER_X, z: F + OVER + .16, turn: 0, bottom: lift(c), top: lift(TOP) }];
+  // doors, hung on their left side as you go in: where the middle is, the way you go in (turn 0: towards -z), width and height. way: 1 if it only opens inwards. wide: how far it opens, if not as far as most
+  list.doors = [{ x: SLANT.x - .07, z: SLANT.z - .07, turn: SLANT.turn, y: lift(0), w: ENTRY.w, h: ENTRY.h, color: C.red, dark: 0x9c1f3a, window: true }, { x: DOOR.x, z: F - T / 2, turn: 0, y: lift(0), w: DOOR.w, h: DOOR.h, color: C.door, dark: C.doorDark, window: true }, { x: FLAT.x, z: LAND, turn: Math.PI, y: lift(G4), w: FLAT.w, h: FLAT.h, color: C.red, dark: 0x9c1f3a, way: 1 },
+    { x: (ARCH[0] + ARCH[1]) / 2, z: LAND, turn: 0, y: lift(G4), w: ARCH[1] - ARCH[0], h: FLAT.h, color: C.cream, dark: 0xc9a06a, way: 1, wide: 1.55 }];
   return list;
 })();
 
 export function walkupGeometry({ seed = 1 } = {}) {
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
   rand();
-  const kit = shapes({ bend(v) { v.y += PAVEMENT; } }), { add, at, box, slab, ball } = kit, F = FRONT, D = LANE * 2;
+  const kit = shapes({ bend(v) { v.y += PAVEMENT; } }), { add, at, box, slab, ball } = kit, F = FRONT, D = DEPTH;
   const put = (m, x, y, z, turn = 0) => new THREE.Matrix4().multiplyMatrices(m, at(x, y, z, turn));
   // the two finished sides, each a frame with x along the wall and z out from it
   const front = at(0, 0, F), side = at(HALF, 0, 0, Math.PI / 2);   // (along the side, x is how far towards the back)
@@ -187,11 +189,11 @@ export function walkupGeometry({ seed = 1 } = {}) {
     const slats = (x0, x1, z0, z1, y) => { for (let z = z0 + .05; z < z1 - .02; z += .15) iron(front, x0, x1, y - .06, y, z, z + .085, IRON_LIGHT); iron(front, x0, x0 + .06, y - .12, y - .02, z0, z1); iron(front, x1 - .06, x1, y - .12, y - .02, z0, z1); };
     const rail = (m, x0, x1) => { for (const y of [.12, .52, .9]) iron(m, x0, x1, y, y + .055, -.03, .03); const n = Math.max(1, Math.round((x1 - x0) / .27)); for (let i = 0; i <= n; i++) { const x = x0 + .025 + (x1 - x0 - .05) * i / n; iron(m, x - .02, x + .02, -.1, .92, -.02, .02); } };
     const [a, b, c] = FLOORS, S = STAIR;
-    slats(-LONG, LONG, 0, D, a);
-    slats(-LONG, LONG, 0, LANE, b); slats(-LONG, -S, LANE, D, b); slats(S, LONG, LANE, D, b);
-    slats(-LONG, LONG, LANE, D, c); slats(-LONG, -S, 0, LANE, c); slats(S, LONG, 0, LANE, c);
+    slats(-LONG, LONG, .15, D, a);
+    slats(-LONG, LONG, .15, LANE, b); slats(-LONG, -S, LANE, D, b); slats(S, LONG, LANE, D, b);
+    slats(-LONG, LONG, LANE, D, c); slats(-LONG, -S, .15, LANE, c); slats(S, LONG, .15, LANE, c);
     for (const y of FLOORS) {
-      for (const [x0, x1] of y === a ? [[-LONG, LADDER_X - .42], [LADDER_X + .42, LONG]] : [[-LONG, LONG]]) rail(put(front, 0, y, D - .02), x0, x1);
+      rail(put(front, 0, y, D - .02), -LONG, LONG);
       for (const d of [-1, 1]) {
         rail(put(front, d * LONG, y, 0, -Math.PI / 2), 0, D);
         slab(put(front, d * (LONG - .3) + .04, y - .1, 0, -Math.PI / 2), IRON, [[0, -.85], [.1, -.85], [D - .1, -.06], [D - .1, 0], [0, 0]], 0, .07, -.02);   // a strut under each end
@@ -199,18 +201,18 @@ export function walkupGeometry({ seed = 1 } = {}) {
       iron(front, -LONG, LONG, y - .13, y - .02, D - .06, D + .02);
     }
     // the stairs: up to the right in the outer lane, then back to the left in the inner one
-    for (const [y0, z, d] of [[a, LANE, 1], [b, 0, -1]]) {
+    for (const [y0, z, z1, d] of [[a, LANE, D, 1], [b, CLEAR, LANE, -1]]) {
       const up = (x) => (x + S) / (S * 2) * RISE * .97;
-      for (const w of [z + .06, z + LANE - .1]) slab(put(front, 0, y0, w), IRON, (d > 0 ? [[-S, -.06], [-S + .22, -.06], [S, up(S) - .24], [S, up(S)]] : [[S, -.06], [S, 0], [-S, up(S)], [-S, up(S) - .24]]), 0, .05, -.014);
-      for (let k = 1; k < TREADS; k++) { const x = -S + (k - 1) * GO, y = y0 + k * RISE / TREADS; iron(front, d > 0 ? x : -x - GO, d > 0 ? x + GO : -x, y - .05, y, z + .07, z + LANE - .07, IRON_LIGHT); }
+      for (const w of [z + .06, z1 - .1]) slab(put(front, 0, y0, w), IRON, (d > 0 ? [[-S, -.06], [-S + .22, -.06], [S, up(S) - .24], [S, up(S)]] : [[S, -.06], [S, 0], [-S, up(S)], [-S, up(S) - .24]]), 0, .05, -.014);
+      for (let k = 1; k < TREADS; k++) { const x = -S + (k - 1) * GO, y = y0 + k * RISE / TREADS; iron(front, d > 0 ? x : -x - GO, d > 0 ? x + GO : -x, y - .05, y, z + .07, z1 - .07, IRON_LIGHT); }
     }
-    // the ladders: down to the pavement, and up over the cornice
+    // the ladders: the one to the pavement, pulled up out of reach, and one up over the cornice
     const ladder = (z, y0, y1, over) => {
       const m = put(front, LADDER_X, 0, z);
       for (const d of [-1, 1]) { box(m, IRON, d * .27 - .03, d * .27 + .03, y0, y1 + .85, -.03, .03, -.018); box(m, IRON, d * .27 - .03, d * .27 + .03, y1 + .8, y1 + .86, -over, .03, -.018); box(m, IRON, d * .27 - .03, d * .27 + .03, y1, y1 + .84, -over - .03, -over + .03, -.018); }
       for (let y = y0 + .25; y < y1; y += .33) box(m, IRON_LIGHT, -.27, .27, y - .025, y + .025, -.025, .025, -.014);
     };
-    ladder(D + .06, .28, a, .5); ladder(OVER + .06, c, TOP, .7);
+    ladder(D + .1, a - .5, a + 1.9, .06); ladder(OVER + .16, c, TOP, .8);
   }
 
   // ---- the bodega ----
@@ -241,7 +243,7 @@ export function walkupGeometry({ seed = 1 } = {}) {
     for (const [x, z, a, b] of [line[0], line[3]]) { quad(C.red, [x, 2.75, z], [x + a * OUT, 2.31, z + b * OUT], [x + a * OUT, 2.1, z + b * OUT], [x, 2.6, z]); quad(C.red, [x, 2.6, z], [x + a * OUT, 2.1, z + b * OUT], [x + a * OUT, 2.31, z + b * OUT], [x, 2.75, z]); }
   }
   // brick piers, and the frames of the windows, which are open to the shop behind
-  for (const x of [-4.36, -2.42, .07, 2.5]) { const w = x < -4 ? .14 : .2; box(front, C.pier, x - w, x + w, DEEP, 2.72, 0, .14, -.04); box(front, C.brickDark, x - w - .04, x + w + .04, DEEP, .3, 0, .2, -.04); }
+  for (const x of [-4.36, -2.24, .07, 2.5]) { const w = x < -4 ? .14 : .2; box(front, C.pier, x - w, x + w, DEEP, 2.72, 0, .14, -.04); box(front, C.brickDark, x - w - .04, x + w + .04, DEEP, .3, 0, .2, -.04); }
   for (const x of [-6.3, -3.4]) { box(side, C.pier, x - .2, x + .2, DEEP, 2.72, 0, .14, -.04); box(side, C.brickDark, x - .24, x + .24, DEEP, .3, 0, .2, -.04); }
   const glaze = (m, [x, w]) => { const [a, b] = PANE; for (const [x0, x1, y0, y1] of [[x - w - .08, x - w + .05, a - .08, b + .08], [x + w - .05, x + w + .08, a - .08, b + .08], [x - w, x + w, a - .08, a + .05], [x - w, x + w, b - .05, b + .08], [x - .03, x + .03, a, b]]) box(m, C.sash, x0, x1, y0, y1, -.1, .1, .02); };
   for (const p of FACADE) glaze(front, p); for (const p of FLANK) glaze(side, p);
@@ -300,13 +302,13 @@ export function walkupGeometry({ seed = 1 } = {}) {
     for (let k = 1; k < f.n; k++) { const [x0, x1, z0, z1, y] = tread(f, k); inside(C.brickDark, x0, x1, f.ground ? 0 : y - .35, y - .05, z0, z1); inside(wood, x0, x1, y - .05, y, f.second ? z0 - .04 : z0, f.second ? z1 : z1 + .04, .012); }
     if (!f.second) { const y = f.y + f.n * f.step; inside(C.brickDark, -IN, WELL, f.ground ? 0 : y - .3, y - .05, Z2, Z1); inside(wood, -IN, WELL, y - .05, y, Z2, Z1 + .02, .012); }
     // a banister on the inner side of each flight
-    const m = new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(f.second ? -2.76 : -2.88, 0, 0), h = f.n * f.step, ya = f.second ? f.y : f.y + h, yb = f.second ? f.y + h : f.y;   // (x is z)
+    const m = new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(f.second ? MID + .09 : MID - .03, 0, 0), h = f.n * f.step, ya = f.second ? f.y : f.y + h, yb = f.second ? f.y + h : f.y;   // (x is z)
     kit.light = 3.5; slab(m, C.brickLight, [[Z1, ya + .82], [Z0, yb + .82], [Z0, yb + .92], [Z1, ya + .92]], 0, .08, -.02);
-    for (let i = 0; i <= 7; i++) { const u = i / 7, z = Z1 + (Z0 - Z1) * u, y = ya + (yb - ya) * u; box(at((f.second ? -2.8 : -2.92), 0, z), line, -.02, .02, y - .05, y + .84, -.02, .02, 0); }
+    for (let i = 0; i <= 12; i++) { const u = i / 12, z = Z1 + (Z0 - Z1) * u, y = ya + (yb - ya) * u; box(at((f.second ? MID + .05 : MID - .07), 0, z), line, -.02, .02, y - .05, y + .84, -.02, .02, 0); }
     kit.light = 0;
   }
-  for (const y of [0, ...FLOORS]) { inside(C.brickLight, -2.98, -2.72, y, y + 1.05, Z0 - .05, Z0 + .17, -.02); const h = FLIGHTS.find((f) => f.y === y); if (h) inside(C.brickLight, -2.98, -2.72, y + h.n * h.step, y + h.n * h.step + 1.05, Z1 - .17, Z1 + .05, -.02); }
-  inside(C.brickLight, -IN, -2.85, G4 + .82, G4 + .92, Z0 - .08, Z0, -.02); for (let x = -4.15; x < -3; x += .22) inside(line, x - .02, x + .02, G4, G4 + .84, Z0 - .06, Z0 - .02);
+  for (const y of [0, ...FLOORS]) { inside(C.brickLight, MID - .13, MID + .13, y, y + 1.05, Z0 - .05, Z0 + .17, -.02); const h = FLIGHTS.find((f) => f.y === y); if (h) inside(C.brickLight, MID - .13, MID + .13, y + h.n * h.step, y + h.n * h.step + 1.05, Z1 - .17, Z1 + .05, -.02); }
+  inside(C.brickLight, -IN, MID, G4 + .82, G4 + .92, Z0 - .08, Z0, -.02); for (let x = -4.15; x < MID - .15; x += .22) inside(line, x - .02, x + .02, G4, G4 + .84, Z0 - .06, Z0 - .02);
 
   // the bodega
   {
@@ -316,7 +318,7 @@ export function walkupGeometry({ seed = 1 } = {}) {
     for (let x = E; x < IN - .1; x += .66) for (let z = BED_BACK; z < F - T - .1; z += .66) if ((Math.round(x / .66) + Math.round(z / .66)) % 2 && !(x < W2 && z < N) && x + z < 10.1) box(null, tiled, x, Math.min(IN, x + .66), 0, .008, z, Math.min(F - T, z + .66), 0);
     kit.light = 0;
     panel(facing.front(F - .01), wall, CUT - HALF + k, -E, 0, LOW, { holes: FACADE.map((p) => flip(shopPane(p))), deep: T - .01 }); panel(facing.right(HALF - .01), wall, BED_BACK, F - CUT - k, 0, LOW, { holes: FLANK.map((p) => flip(shopPane(p))), deep: T - .01 });
-    kit.light = 3.5; sheet(at(SLANT.x, 0, SLANT.z, SLANT.turn + Math.PI), wall, -LONGWISE + k, LONGWISE - k, 0, LOW, [entry], T); kit.light = 0;
+    kit.light = 3.5; sheet(at(SLANT.x - .015, 0, SLANT.z - .015, SLANT.turn + Math.PI), wall, -LONGWISE + k, LONGWISE - k, 0, LOW, [entry], T - .02); kit.light = 0;
     panel(at(E, 0, 0, Math.PI / 2), wall, -(F - T), -N, 0, LOW, low); panel(facing.back(N), wall, E, W2, 0, LOW, low); panel(at(W2, 0, 0, Math.PI / 2), wall, -N, -BED_BACK, 0, LOW, low); panel(facing.back(BED_BACK), wall, W2, IN, 0, LOW);
     inside(trim, E, IN, LOW, LOW + .03, N, F - CUT); inside(trim, E, HALF - CUT, LOW, LOW + .03, F - CUT, F - T); inside(trim, W2, IN, LOW, LOW + .03, BED_BACK, N); kit.light = 3.5; kit.storey(trim, [[HALF - CUT, F - CUT], [IN, F - CUT], [HALF - CUT, F - T]], LOW, LOW + .03); kit.light = 0;
     stock(inside, kit, rand);
@@ -337,7 +339,7 @@ export function walkupGeometry({ seed = 1 } = {}) {
   furnish((hex, x0, x1, y0, y1, z0, z1, ink = -.022) => inside(hex, x0, x1, Y + y0, Y + y1, z0, z1, ink), kit, Y);
 
   const out = kit.finish();
-  out.userData.rooms = [[-3.4, 2.9, 5.4], [-2.8, 3, 1.9], ...[G2, G3, G4].map((y) => [-2.8, y + 2.3, 1.8]), [.3, 3, 5.4], [1.4, 3, .3], [.2, Y + 2.35, 5.4], [1.6, Y + 2.35, .8]].map(([x, y, z]) => [x, y + PAVEMENT, z]);   // where the lamps hang, for lamplight.js
+  out.userData.rooms = [[-3.3, 2.9, 5.4], [MID, 3, 1.4], ...[G2, G3, G4].map((y) => [MID, y + 2.3, .8]), [.3, 3, 5.4], [1.4, 3, .3], [.2, Y + 2.35, 5.4], [1.6, Y + 2.35, .8]].map(([x, y, z]) => [x, y + PAVEMENT, z]);   // where the lamps hang, for lamplight.js
   return out;
 }
 
@@ -346,7 +348,7 @@ function furnish(put, kit, Y) {
   const R = ROOM, { at, ball } = kit, lit = (f) => { kit.light = 3.5; f(); kit.light = 0; }, m = at(0, Y, 0);
   { const [a, b, c, d] = R.bed;   // the bed, its head to the corner wall
     put(C.woodDark, a, b, .08, .3, c, d); put(C.cream, a + .04, b, .3, .5, c + .03, d - .03); put(C.door, a + .02, b - .65, .34, .57, c, d); put(0x5c9bf0, b - .8, b - .62, .36, .6, c, d); put(C.ice, b - .55, b - .1, .5, .68, c + .3, d - .3); put(C.wood, b - .06, b + .02, .08, 1.1, c, d); }
-  { const [a, b, c, d, h] = R.dresser; put(C.wood, a, b, .06, h, c, d); for (const y of [.12, .4, .68]) { put(C.woodDark, b, b + .02, y, y + .23, c + .06, d - .06, 0); lit(() => { for (const z of [.35, 1.05]) ball(m, C.yellow, b + .04, y + .12, c + z, .035, -.012); }); } put(C.red, a + .1, a + .4, h, h + .3, c + .2, c + .6); }
+  { const [a, b, c, d, h] = R.dresser; put(C.wood, a, b, .06, h, c, d); for (const y of [.12, .4, .68]) { put(C.woodDark, b, b + .02, y, y + .23, c + .06, d - .06, 0); lit(() => { for (const z of [.33, 1.0]) ball(m, C.yellow, b + .04, y + .12, c + z, .035, -.012); }); } put(C.red, a + .1, a + .4, h, h + .3, c + .2, c + .6); }
   { const [a, b, c, d] = R.couch; put(C.cornice, a, b, .1, .5, c, d); put(C.cornice, a, b, .4, 1.0, d - .35, d); for (const x of [a, b - .22]) put(C.corniceDark, x, x + .22, .1, .72, c, d); for (const x of [a + .25, (a + b) / 2 + .02]) put(C.corniceLight, x, x + .74, .5, .62, c - .02, d - .34); }
   { const [a, b, c, d, h] = R.table; put(C.wood, a, b, h - .07, h, c, d); for (const x of [a + .05, b - .13]) for (const z of [c + .05, d - .13]) put(C.woodDark, x, x + .08, 0, h - .07, z, z + .08, 0); put(C.red, a + .2, a + .75, h, h + .05, c + .1, c + .5); put(C.greenDark, b - .3, b - .18, h, h + .16, c + .2, c + .32); }
   { const [a, b, c, d, h] = R.tv; put(C.woodDark, a, b, .08, h, c, d); put(C.lintel, a + .22, b - .22, h, h + .8, c + .02, d - .05); kit.light = 4.5; kit.box(at((a + b) / 2, Y, d - .05), C.shine, -.36, .24, h + .14, h + .66, 0, .02, .015); kit.light = 0; put(C.metalDark, b - .4, b - .28, h + .4, h + .6, d - .05, d - .02, 0); for (const s of [-1, 1]) lit(() => kit.add(new THREE.CylinderGeometry(.014, .014, .5, 5).rotateZ(s * -.5).translate((a + b) / 2 + s * .12, h + 1.0, (c + d) / 2), C.metal, m, -.012)); }
@@ -360,7 +362,7 @@ function furnish(put, kit, Y) {
   put(C.brickDark, 1.5, 4.0, 0, .012, 4.2, 6.8, 0); put(C.corniceLight, 1.62, 3.88, 0, .016, 4.32, 6.68, 0); put(C.red, 1.8, 3.7, 0, .02, 4.5, 6.5, 0);
   const wall = 2.7; put(C.door, -3.95, -3.2, 1.2, 2.2, wall, wall + .02, .02); put(C.yellow, -3.75, -3.4, 1.55, 1.9, wall + .02, wall + .03, 0); put(C.yellow, 2.35, 3.05, 1.65, 2.4, wall, wall + .02, .02); put(C.red, 2.5, 2.9, 1.85, 2.2, wall + .02, wall + .03, 0);
   put(0xff4f9e, .6, 1.5, 1.35, 2.15, -1.2, -1.18, .02); put(C.cream, .75, 1.35, 1.5, 2.0, -1.18, -1.17, 0);
-  for (const [x, z] of [[.2, 5.4], [1.6, .8]]) { put(INK, x - .012, x + .012, 2.45, 2.7, z - .012, z + .012, 0); lit(() => kit.add(new THREE.CylinderGeometry(.1, .27, .2, 10, 1).translate(x, 2.38, z), C.red, m, -.025)); kit.light = 4.5; ball(m, C.yellow, x, 2.27, z, .1, 0); kit.light = 0; }
+  for (const [x, z] of [[.2, 5.4], [1.6, .8]]) { put(INK, x - .012, x + .012, 2.45, 2.9, z - .012, z + .012, 0); lit(() => kit.add(new THREE.CylinderGeometry(.1, .27, .2, 10, 1).translate(x, 2.38, z), C.red, m, -.025)); kit.light = 4.5; ball(m, C.yellow, x, 2.27, z, .1, 0); kit.light = 0; }
 }
 
 // Everything in the bodega. put(colour, x0, x1, y0, y1, z0, z1, ink)
@@ -369,7 +371,7 @@ function stock(put, kit, rand) {
   // a row of tins and packets along x (or z), on a shelf at y, filling a depth
   const row = (along, a, b, y, d0, d1, high = .3) => { for (let u = a + .05; u < b - .14;) { const w = .13 + rand() * .15, h = high * (.6 + rand() * .4), hex = tones[Math.floor(rand() * 8)]; const e = Math.min(b - .03, u + w); if (along === 'x') put(hex, u, e, y, y + h, d0, d1, 0); else put(hex, d0, d1, y, y + h, u, e, 0); u = e + .035; } };
   { const [a, b, c, d, h] = S.left; put(C.woodDark, a, a + .06, 0, h, c, d, 0); for (let y = .08; y < h; y += .45) { put(C.wood, a, b, y - .06, y, c, d, .012); row('z', c, d, y, a + .08, b - .04, .34); } }
-  for (const [a, b, c, d, h] of [S.aisle, S.aisle2]) { const m = (a + b) / 2; put(C.metalDark, m - .03, m + .03, 0, h, c, d, 0); for (const y of [.12, .56, 1.0]) { put(C.metal, a, b, y - .06, y, c, d, .012); row('z', c, d, y, a + .04, m - .05, .32); row('z', c, d, y, m + .05, b - .04, .32); } for (const z of [c, d]) put(C.red, a, b, 0, h, z - .03, z + .03, .015); }
+  for (const [a, b, c, d, h] of [S.aisle]) { const m = (a + b) / 2; put(C.metalDark, m - .03, m + .03, 0, h, c, d, 0); for (const y of [.12, .56, 1.0]) { put(C.metal, a, b, y - .06, y, c, d, .012); row('z', c, d, y, a + .04, m - .05, .32); row('z', c, d, y, m + .05, b - .04, .32); } for (const z of [c, d]) put(C.red, a, b, 0, h, z - .03, z + .03, .015); }
   { const [a, b, c, d, h] = S.island, m = (c + d) / 2; put(C.metalDark, a, b, 0, h, m - .03, m + .03, 0); for (const y of [.12, .6]) { put(C.metal, a, b, y - .06, y, c, d, .012); row('x', a, b, y, c + .04, m - .05, .34); row('x', a, b, y, m + .05, d - .04, .34); } for (const x of [a, b]) put(C.yellow, x - .03, x + .03, 0, h, c, d, .015); }
   { const [a, b, c, d, h] = S.coolers, n = 5, w = (b - a) / n; put(C.lintel, a, b, 0, h, c, d - .12, 0); put(C.door, a, b, h - .28, h, c, d, .02); put(C.lintel, a, b, 0, .16, c, d, .015);
     for (let i = 0; i < n; i++) { const x = a + i * w; kit.light = 4.5; kit.box(at(x + w / 2, 0, d - .12), C.shine, -w / 2 + .05, w / 2 - .05, .18, h - .3, 0, .01, 0); kit.light = 0; for (const y of [.2, .68, 1.16, 1.62]) { put(C.metal, x + .05, x + w - .05, y - .03, y, d - .11, d - .02, 0); for (let u = x + .09; u < x + w - .14; u += .125) { const hex = tones[(i * 3 + Math.round(y * 5)) % 8]; put(hex, u, u + .085, y, y + .24, d - .1, d - .03, 0); put(hex, u + .025, u + .06, y + .24, y + .32, d - .09, d - .045, 0); } }

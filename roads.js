@@ -5,9 +5,10 @@ import * as THREE from 'three';
 // Every vertex knows its distance to the edge-to-edge outline of ALL the roads there (reach), and the material draws the
 // asphalt, edge line and shoulder from that. Crossing roads therefore agree on one outline, however they meet.
 const WIDTHS=[-7,-5.6,-4.6,-3.8,-3.24,-2.4,-1.2,0,1.2,2.4,3.24,3.8,4.6,5.6,7], FAN=12, NONE=99;
+const crown=w=>.105-.012*Math.min(4.6,Math.abs(w));   // how far above the ground its surface is, this far from its middle
 function pavement(pts,surface){
   const n=pts.length-1,pos=[],index=[],line=[],W=WIDTHS.length;
-  const put=(x,z,w)=>pos.push(x,surface(x,z)+.105-.012*Math.min(4.6,Math.abs(w)),z);
+  const put=(x,z,w)=>pos.push(x,surface(x,z)+crown(w),z);
   const tangents=pts.map((p,i)=>pts[Math.min(n,i+1)].clone().sub(pts[Math.max(0,i-1)]).normalize());
   pts.forEach((p,i)=>{
     const t=tangents[i];
@@ -80,12 +81,34 @@ roadMat.onBeforeCompile=sh=>{
 };
 roadMat.customProgramCacheKey=()=>'road2';
 
-export function roadGeometry(item,surface){
+function route(item){
   const curve=new THREE.CatmullRomCurve3(item.points.map(([x,z])=>new THREE.Vector3(x,0,z)));
   curve.arcLengthDivisions=Math.max(200,item.points.length*16);
-  const geometry=pavement(curve.getSpacedPoints(Math.max(2,Math.ceil(curve.getLength()/1.15))),surface);
+  return curve.getSpacedPoints(Math.max(2,Math.ceil(curve.getLength()/1.15)));
+}
+export function roadGeometry(item,surface){
+  const geometry=pavement(route(item),surface);
   if(item.plain){const line=geometry.attributes.line;for(let i=0;i<line.count;i++)line.setY(i,5);}   // (always in the gap between two dashes: no yellow line)
   return geometry;
+}
+
+// How far above the ground the asphalt is at (x, z), for standing on: 0 off the road. Corners are filled in where two meet, as below.
+export function roadSurface(items){
+  const roads=items.map(item=>{const p=route(item),xs=p.map(q=>q.x),zs=p.map(q=>q.z);return {p,x0:Math.min(...xs)-7,x1:Math.max(...xs)+7,z0:Math.min(...zs)-7,z1:Math.max(...zs)+7};});
+  return (x,z)=>{
+    let a=Infinity,b=Infinity;
+    for(const {p,x0,x1,z0,z1} of roads){
+      if(x<x0||x>x1||z<z0||z>z1)continue;
+      let d=Infinity;
+      for(let i=1;i<p.length;i++){
+        const q=p[i-1],X=p[i].x-q.x,Z=p[i].z-q.z,t=Math.min(1,Math.max(0,((x-q.x)*X+(z-q.z)*Z)/(X*X+Z*Z||1)));
+        d=Math.min(d,Math.hypot(x-q.x-X*t,z-q.z-Z*t));
+      }
+      if(d<a){b=a;a=d;}else b=Math.min(b,d);
+    }
+    const h=b<Infinity?Math.max(0,FILLET-(b-a)):0;
+    return a-h*h/(4*FILLET)<4.6?crown(a):0;
+  };
 }
 
 // Work out the shared outline wherever roads meet. The distance to it is the distance to the nearest road, rounded off in

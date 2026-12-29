@@ -21,7 +21,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, 1, .3, 2000);
+const camera = new THREE.PerspectiveCamera(55, 1, .15, 2000);
 camera.position.set(0, 32, 62); camera.lookAt(0, 0, 0);
 const sun = new THREE.DirectionalLight(), REACH = 60;
 sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06;
