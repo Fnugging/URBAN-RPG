@@ -1,7 +1,7 @@
 // ---------- Brownstone ----------
 // A three-storey New York row house in red stone: a high stoop with green balustrades, a bay window running up all three floors, ornate
 // lintels and a heavy cornice. The look: PaRappa and Tomodachi Life's few, chunky, bold shapes; Mission Hill's flat clashing colours and thick dark
-// outlines; Downtown's wonky lines and street grit. The top leans out over the street and nothing is quite straight.
+// outlines; Downtown's street grit. The top leans out over the street, but the windows and walls hang straight.
 //
 // It stands on y = 0 with its front facing +z, and is exactly WIDTH wide. Its sides are flat and its bands and cornice run right to
 // them at the same heights, so houses set WIDTH apart join into one continuous row.
@@ -12,14 +12,14 @@ const HALF = WIDTH / 2, FRONT = 5, BACK = -5, DEEP = -1;   // DEEP: how far it g
 const FLOORS = [1.6, 5.3, 8.7], EAVES = 11.7, TOP = 13.35;
 const DOOR_X = -1.85;                                       // the stoop, the door and the windows over it
 const BAY = { x: 1.45, back: 1.8, front: 1.1, out: 1.1 };   // the bay's middle, half its width at the wall and at its front, how far it stands out
-const LEAN = .035, WONK = .22, TILT = .035;                             // metres the front leans out for each metre up; how far things drift from side to side; how crooked a window can hang (radians)
+const LEAN = .035;                                          // metres the front leans out for each metre up
 
 const INK = 0x1c1030;   // the outlines
 const C = {
   stone: 0xcb3b30, light: 0xe0654a, dark: 0x82203f, party: 0xa0303a, roof: 0x43365f, step: 0xe39a72, riser: 0xa84638,
   green: 0x18cc5e, greenLight: 0x52f283, greenDark: 0x0a8f56, cream: 0xefdcae, sash: 0x2a1545, glass: 0x35b8f0, shine: 0xd6f6ff, gold: 0xffd021, metal: 0xc9cfe0,
 };
-const DOORS = [0x2a55e8, 0xffbe1a, 0x8a3fd6, 0x0fb5b0, 0xff4f9e], BLINDS = [0xc6f03c, 0xff8a3c, 0xff6fb5, 0x9a6bff];
+const DOORS = [0x2a55e8, 0xffbe1a, 0x8a3fd6, 0x0fb5b0, 0xff4f9e];
 
 export function brownstoneGeometry({ seed = 1 } = {}) {
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -29,8 +29,7 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
   let light = 0;   // what the next shapes light up as (see objMat in models.js)
   const pos = [], col = [], glow = [], v = new THREE.Vector3(), c = new THREE.Color();
 
-  // Everything goes through here: moved into place, then the whole house's lean and wonk. Both fade to nothing at the sides and the back,
-  // so a house still meets its neighbours.
+  // Everything goes through here: moved into place, then the whole house's lean, which fades to nothing at the back.
   // ink: how thick its outline is, in metres. The outline is the same shape a size larger and inside out, so only what shows round the edges
   // is seen. Over 0: the shape is fixed to something behind it, so its outline lies just in front of that. Under 0: it stands free. 0: none.
   function put(p, hex, m, clamp) {
@@ -38,9 +37,7 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
     for (let i = 0; i < p.length; i += 3) {
       v.fromArray(p, i); if (m) v.applyMatrix4(m);
       if (clamp && !proud) v.x = THREE.MathUtils.clamp(v.x, -HALF, HALF);   // (no outline between two joined houses)
-      const u = v.x / HALF;
       v.z += LEAN * Math.max(0, v.y) * THREE.MathUtils.clamp((v.z - BACK) / (FRONT - BACK), 0, 1);
-      v.x += WONK * Math.sin(v.y * .55 + .6) * Math.max(0, 1 - u * u);
       pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); glow.push(hex === INK ? 0 : light);
     }
   }
@@ -115,56 +112,36 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
   for (const [e, y0, y1] of [[.1, DEEP, FLOORS[0] - .25], [0, FLOORS[0], EAVES]]) for (const [x, z] of plan(e).slice(-5, -1))   // the bay's corners
     if (x < HALF - .01) add(new THREE.CylinderGeometry(.035, .035, y1 - y0, 5, cuts(y1 - y0)).translate(x, (y0 + y1) / 2, z), INK);
   for (const [i, y] of FLOORS.entries()) band(i ? C.light : C.step, i ? .12 : .2, y - .25, y);   // a band under each floor
-  // corner stones up both edges, long and short by turns
-  for (const [y0, y1] of [[FLOORS[0], FLOORS[1] - .25], [FLOORS[1], FLOORS[2] - .25], [FLOORS[2], EAVES]]) {
-    const n = Math.round((y1 - y0) / .42), tall = (y1 - y0) / n;
-    for (let k = 0; k < n; k++) for (const [side, long, short] of [[-1, .44, .27], [1, .2, .13]]) {
-      const w = k % 2 ? short : long, x = side * (HALF - w / 2);
-      box(at(x, y0 + k * tall, FRONT), k % 2 ? C.step : C.cream, -w / 2, w / 2, .02, tall - .02, 0, .07, .025);
-    }
-  }
-  // patches of bare brick
-  for (const [x, y] of [[-.72, 3.7], [-2.75, 8.0], [-.72, 6.9], [-.7, 10.3], [-2.7, 4.45], [-1.7, 8.02], [-2.0, 4.72]]) for (const [u, k, w] of [[0, 0, .34], [.2, 1, .3], [-.1, 2, .26]])
-    if (rand() < .85) box(at(x + u, y + k * .19, FRONT), k % 2 ? C.light : C.dark, -w / 2, w / 2, 0, .15, 0, .04, .022);
+  // a plain strip of lighter stone up each edge
+  for (const [y0, y1] of [[FLOORS[0], FLOORS[1] - .25], [FLOORS[1], FLOORS[2] - .25], [FLOORS[2], EAVES]])
+    for (const [x, w] of [[-HALF + .13, .26], [HALF - .07, .14]]) box(at(x, 0, FRONT), C.light, -w / 2, w / 2, y0, y1, 0, .07, .03);
   proud = true;
-  for (const side of [-1, 1]) for (let i = 0; i < 7; i++) {   // and on the bare side walls
+  for (const side of [-1, 1]) for (let i = 0; i < 7; i++) {   // patches of bare brick on the side walls
     const y = 1.2 + rand() * 9.6, z = -4 + rand() * 7.4;
     for (const [u, k, w] of [[0, 0, .62], [.34, 1, .55], [-.18, 2, .5], [.5, 2, .4]]) if (rand() < .8) box(at(side * HALF, y + k * .3, z + u, side * Math.PI / 2), k % 2 ? C.stone : C.dark, -w / 2, w / 2, 0, .24, 0, .04, .025);
   }
   proud = false;
-  // cracks
-  for (const [x, y, k] of [[-3.25, 8.05, 1], [-.72, 9.3, -1], [-3.0, 5.0, -1]])
-    slab(at(x, y, FRONT), INK, [[0, 0], [.13 * k, -.2], [.05 * k, -.24], [.2 * k, -.55], [.02 * k, -.27], [.08 * k, -.21], [-.05 * k, -.02]].slice(0, 7), 0, .02, 0);
 
-  // ---- ornate lintels: an arched hood on brackets, with a big keystone ----
+  // ---- ornate lintels: an arched hood on a ledge ----
   function lintel(m, w) {
     const W = w / 2 + .2, k = Math.min(1, .55 + w * .32), arch = (r, lift, rise) => {
       const out = [[-r, lift], [r, lift]];
       for (let i = 0; i <= 12; i++) { const t = 1 - i / 6; out.push([t * r, lift + .1 + rise * Math.cos(t * Math.PI / 2)]); }
       return out;
     };
-    for (const side of [-1, 1]) {   // brackets
-      const x = side * (W - .1);
-      box(m, C.dark, x - .1, x + .1, -.36 * k, .06, 0, .16);
-    }
     slab(m, C.dark, arch(W + .06, 0, .46 * k), 0, .2, .05);
     slab(m, C.light, arch(W - .1, .07, .32 * k), .2, .28, .025);
     box(m, C.dark, -W - .1, W + .1, -.02, .12, 0, .34);
-    slab(m, C.step, [[-.1 * k, -.12], [.1 * k, -.12], [.21 * k, .62 * k], [-.21 * k, .62 * k]], .27, .42);   // keystone
   }
 
   // ---- windows: chunky dark sashes in a cream surround, flat blue glass with a cartoon shine ----
   function windowAt(m, w, h, { hood = true, sill = true, bars = w > 1, cooler = false } = {}) {
-    m = new THREE.Matrix4().multiplyMatrices(m, new THREE.Matrix4().makeRotationZ((rand() - .5) * 2 * TILT));
     const x = w / 2, f = Math.min(.13, w * .14);
     box(m, C.cream, -x - .13, x + .13, -.02, h + .12, 0, .06, .05);
     const own = .02 + .96 * rand();   // which window this is: it lights up in its own time
     light = 1 + own; box(m, C.glass, -x, x, 0, h, 0, .08, 0);
-    const blind = h * (.12 + .3 * rand());
-    light = 3 + own; if (rand() < .75) box(m, pick(BLINDS), -x, x, h - blind, h, 0, .095, .03);
-    const g = Math.min(w * .3, .4), y = h * .12;   // the shine: two slanting strokes
+    const g = Math.min(w * .3, .4), y = h * .12;   // the shine: one slanting stroke
     light = 2 + own; slab(m, C.shine, [[-x * .75, y], [-x * .75 + g * .55, y], [-x * .75 + g * 1.35, y + h * .26], [-x * .75 + g * .8, y + h * .26]], 0, .088, 0);
-    if (w > 1) slab(m, C.shine, [[x * .28, y], [x * .28 + g * .25, y], [x * .28 + g * 1.05, y + h * .26], [x * .28 + g * .8, y + h * .26]], 0, .088, 0);
     light = 0; box(m, C.sash, -x, -x + f, 0, h, .1, .17, .03); box(m, C.sash, x - f, x, 0, h, .1, .17, .03);
     box(m, C.sash, -x + f, x - f, 0, f, .1, .165, .03); box(m, C.sash, -x + f, x - f, h - f, h, .1, .165, .03);
     box(m, C.sash, -x + f, x - f, h * .5 - f / 2, h * .5 + f / 2, .1, .19, .03);
@@ -173,7 +150,7 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
       box(m, C.metal, -.42, .42, .02, .56, .1, .62, -.035);
       for (let i = 0; i < 3; i++) box(m, INK, -.32, .32, .14 + i * .13, .19 + i * .13, .62, .635, 0);
     }
-    if (sill) { box(m, C.step, -x - .2, x + .2, -.2, 0, 0, .34); box(m, C.dark, -x - .08, x + .08, -.32, -.2, 0, .2); }
+    if (sill) { box(m, C.step, -x - .2, x + .2, -.2, 0, 0, .34); }
     if (hood) lintel(new THREE.Matrix4().multiplyMatrices(m, at(0, h + .14, 0)), w);
   }
   const ROWS = [[2.35, 2.05], [6.05, 1.75], [9.4, 1.4]];   // each floor's windowsill, and how tall its windows are
@@ -243,9 +220,8 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
   const bracket = (m) => {
     slab(new THREE.Matrix4().multiplyMatrices(m, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(.13, 0, 0)), C.step, [[0, 0], [.24, .02], [.36, .2], [.4, .42], [.62, .55], [.62, .72], [0, .72]], 0, .26, -.035);
   };
-  for (const x of [-3.05, -2.25, -1.45, -.65]) bracket(at(x, EAVES + .14, FRONT));
-  for (const x of [-.8, 0, .8]) bracket(at(BAY.x + x, EAVES + .14, FRONT + BAY.out));
-  for (const f of bayFaces.slice(1)) bracket(f.m(EAVES + .14));
+  for (const x of [-2.9, -1.0]) bracket(at(x, EAVES + .14, FRONT));
+  for (const x of [-.8, .8]) bracket(at(BAY.x + x, EAVES + .14, FRONT + BAY.out));
   band(C.light, .62, EAVES + .85, EAVES + 1.12);
   band(C.stone, .8, EAVES + 1.12, EAVES + 1.42, -.06);
   storey(C.dark, plan(.66), EAVES + 1.42, TOP, -.06);

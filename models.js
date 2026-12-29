@@ -26,7 +26,7 @@ export const objMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatSh
 
 // Things that light up at dusk. A model's optional `glow` attribute says which of its corners do: 0 doesn't, otherwise a kind plus a
 // number from 0 to 1 that is the window's own, so that each keeps its own hours:
-//   1 glass, 2 the shine on it, 3 a blind (all three go on and off together, by that number), 4 a lamp, always on
+//   1 glass, 2 the shine on it (they go on and off together, by that number), 4 a lamp, always on
 export const clock = { value: 0 };   // seconds
 objMat.onBeforeCompile = (s) => {
   s.uniforms.clock = clock;
@@ -40,14 +40,10 @@ objMat.onBeforeCompile = (s) => {
       float hours = clock / (25. + 70. * me) + me * 50., turn = floor(hours), since = fract(hours) * (25. + 70. * me);
       float on = step(dice(me, turn), .5), was = step(dice(me, turn - 1.), .5);
       if (since < .5 && on > was) on = step(.45, dice(floor(clock * 16.), me));   // stutters as it comes on
-      vec3 lamp = mix(vec3(1., .36, .05), vec3(1., .62, .13), me);
-      if (me > .86) lamp = vec3(.16, .42, 1.) * (.55 + .45 * dice(floor(clock * 5.), me));   // someone's television
-      if (kind > 3.5) { on = 1.; lamp = vec3(1., .6, .16); }
+      vec3 lamp = vec3(1., .52, .1);   // every lit window is the same warm yellow
+      if (kind > 3.5) { on = 1.; }
       lamp *= .94 + .06 * sin(clock * 7. + me * 40.) * sin(clock * 2.3 + me * 9.);
       if (kind > 1.5 && kind < 2.5) lamp *= 1.25;
-      #ifdef USE_COLOR
-        if (kind > 2.5 && kind < 3.5) lamp = color * .85 + lamp * .12;
-      #endif
       vLit = vec4(lamp, on);
     }`);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLit;')

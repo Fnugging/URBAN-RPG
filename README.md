@@ -15,6 +15,6 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 
 ## The look
 The references for the whole game: Hey Arnold!, Mission Hill, MTV's Downtown, Tomodachi Life and PaRappa the Rapper.
-- **Shapes:** few, chunky and exaggerated, and nothing quite straight. Bold flat colours, thick dark outlines, not much detail.
-- **City:** a worn, lived-in New York: bare brick, cracks, stoops, air conditioners in the windows.
-- **Light:** always dusk, always moody, never still. Violet and navy skies, heavy shadows, and lit windows as the brightest thing on the street.
+- **Shapes:** few, chunky and exaggerated. Buildings can lean, but windows hang straight. Bold flat colours, thick dark outlines, not much detail.
+- **City:** a worn, lived-in New York: stoops, air conditioners in the windows, bare brick on side walls. Keep the fronts plain and uncluttered.
+- **Light:** always dusk, always moody, never still. Violet and navy skies, heavy shadows, and lit windows as the brightest thing on the street. Windows are only ever two colours: warm yellow lit, blue dark.
