@@ -169,9 +169,10 @@ const scalp = () => blob(0, .29, -.035, .226, .19, .205);
 const parting = () => [blob(-.088, .378, .112, .12, .058, .075, .42), blob(.088, .378, .112, .12, .058, .075, -.42)];   // bangs
 // A bowl of hair, cut level round the back and sides. In front it's parted in the middle and falls to either side like curtains.
 // Or cut otherwise: edge gives how low it hangs at each angle from the front, 0 to pi (then again with its side: below 0 is her left), and flare how much wider it gets on the way down.
-function bowl(under, edge, flare = 0, parted = !edge) {
-  const S = THREE.MathUtils.smoothstep, sides = edge ? 80 : 44, rows = edge ? 14 : 9, part = parted ? 1 : 0, top = under ? .37 : .52, p = [], at = [];
-  const round = (y) => under && y > .3 ? .208 : .262 * Math.sqrt(Math.max(.02, 1 - Math.max(0, (y - .27) / .25) ** 2.4)) + flare * Math.max(0, .27 - y);   // how far out it goes at each height
+// curl: how far the ends turn in under, 0 to 1.
+function bowl(under, edge, flare = 0, parted = !edge, curl = 0) {
+  const S = THREE.MathUtils.smoothstep, sides = edge ? 80 : 44, rows = curl ? 28 : edge ? 14 : 9, part = parted ? 1 : 0, top = under ? .37 : .52, p = [], at = [];
+  const round = (y) => under && y > .3 ? .208 : .262 * Math.sqrt(Math.max(.02, 1 - Math.max(0, (y - .27) / .25) ** 2.4)) + flare * Math.max(0, .27 - y) - .262 * curl * THREE.MathUtils.clamp((.12 - y) / .22, 0, 1) ** 2;   // how far out it goes at each height
   for (let i = 0; i <= rows; i++) for (let j = 0; j < sides; j++) {
     const a = j / sides * Math.PI * 2, off = Math.min(a, Math.PI * 2 - a), low = Math.min(top - .02, edge ? edge(off, a > Math.PI ? off : -off) : .43 - .09 * S(off, 0, .4) - .17 * S(off, .35, 1.15)), k = Math.max(0, i - 1) / (rows - 1);
     const y = low + (top - low) * Math.sin(k * Math.PI / 2), r = round(y) * (i ? 1 : .84) - (j ? 0 : .035 * part);   // the first row turns in, for thickness
@@ -251,7 +252,7 @@ export const HAIR = {
     return [bowl(false, (a) => .316 - .314 * S(a, .8, 1), .16), ...sides, blob(0, .13, -.1, .2, .15, .13)];
   } },
   // long, to the shoulders, falling to either side of the face
-  middle: { name: 'Middle part', only: 'female', long: true, build: () => { const S = THREE.MathUtils.smoothstep; return [bowl(false, (a) => .455 - .13 * S(a, 0, .55) - .415 * S(a, .5, 1.05), .1, true), blob(0, .1, -.1, .21, .18, .13)]; } },
+  middle: { name: 'Middle part', only: 'female', long: true, straight: true, build: () => { const S = THREE.MathUtils.smoothstep; return [bowl(false, (a) => .455 - .13 * S(a, 0, .55) - .415 * S(a, .5, 1.05) - .02 * S(a, 1.2, 2.6), .06, true, .3), blob(0, .1, -.1, .21, .18, .13)]; } },
   // parted in the middle, tucked behind the ears, and down the back past the shoulders. straight: hangs as wide as the cheeks, whatever the chin (as pigtails do)
   long: { name: 'Long', only: 'female', straight: true, build: () => {
     const edge = [[0, .455], [.3, .425], [.6, .366], [.9, .303], [1.15, .264], [1.4, .24], [1.6, .23], [1.72, .205], [1.82, .1], [1.92, -.27], [2.3, -.315], [Math.PI, -.34]], fits = (g) => g.scale(.89, .97, .89);
