@@ -393,7 +393,6 @@ export const GLASSES = {
   cateye: { name: 'Cat-Eye', only: 'female', w: .069, hinge: .05, drawn: [   // swept up and out to a point, heavy along the top and round below
     [.071, .01, .081, .014], [.08, .046, .108, .074], [.052, .047, .062, .069], [.012, .041, .012, .055], [-.03, .034, -.031, .046], [-.058, .024, -.064, .034],
     [-.067, .002, -.077, .004], [-.058, -.026, -.066, -.031], [-.033, -.046, -.037, -.055], [.002, -.052, .003, -.062], [.036, -.043, .041, -.053], [.059, -.021, .068, -.027]] },
-  oval: { name: 'Oval', w: .07, h: .046, n: 2, thick: () => .0085 },
   rectangle: { name: 'Rectangle', w: .071, h: .042, n: 8, thick: () => .01 },
   browline: { name: 'Browline', w: .067, h: .056, n: 2.8, metal: true, thick: (u, v) => v > .3 ? .021 : .006, shape: (x, y, u, v) => [x * (1 + .05 * v), y], hinge: .045, arm: .01 },
 };
