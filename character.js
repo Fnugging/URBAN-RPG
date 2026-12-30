@@ -171,13 +171,13 @@ const scalp = () => blob(0, .29, -.035, .226, .19, .205);
 const parting = () => [blob(-.088, .378, .112, .12, .058, .075, .42), blob(.088, .378, .112, .12, .058, .075, -.42)];   // bangs
 // A bowl of hair, cut level round the back and sides. In front it's parted in the middle and falls to either side like curtains.
 // Or cut otherwise: edge gives how low it hangs at each angle from the front, 0 to pi (then again with its side: below 0 is her left), and flare how much wider it gets on the way down.
-// curl: how far the ends turn in under, 0 to 1. kick: how far they flick out instead, in locks.
+// curl: how far the ends turn in under, 0 to 1. kick: how far they flick out instead, in locks. roll: how big a round the bottom edge is rolled under in.
 const LOCKS = (a) => .036 * (1 - Math.abs(Math.sin(6.5 * a + .5 * Math.sin(3 * a)))) ** 1.7 + .01 * Math.sin(5 * a + 1), KICK = (y) => THREE.MathUtils.clamp((.31 - y) / .14, 0, 1) ** 2;   // how far up the gaps between the locks go; how much of the flick there is at each height
-function bowl(under, edge, flare = 0, parted = !edge, curl = 0, kick = 0) {
+function bowl(under, edge, flare = 0, parted = !edge, curl = 0, kick = 0, roll = 0) {
   const S = THREE.MathUtils.smoothstep, sides = kick ? 150 : edge ? 80 : 44, rows = curl || kick ? 28 : edge ? 14 : 9, part = parted ? 1 : 0, top = under ? .37 : .52, p = [], at = [];
-  const round = (y) => under && y > .3 ? .208 : .262 * Math.sqrt(Math.max(.02, 1 - Math.max(0, (y - .27) / .25) ** 2.4)) + flare * Math.max(0, .27 - y) - .262 * curl * THREE.MathUtils.clamp((.12 - y) / .22, 0, 1) ** 2 + kick * KICK(y);   // how far out it goes at each height
+  const round = (y) => under && y > .3 ? .208 : .262 * Math.sqrt(Math.max(.02, 1 - Math.max(0, (y - .27) / .25) ** 2.4)) + flare * Math.max(0, .27 - y) - .262 * curl * THREE.MathUtils.clamp((.12 - y) / .22, 0, 1) ** 2 + kick * KICK(y) - (roll && roll * (1 - Math.sqrt(1 - THREE.MathUtils.clamp(1 - y / roll, 0, 1) ** 2)));   // how far out it goes at each height
   for (let i = 0; i <= rows; i++) for (let j = 0; j < sides; j++) {
-    const a = j / sides * Math.PI * 2, off = Math.min(a, Math.PI * 2 - a), low = Math.min(top - .02, edge ? edge(off, a > Math.PI ? off : -off) : .43 - .09 * S(off, 0, .4) - .17 * S(off, .35, 1.15) + (kick && LOCKS(a) * S(off, .55, 1))), k = Math.max(0, i - 1) / (rows - 1);
+    const a = j / sides * Math.PI * 2, off = Math.min(a, Math.PI * 2 - a), low = Math.min(top - .02, edge ? edge(off, a > Math.PI ? off : -off) : .43 - .09 * S(off, 0, .4) - .17 * S(off, .35, 1.15) + (kick && LOCKS(a) * S(off, .55, 1))), k = (Math.max(0, i - 1) / (rows - 1)) ** (roll ? 1.7 : 1);
     const y = low + (top - low) * Math.sin(k * Math.PI / 2), r = round(y) * (i ? 1 : .84) - (j ? 0 : .035 * part);   // the first row turns in, for thickness
     p.push(r * Math.sin(a), y - (j ? 0 : .012 * part), -.018 + r * .97 * Math.cos(a));
     if (i < rows) { const q = i * sides + j, n = i * sides + (j + 1) % sides; at.push(q, n, q + sides, n, n + sides, q + sides); }
@@ -255,10 +255,10 @@ export const HAIR = {
   afro: { name: 'Afro', build: (under) => under ? [scalp()] : [scalp(), blob(0, .45, -.1, .355, .3, .3), blob(0, .27, -.13, .25, .2, .18), ...Array.from({ length: 70 }, (_, i) => {
     const y = 1 - (i + .5) / 35, a = i * 2.39996, k = Math.sqrt(1 - y * y); return [.315 * k * Math.cos(a), .44 + .265 * y, -.1 + .26 * k * Math.sin(a), .072 + .008 * Math.sin(i * 4.1)];
   }).filter(([x, y, z]) => z < .02 || y > .47 || Math.abs(x) > .2 && y > .33).map((q) => blob(...q))] },
-  // long: over the ears, so earrings are tucked in under it. This one's all one length, with straight bangs
+  // long: over the ears, so earrings are tucked in under it. This one's all one length, the ends curling in under, with straight bangs
   bob: { name: 'Bob', only: 'female', long: true, build: () => {
     const S = THREE.MathUtils.smoothstep, sides = [-1, 1].map((s) => crease([[s * .83, .312], [s * .81, .37], [s * .74, .425], [s * .58, .472]]));   // a line up each side of the bangs
-    return [bowl(false, (a) => .316 - .314 * S(a, .8, 1), .16), ...sides, blob(0, .13, -.1, .2, .15, .13)];
+    return [bowl(false, (a) => .316 - .314 * S(a, .8, 1), .16, false, .85, 0, .07), ...sides, blob(0, .13, -.1, .2, .15, .13)];
   } },
   // long, to the shoulders, falling to either side of the face
   middle: { name: 'Middle Part', only: 'female', long: true, straight: true, build: () => {
