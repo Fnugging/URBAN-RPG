@@ -83,3 +83,19 @@ export function shapes({ half = Infinity, bend } = {}) {
   };
   return kit;
 }
+
+// Block letters, five squares high
+const FONT = { A: '01110 10001 11111 10001 10001', B: '11110 10001 11110 10001 11110', C: '01111 10000 10000 10000 01111', D: '11110 10001 10001 10001 11110', E: '11111 10000 11110 10000 11111', G: '01111 10000 10011 10001 01111',
+  I: '111 010 010 010 111', L: '10000 10000 10000 10000 11111', M: '10001 11011 10101 10001 10001', H: '10001 10001 11111 10001 10001', N: '10001 11001 10101 10011 10001', O: '01110 10001 10001 10001 01110', P: '11110 10001 11110 10000 10000', R: '11110 10001 11110 10010 10001', Y: '10001 01010 00100 00100 00100', S: '01111 10000 01110 00001 11110', T: '11111 00100 00100 00100 00100', U: '10001 10001 10001 10001 01110', ' ': '00 00 00 00 00' };
+// A word on a sign, centred on x = 0 in the frame m and `size` high. back: the colour of its drop shadow, or null for none
+export function lettering({ box }, m, text, size, hex, y, z, back = INK) {
+  const u = size / 5, rows = [...text].map((k) => FONT[k].split(' ')), wide = rows.reduce((n, r) => n + r[0].length + 1, -1);
+  for (const [col, dx, dz] of [[back, .3, 0], [hex, 0, .035]]) {
+    if (col === null) continue;
+    let x = -wide / 2;
+    for (const r of rows) {
+      r.forEach((row, j) => { for (const run of row.matchAll(/1+/g)) box(m, col, (x + run.index + dx) * u, (x + run.index + run[0].length + dx) * u, y + size - (j + 1.02 + dx) * u, y + size - (j - .02 + dx) * u, z, z + .03 + dz, 0); });
+      x += r[0].length + 1;
+    }
+  }
+}

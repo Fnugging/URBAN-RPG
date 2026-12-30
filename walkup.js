@@ -10,7 +10,7 @@
 // flat, which is the whole top floor. All of that is sized to the characters, who are 1.7 m tall. The bodega is a shop to walk
 // round, its door cut across the corner to face both streets. The other flats are solid.
 import * as THREE from 'three';
-import { shapes, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
+import { shapes, lettering, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
 
 export const WALKUP_WIDTH = 9;
 const HALF = WALKUP_WIDTH / 2, FRONT = 8.25, BACK = -5, DEEP = -1;
@@ -23,10 +23,6 @@ const C = {
   cornice: 0xe8703a, corniceLight: 0xff9a55, corniceDark: 0xa8432f, sash: 0x2a1545, glass: 0x35b8f0, shine: 0xd6f6ff, cream: 0xefdcae,
   yellow: 0xffd021, red: 0xf23a3a, green: 0x18cc5e, greenDark: 0x0a8f56, metal: 0xb9c3dc, metalDark: 0x6f7aa3, wood: 0xb0683c, woodDark: 0x74402f, door: 0x2f6fd0, doorDark: 0x1d4596, ice: 0xeaf6ff,
 };
-
-// Block letters, five squares high
-const FONT = { A: '01110 10001 11111 10001 10001', B: '11110 10001 11110 10001 11110', C: '01111 10000 10000 10000 01111', D: '11110 10001 10001 10001 11110', E: '11111 10000 11110 10000 11111', G: '01111 10000 10011 10001 01111',
-  I: '111 010 010 010 111', L: '10000 10000 10000 10000 11111', N: '10001 11001 10101 10011 10001', O: '01110 10001 10001 10001 01110', P: '11110 10001 11110 10000 10000', R: '11110 10001 11110 10010 10001', Y: '10001 01010 00100 00100 00100', ' ': '00 00 00 00 00' };
 
 // the bodega's corner: CUT is how much of it is cut off, and SLANT the frame of the slanting wall there. Its windows: [middle, half width], along each wall
 const CUT = 1.7, SLANT = { x: HALF - CUT / 2, z: FRONT - CUT / 2, turn: Math.PI / 4 }, LONGWISE = CUT / Math.SQRT2, ENTRY = { w: 1.25, h: 2.25 };
@@ -54,7 +50,7 @@ export const walkupSolid = (() => {
   const [G2, , G4] = FLOORS, W = .54;
   // the hall, and the shop and the rest of the ground floor beside it
   wall(-HALF, -IN, BACK, F, TOP); wall(-HALF, DOOR.x - DOOR.w / 2, F - T, F, G2 - .3); wall(DOOR.x + DOOR.w / 2, HALL, F - T, F, G2 - .3); wall(-IN, HALL, F - T, F, G2 - .3, DOOR.h);
-  add(-HALF, HALF, BACK, F, 0);
+  add(-HALF, HALF, BACK, F, 0); add(HALL + T, HALF, BED_BACK, F - T, .03);
   add(WELL, HALF, BACK, BED_BACK, G2 - .2); add(-HALF, WELL, BACK, Z2, ROOF);
   // the shop's walls, and what's in it
   const LOW = G2 - .3;
@@ -223,17 +219,7 @@ export function walkupGeometry({ seed = 1 } = {}) {
   }
 
   // ---- the bodega ----
-  function word(m, text, size, hex, y, z, back = INK) {   // centred on x = 0, `size` high
-    const u = size / 5, rows = [...text].map((k) => FONT[k].split(' ')), wide = rows.reduce((n, r) => n + r[0].length + 1, -1);
-    for (const [col, dx, dz] of [[back, .3, 0], [hex, 0, .035]]) {
-      if (col === null) continue;
-      let x = -wide / 2;
-      for (const r of rows) {
-        r.forEach((row, j) => { for (const run of row.matchAll(/1+/g)) box(m, col, (x + run.index + dx) * u, (x + run.index + run[0].length + dx) * u, y + size - (j + 1.02 + dx) * u, y + size - (j - .02 + dx) * u, z, z + .03 + dz, 0); });
-        x += r[0].length + 1;
-      }
-    }
-  }
+  const word = (...rest) => lettering(kit, ...rest);
   // striped cloth along the front, across the corner and round to the side
   {
     const k = Math.tan(Math.PI / 8), line = [[HALL + .2, F, 0, 1], [HALF - CUT, F, k, 1], [HALF, F - CUT, 1, k], [HALF, 3.4, 1, 0]], OUT = 1.08;   // along the wall: [x, z, and which way is out]
@@ -323,8 +309,8 @@ export function walkupGeometry({ seed = 1 } = {}) {
   {
     const tile = 0xf2e6c4, tiled = 0x3f8fd0, wall = 0xffd98a, k = T * Math.tan(Math.PI / 8), low = { low: C.greenDark }, flip = ([a, b, c, d]) => [-b, -a, c, d], E = HALL + T, W2 = WELL + T, N = LAND + .1;
     kit.light = 3.5;
-    kit.storey(tile, [[E, N], [W2, N], [W2, BED_BACK], [IN, BED_BACK], [IN, F - CUT], [HALF - CUT, F - T], [E, F - T]], -.1, .004);
-    for (let x = E; x < IN - .1; x += .66) for (let z = BED_BACK; z < F - T - .1; z += .66) if ((Math.round(x / .66) + Math.round(z / .66)) % 2 && !(x < W2 && z < N) && x + z < 10.1) box(null, tiled, x, Math.min(IN, x + .66), 0, .008, z, Math.min(F - T, z + .66), 0);
+    kit.storey(tile, [[E, N], [W2, N], [W2, BED_BACK], [IN, BED_BACK], [IN, F - CUT], [HALF - CUT, F - T], [E, F - T]], -.1, .03);   // (over the slabs of the sidewalk corner, which run in under it)
+    for (let x = E; x < IN - .1; x += .66) for (let z = BED_BACK; z < F - T - .1; z += .66) if ((Math.round(x / .66) + Math.round(z / .66)) % 2 && !(x < W2 && z < N) && x + z < 10.1) box(null, tiled, x, Math.min(IN, x + .66), 0, .034, z, Math.min(F - T, z + .66), 0);
     kit.light = 0;
     panel(facing.front(F - .01), wall, CUT - HALF + k, -E, 0, LOW, { holes: FACADE.map((p) => flip(shopPane(p))), deep: T - .01 }); panel(facing.right(HALF - .01), wall, BED_BACK, F - CUT - k, 0, LOW, { holes: FLANK.map((p) => flip(shopPane(p))), deep: T - .01 });
     kit.light = 3.5; sheet(at(SLANT.x - .015, 0, SLANT.z - .015, SLANT.turn + Math.PI), wall, -LONGWISE + k, LONGWISE - k, 0, LOW, [entry], T - .02); kit.light = 0;
