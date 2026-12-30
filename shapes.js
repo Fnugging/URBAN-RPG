@@ -22,8 +22,19 @@ export function shapes({ half = Infinity, bend } = {}) {
       pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); glow.push(hex === INK || !kit.light ? kit.piece * -.01 : kit.light);
     }
   }
+  // cuts triangles up until none is wider than kit.fine, so that `bend` can curve them. (By their edges, so that the ones side by side still meet)
+  function fine(p) {
+    const out = [], todo = []; for (let i = 0; i < p.length; i += 9) todo.push(Array.from(p.slice(i, i + 9)));
+    while (todo.length) {
+      const q = todo.pop(), wide = [0, 1, 2].map((k) => Math.abs(q[k * 3] - q[(k + 1) % 3 * 3])), k = wide.indexOf(Math.max(...wide));
+      if (wide[k] <= kit.fine) { out.push(...q); continue; }
+      const [a, b, c] = [k, (k + 1) % 3, (k + 2) % 3].map((j) => q.slice(j * 3, j * 3 + 3)), mid = a.map((n, j) => (n + b[j]) / 2);
+      todo.push([...a, ...mid, ...c], [...mid, ...b, ...c]);
+    }
+    return new Float32Array(out);
+  }
   function add(geo, hex, m, ink = 0) {
-    const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position.array;
+    const g = geo.index ? geo.toNonIndexed() : geo, p = kit.fine ? fine(g.attributes.position.array) : g.attributes.position.array;
     put(p, hex, m);
     if (!ink) return;
     const size = Math.abs(ink), big = new Float32Array(p.length), sides = new Map(), keys = [];
@@ -79,6 +90,7 @@ export function shapes({ half = Infinity, bend } = {}) {
     light: 0,       // what the next shapes light up as (see objMat in models.js)
     piece: 0,       // the number of the piece of furniture they're part of, if any (see `gone` in models.js). 31: a small prop outdoors, which fades when the camera's right up against it
     proud: false,   // true for what may stand out past the sides
+    fine: 0,        // over 0: how wide a triangle may be, for shapes that are to be curved
     add, at, cuts, box, slab, storey, ball, finish,
   };
   return kit;

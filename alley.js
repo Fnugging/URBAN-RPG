@@ -28,11 +28,12 @@ export function alleyWallGeometry({ seed = 1 } = {}) {
 }
 
 // ---- Wooden fence ----
-// High enough to close off the end of an alley, and just as wide as one: upright slats, weathered, with rails and posts behind them. Its front faces +z.
-const WOOD = [0xa8683f, 0x935636, 0xb97a4b, 0x82492f], BEAM = 0x6d3c2f, HIGH = TOP + 3;
-export const alleyFenceSolid = [[-3, 3, -.2, .06, HIGH, undefined, undefined, undefined, true]];
-export function alleyFenceGeometry({ seed = 1 } = {}) {
-  const rand = random(seed), kit = shapes({ half: 3 }), { box, slab, at } = kit, m = at(0, 0, 0), N = 21, pitch = 6 / N, W = .108, rails = [TOP + .45, TOP + 1.5, TOP + 2.55];
+// High enough to close off the end of an alley, and just as wide as one: upright slats, weathered, with rails and posts behind them. Its front faces +z. The tall one is for the gaps between buildings.
+const WOOD = [0xa8683f, 0x935636, 0xb97a4b, 0x82492f], BEAM = 0x6d3c2f, FENCE = TOP + 3, TALL_FENCE = TOP + 4.5;
+export const [alleyFenceSolid, tallFenceSolid] = [FENCE, TALL_FENCE].map((high) => [[-3, 3, -.2, .06, high, undefined, undefined, undefined, true]]);
+export function alleyFenceGeometry({ seed = 1, tall = false } = {}) {
+  const HIGH = tall ? TALL_FENCE : FENCE;
+  const rand = random(seed), kit = shapes({ half: 3 }), { box, slab, at } = kit, m = at(0, 0, 0), N = 21, pitch = 6 / N, W = .108, rails = (tall ? [.45, 1.65, 2.85, 4.05] : [.45, 1.5, 2.55]).map((y) => TOP + y);
   for (const x of [-2.92, 0, 2.92]) box(m, BEAM, x - .075, x + .075, -1, HIGH - .16, -.2, -.075, -.022);
   for (const y of rails) box(m, BEAM, -3, 3, y - .07, y + .07, -.085, -.01, -.02);
   let was = -1;

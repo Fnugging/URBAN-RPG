@@ -14,13 +14,13 @@
 // solid: [[x0, x1, z0, z1, top, ...]] (boxes to stand on, or that are in the way: see solid.js), with solid.doors and solid.ladders if it has any.
 // build must give a new geometry each time. seed (1 to 99999) is what the ‹ › buttons change: use it to vary the model.
 import * as THREE from 'three';
-import { brownstoneGeometry, brownstoneSolid, WIDTH } from './brownstone.js';
+import { brownstoneGeometry, brownstoneSolid, roundBrownstoneSolid, yardWallGeometry, yardWallSolid, WIDTH } from './brownstone.js';
 import { townhouseGeometry, townhouseSolid } from './townhouse.js';
 import { walkupGeometry, walkupSolid, WALKUP_WIDTH } from './walkup.js';
 import { shopflatsGeometry, shopflatsSolid, SHOPFLATS_WIDTH } from './shopflats.js';
 import { tenementGeometry, tenementSolid, TENEMENT_WIDTH } from './tenement.js';
 import { cornerGeometry, cornerSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, lampSolid, manholeGeometry, manholeSolid } from './street.js';
-import { alleyWallGeometry, alleyWallSolid, alleyFenceGeometry, alleyFenceSolid } from './alley.js';
+import { alleyWallGeometry, alleyWallSolid, alleyFenceGeometry, alleyFenceSolid, tallFenceSolid } from './alley.js';
 
 // A model the other way round, left for right: for the far side of a street, where its doors then face the ones across from them.
 function mirrored(build) {
@@ -38,17 +38,21 @@ const mirroredSolid = (list) => list.map(([x0, x1, z0, z1, top, bottom, end, f])
 export const MODELS = {
   brownstone: { name: 'Brownstone', category: 'Buildings', search: 'house row townhouse stoop new york fence gate', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: brownstoneSolid, build: brownstoneGeometry },
   brownstoneMirrored: { name: 'Brownstone, mirrored', category: 'Buildings', search: 'house row townhouse stoop new york fence gate opposite flipped', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: mirroredSolid(brownstoneSolid), build: mirrored(brownstoneGeometry) },
+  roundBrownstone: { name: 'Brown brick brownstone', category: 'Buildings', search: 'house row townhouse stoop new york fence gate round bay bow iron', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: roundBrownstoneSolid, build: (o) => brownstoneGeometry({ ...o, round: true }) },
+  roundBrownstoneMirrored: { name: 'Brown brick brownstone, mirrored', category: 'Buildings', search: 'house row townhouse stoop new york fence gate round bay bow iron opposite flipped', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: mirroredSolid(roundBrownstoneSolid), build: mirrored((o) => brownstoneGeometry({ ...o, round: true })) },
   townhouse: { name: 'Townhouse', category: 'Buildings', search: 'house row brick flat stoop iron railing new york greek', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: townhouseSolid, build: townhouseGeometry },
   walkup: { name: 'Corner walkup', category: 'Buildings', search: 'apartment tenement bodega deli shop fire escape home brick', rooted: true, join: { brownstone: [[(WIDTH + WALKUP_WIDTH) / 2, 0]] }, solid: walkupSolid, build: walkupGeometry },
   tenement: { name: 'Corner tenement', category: 'Buildings', search: 'apartment corner shop store awning fire escape brick sandstone arched', rooted: true, join: { brownstoneMirrored: [[-(WIDTH + TENEMENT_WIDTH) / 2, 0]] }, solid: tenementSolid, build: tenementGeometry },
   shopflats: { name: 'Flats over shops', category: 'Buildings', search: 'apartment row shop store storefront awning fire escape brick cornice tenement', rooted: true, row: SHOPFLATS_WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: shopflatsSolid, build: shopflatsGeometry },
-  sidewalk: { name: 'Sidewalk', category: 'Street', search: 'pavement curb kerb drain slate path', rooted: true, row: WIDTH, join: { brownstone: [[0, 8.55]], brownstoneMirrored: [[0, 8.55]], townhouse: [[0, 8.55]] }, solid: sidewalkSolid, build: sidewalkGeometry },
+  sidewalk: { name: 'Sidewalk', category: 'Street', search: 'pavement curb kerb drain slate path', rooted: true, row: WIDTH, join: { brownstone: [[0, 8.55]], brownstoneMirrored: [[0, 8.55]], townhouse: [[0, 8.55]], roundBrownstone: [[0, 8.55]], roundBrownstoneMirrored: [[0, 8.55]] }, solid: sidewalkSolid, build: sidewalkGeometry },
   sidewalkCut: { name: 'Sidewalk with curb cut', category: 'Street', search: 'pavement kerb ramp slope end', rooted: true, join: { sidewalk: [[-WIDTH, 0]] }, solid: sidewalkCutSolid, build: (o) => sidewalkGeometry({ ...o, cut: true }) },
   sidewalkCutMirrored: { name: 'Sidewalk with curb cut, mirrored', category: 'Street', search: 'pavement kerb ramp slope end opposite flipped', rooted: true, join: { sidewalk: [[WIDTH, 0]] }, solid: mirroredSolid(sidewalkCutSolid), build: mirrored((o) => sidewalkGeometry({ ...o, cut: true })) },
   sidewalkCorner: { name: 'Sidewalk corner', category: 'Street', search: 'pavement curb kerb slate path', rooted: true, join: { sidewalk: [[6.5, 0]] }, solid: cornerSolid, build: cornerGeometry },
   sidewalkCornerMirrored: { name: 'Sidewalk corner, mirrored', category: 'Street', search: 'pavement curb kerb slate path opposite flipped', rooted: true, join: { sidewalk: [[-6.5, 0]] }, solid: mirroredSolid(cornerSolid), build: mirrored(cornerGeometry) },
   alleyWall: { name: 'Brick wall', category: 'Street', search: 'fence alley garden', rooted: true, row: WIDTH, solid: alleyWallSolid, build: alleyWallGeometry },
   alleyFence: { name: 'Wooden fence', category: 'Street', search: 'slats boards planks alley yard', rooted: true, solid: alleyFenceSolid, build: alleyFenceGeometry },
+  alleyFenceTall: { name: 'Wooden fence, tall', category: 'Street', search: 'slats boards planks alley yard gap high', rooted: true, solid: tallFenceSolid, build: (o) => alleyFenceGeometry({ ...o, tall: true }) },
+  yardWall: { name: 'Short brick wall', category: 'Street', search: 'low garden yard brownstone fence brown', rooted: true, solid: yardWallSolid, build: yardWallGeometry },
   manhole: { name: 'Manhole cover', category: 'Street', search: 'sewer drain lid iron hole road', rooted: true, solid: manholeSolid, build: manholeGeometry },
   lamp: { name: 'Street lamp', category: 'Street', search: 'light lamppost lantern', rooted: true, join: { sidewalk: [[-3.5, 2.8], [3.5, 2.8]] }, reach: 1.8, solid: lampSolid, build: lampGeometry },
 };

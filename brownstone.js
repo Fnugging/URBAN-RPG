@@ -5,6 +5,7 @@
 //
 // An iron fence runs from its steps to the next house's. It stands on y = 0 with its front facing +z, and is exactly WIDTH wide. Its sides are flat and its bands and cornice run right to
 // them at the same heights, so houses set WIDTH apart join into one continuous row.
+// There's a second kind (`round`), to the same measurements: brown brick with sandstone trim, a bay that's rounded, and balustrades of dark iron.
 import * as THREE from 'three';
 import { shapes, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
 
@@ -13,26 +14,39 @@ const HALF = WIDTH / 2, FRONT = 5, BACK = -5, DEEP = -1;   // DEEP: how far it g
 const FLOOR = 1.6, EAVES = 11.7, TOP = 13.35;
 const DOOR_X = -1.85;                                       // the stoop, the door and the windows over it
 const BAY = { x: 1.45, back: 1.8, front: 1.1, out: 1.1 };   // the bay's middle, half its width at the wall and at its front, how far it stands out
+const ARC = (BAY.back ** 2 + BAY.out ** 2) / 2 / BAY.out, ARC_Z = BAY.out - ARC;   // a rounded bay is part of a circle this big, with its middle this far out from the wall
+const ARC_END = Math.asin(BAY.back / ARC), SIDE = 1.585;   // how far round it goes to each side (an angle), and how far round its side windows are (in metres)
 const LEAN = .035;                                          // metres the front leans out for each metre up
 
 
-const C = {
+const RED = {
   stone: 0xcb3b30, light: 0xe0654a, dark: 0x82203f, party: 0xa0303a, roof: 0x43365f, step: 0xe39a72, stepIn: 0xcf8763, riser: 0xa84638,
   green: 0x18cc5e, greenLight: 0x52f283, greenDark: 0x0a8f56, cream: 0xefdcae, sash: 0x2a1545, glass: 0x35b8f0, shine: 0xd6f6ff, gold: 0xffd021, door: 0xff4f9e, iron: IRON, ironLight: IRON_LIGHT,
+};
+
+const BROWN = {
+  ...RED, stone: 0x8e6040, light: 0xc89a68, dark: 0x5c3a2c, party: 0x6e4832, step: 0xe2bd8c, stepIn: 0xc49a6c, riser: 0x80563c,
+  green: 0x38334e, greenLight: 0x504a6c, greenDark: 0x2a2640, door: 0xc23a34, brick: [0xa87650, 0x74492f, 0x9c5a3a],
 };
 
 const ROWS = [[2.35, 2.05], [6.05, 1.75], [9.4, 1.4]];   // each floor's windowsill, and how tall its windows are
 
 // What can be stood on and what's in the way (see solid.js), following the shapes below: walls, ledges, sills, lintels, steps, railings, posts, fence, roof.
-export const brownstoneSolid = (() => {
+const solid = (round) => {
   const list = [], out = (y) => LEAN * Math.max(0, y);   // how far the front leans out at a height
   const add = (x0, x1, z0, z1, top, bottom, end, frame) => list.push([x0, x1, z0, z1, top + PAVEMENT, bottom === undefined ? undefined : bottom + PAVEMENT, end === undefined ? undefined : end + PAVEMENT, frame]);
   const slant = Math.hypot(BAY.out, BAY.back - BAY.front), turn = Math.atan2(BAY.out, BAY.back - BAY.front), mid = (BAY.back + BAY.front) / 2;
   const faces = [{ x: BAY.x, z: FRONT + BAY.out, turn: 0, w: 1.5, wide: BAY.front }, { x: BAY.x - mid, z: FRONT + BAY.out / 2, turn: -turn, w: .72, wide: slant / 2 }, { x: BAY.x + mid, z: FRONT + BAY.out / 2, turn, w: .72, wide: slant / 2 }];
+  let walls = faces;
+  if (round) {
+    const on = (a, r = ARC) => ({ x: BAY.x + r * Math.sin(a), z: FRONT + ARC_Z + r * Math.cos(a), turn: a }), n = 7, step = ARC_END / n;
+    faces.splice(0, 3, { ...on(0), w: 1.5 }, { ...on(-SIDE / ARC), w: .72 }, { ...on(SIDE / ARC), w: .72 });
+    walls = Array.from({ length: n }, (_, i) => ({ ...on((i * 2 + 1 - n) * step, ARC * Math.cos(step)), wide: ARC * Math.sin(step), inner: i > 0 && i < n - 1 }));
+  }
   add(-HALF, HALF, BACK, FRONT, EAVES + 1);   // the house, up to its roof
   add(-HALF, HALF, FRONT, FRONT + .2, FLOOR);   // the ledge along the top of the basement
-  const left = (f) => f.x < BAY.x && f.turn < 0 ? .4 : 0, right = (f) => f.turn > 0 && f.turn < 3 ? .4 : 0;   // the bay's side ledges run on into the wall, so that nobody is caught behind their ends
-  for (const f of faces) { add(-f.wide, f.wide, -.8, 0, EAVES + 1, undefined, undefined, f); add(-f.wide - .08 - left(f), f.wide + .08 + right(f), -.2, .2, FLOOR, undefined, undefined, f); }
+  const left = (f) => !f.inner && f.x < BAY.x && f.turn < 0 ? .4 : 0, right = (f) => !f.inner && f.turn > 0 && f.turn < 3 ? .4 : 0;   // the bay's side ledges run on into the wall, so that nobody is caught behind their ends
+  for (const f of walls) { add(-f.wide, f.wide, -.8, 0, EAVES + 1, undefined, undefined, f); add(-f.wide - .08 - left(f), f.wide + .08 + right(f), -.2, .2, FLOOR, undefined, undefined, f); }
   const opening = (f, y, h, hood) => {
     const z = f.turn === Math.PI ? 0 : out(y), W = f.w / 2 + .2;
     add(-W - left(f), W + right(f), 0, z + .34, y, y - .2, undefined, f);
@@ -64,22 +78,32 @@ export const brownstoneSolid = (() => {
   add(1.5, 2.9, -3.2, -2.3, EAVES + 2.7); add(1.35, 3.05, -3.35, -2.15, EAVES + 2.95, EAVES + 2.7);
   for (const x of [1.85, 2.55]) add(x - .2, x + .2, -2.95, -2.55, EAVES + 3.47, EAVES + 2.9);
   return list;
-})();
+};
+export const brownstoneSolid = solid(false), roundBrownstoneSolid = solid(true);
 
-export function brownstoneGeometry({ seed = 1 } = {}) {
+export function brownstoneGeometry({ seed = 1, round = false } = {}) {
+  const C = round ? BROWN : RED;
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
   rand();
   // Everything is drawn a pavement's height up, on its foundations, so that the steps start at the top of the pavement in front.
   // The front leans out, which fades to nothing at the back.
+  let curved = false;   // true while drawing on a rounded bay: x is then how far round it from its middle, and z how far out from its wall
   const kit = shapes({ half: HALF, bend(v) {
+    if (curved) { const a = v.x / ARC, out = ARC + v.z; v.x = BAY.x + out * Math.sin(a); v.z = FRONT + ARC_Z + out * Math.cos(a); }
     v.z += LEAN * Math.max(0, v.y) * THREE.MathUtils.clamp((v.z - BACK) / (FRONT - BACK), 0, 1); v.y += PAVEMENT;
   } });
   const { add, at, cuts, box, slab, storey, ball } = kit;
+  const onBay = (draw) => { if (!round) return draw(); curved = kit.proud = true; kit.fine = .5; draw(); curved = kit.proud = false; kit.fine = 0; };
 
   // The outline of the front, bay and all, standing `e` further out: what the bands and the cornice follow.
   const slant = Math.hypot(BAY.out, BAY.back - BAY.front), nx = BAY.out / slant, nz = (BAY.back - BAY.front) / slant;
   const bayX = (z, e) => (nx * BAY.back + e - nz * z) / nx;   // half the bay's width at z out from the wall
+  function arc(e) {   // a rounded one, from right to left
+    const R = ARC + e, end = Math.acos((e - ARC_Z) / R), right = Math.min(end, Math.asin(Math.min(1, (HALF - BAY.x) / R))), n = 18;
+    return Array.from({ length: n + 1 }, (_, i) => { const a = right - (right + end) * i / n; return [BAY.x + R * Math.sin(a), FRONT + ARC_Z + R * Math.cos(a)]; });
+  }
   function plan(e, inner = .4) {
+    if (round) return [[-HALF, FRONT - inner], [HALF, FRONT - inner], [HALF, FRONT + e], ...arc(e), [-HALF, FRONT + e]].filter((p, i, all) => !i || Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) > 1e-3);
     const a = bayX(e, e), b = bayX(BAY.out + e, e), x = BAY.x, F = FRONT;
     return [[-HALF, F - inner], [HALF, F - inner], [HALF, F + e], [Math.min(HALF, x + a), F + e], [Math.min(HALF, x + b), F + BAY.out + e], [x - b, F + BAY.out + e], [x - a, F + e], [-HALF, F + e]]
       .filter((p, i, all) => !i || Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) > 1e-4);
@@ -95,11 +119,13 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
     { m: (y) => at(BAY.x + mid, y, FRONT + BAY.out / 2, turn), w: .72, wide: slant / 2 },
   ];
 
+  if (round) bayFaces.splice(0, 3, ...[[0, 1.5], [-SIDE, .72], [SIDE, .72]].map(([x, w]) => ({ m: (y) => at(x, y, 0), w })));
+
   // ---- the walls ----
   box(null, C.party, -HALF, HALF, DEEP, EAVES + .9, BACK, FRONT - .4);
   storey(C.dark, plan(.1), DEEP, FLOOR - .25, -.06);         // the basement, in darker stone
   storey(C.stone, plan(0), FLOOR - .25, EAVES + .5, -.06);
-  for (const [e, y0, y1] of [[.1, DEEP, FLOOR - .25], [0, FLOOR, EAVES]]) for (const [x, z] of plan(e).slice(-5, -1))   // the bay's corners
+  for (const [e, y0, y1] of [[.1, DEEP, FLOOR - .25], [0, FLOOR, EAVES]]) for (const [x, z] of round ? [arc(e)[0], arc(e)[18]] : plan(e).slice(-5, -1))   // the bay's corners
     if (x < HALF - .01) add(new THREE.CylinderGeometry(.035, .035, y1 - y0, 5, cuts(y1 - y0)).translate(x, (y0 + y1) / 2, z), INK);
   band(C.step, .2, FLOOR - .25, FLOOR);   // along the top of the basement; the wall above it is one plain sheet
   // a plain strip of lighter stone up each edge
@@ -110,6 +136,13 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
     for (const [u, k, w] of [[0, 0, .62], [.34, 1, .55], [-.18, 2, .5], [.5, 2, .4]]) if (rand() < .8) box(at(side * HALF, y + k * .3, z + u, side * Math.PI / 2), k % 2 ? C.stone : C.dark, -w / 2, w / 2, 0, .24, 0, .04, .025);
   }
   kit.proud = false;
+
+  if (round) {   // bricks showing here and there on the front, in courses, wherever there's no window or door
+    const holes = (x, w, list) => (u, y) => list.some(([a, h]) => Math.abs(u - x) < w && y > a - .4 && y < a + h + .68), course = .21, long = .46;
+    const lay = (x0, x1, blocked, m) => { for (let k = 1; FLOOR + k * course < EAVES - .3; k++) for (let x = x0 + (k % 2) * long / 2; x + long <= x1; x += long) { const y = FLOOR + k * course, u = x + long / 2, pick = rand(); if (pick < .3 && !blocked.some((f) => f(u, y))) box(m, C.brick[Math.floor(pick * 10)], x + .02, x + long - .02, y, y + course - .035, 0, .022, 0); } };
+    lay(-3.2, -.45, [holes(DOOR_X, 1.12, ROWS.slice(1)), holes(DOOR_X, 1.3, [[FLOOR, 2.7]])], at(0, 0, FRONT));
+    onBay(() => lay(-2.1, 2.1, [holes(0, 1.1, ROWS), holes(-SIDE, .7, ROWS), holes(SIDE, .7, ROWS)], at(0, 0, 0)));
+  }
 
   // ---- lintels: a broad, low triangle with a sunken panel, on a bar, both as wide as the sill below ----
   function lintel(m, w) {
@@ -137,10 +170,10 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
     if (hood) lintel(new THREE.Matrix4().multiplyMatrices(m, at(0, h + .14, 0)), w);
   }
   for (const [i, [y, h]] of ROWS.entries()) {
-    for (const f of bayFaces) windowAt(f.m(y), f.w, h);
+    onBay(() => { for (const f of bayFaces) windowAt(f.m(y), f.w, h); });
     if (i) windowAt(at(DOOR_X, y, FRONT), 1.3, h);
   }
-  windowAt(at(BAY.x, .35, FRONT + BAY.out + .1), 1.3, .72, { hood: false, sill: false });   // the basement's
+  onBay(() => windowAt(round ? at(0, .35, .1) : at(BAY.x, .35, FRONT + BAY.out + .1), 1.3, .72, { hood: false, sill: false }));   // the basement's
   for (const [y, h] of ROWS) for (const x of [-1.7, 1.7]) windowAt(at(x, y, BACK, Math.PI), 1.3, h, { hood: false });   // plain ones at the back
 
   // ---- the front door ----
@@ -162,7 +195,7 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
     lintel(at(DOOR_X, FLOOR + 2.72, FRONT), 1.7);
   }
 
-  // ---- the stoop, and its green balustrades ----
+  // ---- the stoop, and its balustrades: green, or dark iron ----
   {
     const N = 6, RISE = FLOOR / N, RUN = .37, LAND = .85, INNER = .84, CHEEK = .4, m = at(DOOR_X, 0, FRONT), foot = LAND + (N - 1) * RUN;
     for (let k = 0; k < N; k++) {   // k = 0 is the landing
@@ -202,7 +235,7 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
     slab(new THREE.Matrix4().multiplyMatrices(m, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(.13, 0, 0)), C.step, [[0, 0], [.24, .02], [.36, .2], [.4, .42], [.62, .55], [.62, .72], [0, .72]], 0, .26, -.035);
   };
   for (const x of [-2.9, -1.0]) bracket(at(x, EAVES + .14, FRONT));
-  for (const x of [-.8, .8]) bracket(at(BAY.x + x, EAVES + .14, FRONT + BAY.out));
+  onBay(() => { for (const x of [-.8, .8]) bracket(round ? at(x * 1.15, EAVES + .14, 0) : at(BAY.x + x, EAVES + .14, FRONT + BAY.out)); });
   band(C.light, .62, EAVES + .85, EAVES + 1.12);
   band(C.stone, .8, EAVES + 1.12, EAVES + 1.42, -.06);
   storey(C.dark, plan(.66), EAVES + 1.42, TOP, -.06);
@@ -250,5 +283,23 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
     kit.proud = false;
   }
 
+  return kit.finish();
+}
+
+// ---- A short wall of the same brown brick, capped with sandstone and with a pier at each end: along x, to close off the end of a row ----
+const SPAN = 2, LOW_WALL = 1.05;   // half its length, and how high its brick is
+export const yardWallSolid = [[-SPAN, SPAN, -.2, .2, LOW_WALL + .14 + PAVEMENT], ...[-1, 1].map((d) => [d * SPAN - .27, d * SPAN + .27, -.27, .27, LOW_WALL + .4 + PAVEMENT])];
+export function yardWallGeometry({ seed = 1 } = {}) {
+  let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647; rand();
+  const C = BROWN, kit = shapes({ bend(v) { v.y += PAVEMENT; } }), { at, box } = kit, m = at(0, 0, 0);
+  box(m, C.stone, -SPAN, SPAN, DEEP, LOW_WALL, -.14, .14, -.03);
+  for (const face of [0, 1]) for (let k = 0; k < 4; k++) for (let x = -1.7 + k % 2 * .23; x + .46 < 1.75; x += .46) {   // bricks showing here and there
+    const pick = rand(), y = .16 + k * .21; if (pick < .4) box(at(0, 0, 0, face * Math.PI), C.brick[Math.floor(pick * 7.4)], x + .02, x + .44, y, y + .175, .14, .162, 0);
+  }
+  box(m, C.step, -SPAN, SPAN, LOW_WALL, LOW_WALL + .14, -.2, .2, -.035);
+  for (const x of [-SPAN, SPAN]) {
+    box(m, C.dark, x - .24, x + .24, DEEP, .2, -.24, .24, -.035); box(m, C.stone, x - .2, x + .2, .2, LOW_WALL + .22, -.2, .2, -.035);
+    box(m, C.step, x - .27, x + .27, LOW_WALL + .22, LOW_WALL + .4, -.27, .27, -.035);
+  }
   return kit.finish();
 }
