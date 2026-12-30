@@ -442,6 +442,17 @@ function build(root, look) {
   hips.rotation.order = 'YXZ';
   const finer = (rings) => rings.flatMap((a, i) => i ? [.25, .5, .75, 1].map((k) => a.map((v, n) => rings[i - 1][n] * (1 - k) + v * k)) : [a]);
   hips.add(part([[loft(her ? [[-.13, .1, .095], [-.06, .155, .124], [.05, .15, .122], [.07, .14, .114]] : [[-.13, .12, .11], [-.06, .18, .14], [.08, .18, .14]]), C.pants]], true, 0));
+  // the seat of her jeans: one soft shape, rounded behind with a shallow fold down the middle. It's all at the back, and nowhere wider than her hips
+  const seat = () => {
+    const S = THREE.MathUtils.smoothstep, g = loft(finer([[-.185, .12, .05], [-.172, .146, .09], [-.145, .161, .121], [-.11, .165, .139], [-.07, .161, .144], [-.02, .154, .135], [.05, .147, .119]]), 64), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (z >= 0) { p.setZ(i, 0); continue; }
+      const off = Math.min(1.3, Math.abs(Math.abs(x) - .082) / .082), fold = Math.exp(-((x / .032) ** 2)) * S(-y, -.01, .09), under = .062 * S(-y, .06, .18) * off * off;   // each side curves in underneath
+      p.setXYZ(i, x, y + under, z * (1 - .16 * fold) * (1 + .1 * Math.min(1, (x / .11) ** 2)));   // (fuller towards the sides than a plain oval, so it's one broad curve)
+    }
+    g.computeVertexNormals(); return g;
+  };
+  if (her) hips.add(part([[seat(), C.pants]], true, 0, (y) => THREE.MathUtils.smoothstep(-y, -.04, .02) * (1 - .7 * THREE.MathUtils.smoothstep(-y, .1, .15))));
 
   // his t-shirt, a size too big, with a stripe round it; hers, fitted and only down to the waist, with a star on the front
   const TEE = [[.018, .15, .123], [.03, .162, .134], [.09, .147, .122], [.16, .145, .12], [.26, .166, .13], [.33, .172, .126], [.39, .13, .1], [.43, .072, .07]];
