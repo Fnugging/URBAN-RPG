@@ -1,5 +1,5 @@
 // The map the game starts with: put a map saved from the World Builder after "export default". null is the blank ground.
-// "spawn" is where the player starts, [x, z, height]: at home, in the flat at the top of the corner walkup.
+// "spawn" is where the player starts, [x, z, height, the way they face in degrees (90: towards +x)]: upstairs at home, in the blue house at the end of Acorn Place, looking towards its front windows.
 export default {"format":"urban-map","version":1,"base":"flat-v1","units":"metres, degrees","items":[
 {"type":"brownstone","seed":11,"x":-21,"z":0,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"sidewalk","seed":11,"x":-21,"z":8.55,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
@@ -55,7 +55,7 @@ export default {"format":"urban-map","version":1,"base":"flat-v1","units":"metre
 {"type":"sidewalk","seed":777,"x":-35,"z":8.55,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"brownstoneMirrored","seed":777,"x":-35,"z":32.4,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"sidewalk","seed":777,"x":-35,"z":23.85,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
-{"type":"brownstone","seed":88,"x":-42,"z":0,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"clapboard","seed":1,"x":-42,"z":0,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"sidewalk","seed":88,"x":-42,"z":8.55,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"brownstoneMirrored","seed":88,"x":-42,"z":32.4,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"sidewalk","seed":88,"x":-42,"z":23.85,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
@@ -74,7 +74,7 @@ export default {"format":"urban-map","version":1,"base":"flat-v1","units":"metre
 {"type":"alleyWall","seed":16,"x":-48.1,"z":-11.8,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"alleyWall","seed":24,"x":-48.1,"z":44.2,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"alleyWall","seed":25,"x":-48.1,"z":51.2,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
-{"type":"alleyFenceTall","seed":1,"x":-45,"z":-4.4,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"alleyFenceTall","seed":1,"x":-45,"z":-5.2,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"alleyFenceTall","seed":2,"x":-45,"z":36.8,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"manhole","seed":1,"x":-39,"z":17.9,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"manhole","seed":2,"x":15,"z":14.5,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
@@ -156,4 +156,4 @@ export default {"format":"urban-map","version":1,"base":"flat-v1","units":"metre
 {"type":"road","seed":1,"plain":true,"points":[[-47.5,16.2],[0,16.2],[27.5,16.2],[60,16.2]]},
 {"type":"road","seed":2,"points":[[27.5,92.4],[27.5,52.4],[27.5,16.2],[27.5,-20],[27.5,-60]]},
 {"type":"road","seed":3,"plain":true,"points":[[-47.5,73.8],[0,73.8],[27.5,73.8],[60,73.8]]}
-],"terrain":[],"changes":{},"spawn":[14.6,4.4,10.56]};
+],"terrain":[],"changes":{},"spawn":[-41.3,-1.2,5.3,0]};

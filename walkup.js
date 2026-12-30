@@ -28,6 +28,8 @@ const C = {
 const CUT = 1.7, SLANT = { x: HALF - CUT / 2, z: FRONT - CUT / 2, turn: Math.PI / 4 }, LONGWISE = CUT / Math.SQRT2, ENTRY = { w: 1.25, h: 2.25 };
 const FACADE = [[-1.1, .85], [1.3, .9]], FLANK = [[-4.9, 1.3]], PANE = [.95, 2.5];
 const COLUMNS = [-3.55, -1.2, 1.2, 3.55], OPEN = -1.2;   // the front windows, and the one in the flat that stands open on the fire escape
+// Whether anyone can get into the flat at the top. While it's false its door and its window on the fire escape are shut and can't be opened, and its windows are ordinary ones, not to be seen through; everything in it is still there.
+const FLAT_OPEN = false;
 const SIDE = [[-7.1, 1], [-5.35, 0], [-3.6, 1], [-.7, 1], [1.3, 0], [3.5, 1]];   // the side's, along it towards the back; 0 is bricked up
 const DOOR = { x: -3.3, w: 1.2, h: 2.25 }, FLAT = { x: -2.35, w: 1.3, h: 2.15 };   // the front door and the flat's
 const SHOP = { left: [-2.1, -1.75, 2.95, 7.6, 1.9], aisle: [.1, .75, 3.7, 6.6, 1.45], counter: [2.65, 3.2, 3.2, 5.5, 1.0], chest: [3.55, 4.3, .1, 1.7, .9], coolers: [-.1, 3.3, -1.2, -.5, 2.3], island: [1, 2.3, .8, 1.4, 1.2] };   // the shop's shelves and so on: [x0, x1, z0, z1, height]
@@ -76,6 +78,7 @@ export const walkupSolid = (() => {
   piece(PIECES.leaves, OPEN - W, OPEN + W, F - .75, F - T, .01, G4); list[list.length - 1][10] = lift(G4 + 2.55);   // the open window's two halves: nothing to walk into, but they fade as well
   add(-HALF, HALF, BACK, F, ROOF, CEIL);
   add(OPEN - W, OPEN + W, F - T, F, G4 + 2.55, G4 + .6); list[list.length - 1][8] = 'air';   // the camera stays in when he climbs out of the window
+  if (!FLAT_OPEN) wall(OPEN - W, OPEN + W, F - T, F, G4 + 2.55, G4 + .6);
   add(-HALF, HALF + OVER, F - .5, F + OVER, TOP, TOP - 1); add(HALF - .5, HALF + OVER, BACK, F, TOP, TOP - 1); add(-HALF, -HALF + .3, BACK, F, TOP, ROOF); add(-HALF, HALF, BACK, BACK + .3, TOP, ROOF);
   const [a, b, c] = FLOORS, D = DEPTH, S = STAIR;
   add(-LONG, LONG, F, F + D, a, a - .1);
@@ -103,7 +106,7 @@ export const walkupSolid = (() => {
   list.home = [[-IN, IN, LAND + .1, F - T, lift(G4), lift(CEIL)], [WELL + .1, IN, BED_BACK, LAND - .1, lift(G4), lift(CEIL)]];
   // doors, hung on their left side as you go in: where the middle is, the way you go in (turn 0: towards -z), width and height. way: 1 if it only opens inwards. wide: how far it opens, if not as far as most
   // leads: a door that takes him somewhere else instead of opening, [x, z, height, the way he then faces]; says: the word for it. The building's front door and his flat's lead to each other
-  list.doors = [{ x: SLANT.x - .07, z: SLANT.z - .07, turn: SLANT.turn, y: lift(0), w: ENTRY.w, h: ENTRY.h, color: C.red, dark: 0x9c1f3a, window: true }, { x: DOOR.x, z: F - T / 2, turn: 0, y: lift(0), w: DOOR.w, h: DOOR.h, color: C.door, dark: C.doorDark, window: true, way: 1, says: 'Enter', leads: [FLAT.x, LAND + 1.1, lift(G4), .6] }, { x: FLAT.x, z: LAND, turn: Math.PI, y: lift(G4), w: FLAT.w, h: FLAT.h, color: C.red, dark: 0x9c1f3a, way: 1, says: 'Exit', leads: [DOOR.x, F + 1.5, lift(0), Math.PI / 2] },
+  list.doors = [{ x: SLANT.x - .07, z: SLANT.z - .07, turn: SLANT.turn, y: lift(0), w: ENTRY.w, h: ENTRY.h, color: C.red, dark: 0x9c1f3a, window: true }, { x: DOOR.x, z: F - T / 2, turn: 0, y: lift(0), w: DOOR.w, h: DOOR.h, color: C.door, dark: C.doorDark, window: true, way: 1, says: 'Enter', locked: !FLAT_OPEN, leads: [FLAT.x, LAND + 1.1, lift(G4), .6] }, { x: FLAT.x, z: LAND, turn: Math.PI, y: lift(G4), w: FLAT.w, h: FLAT.h, color: C.red, dark: 0x9c1f3a, way: 1, says: 'Exit', leads: [DOOR.x, F + 1.5, lift(0), Math.PI / 2] },
     { x: (ARCH[0] + ARCH[1]) / 2, z: LAND, turn: 0, y: lift(G4), w: ARCH[1] - ARCH[0], h: FLAT.h, color: C.cream, dark: 0xc9a06a, way: 1, wide: 1.55 }];
   return list;
 })();
@@ -160,8 +163,8 @@ export function walkupGeometry({ seed = 1 } = {}) {
   }
   const blind = (m, w, h) => { box(m, C.brickDark, -w / 2, w / 2, 0, h, 0, .025, .03); box(m, C.sill, -w / 2 - .16, w / 2 + .16, -.17, 0, 0, .2); box(m, C.lintel, -w / 2 - .22, w / 2 + .22, h + .06, h + .36, 0, .16); };   // bricked up long ago
   for (const y of FLOORS) {
-    for (const x of COLUMNS) windowAt(put(front, x, y + .6, 0), 1.08, 1.95, { cool: y !== G4 && Math.abs(x) > 2 && rand() < .55, sill: Math.abs(x) > 2, through: y === G4, open: y === G4 && x === OPEN });
-    for (const [x, open] of SIDE) if (open) windowAt(put(side, x, y + .6, 0), 1.08, 1.95, { cool: y !== G4 && rand() < .4, through: y === G4 && seen.includes(x) }); else blind(put(side, x, y + .6, 0), 1.0, 1.95);
+    for (const x of COLUMNS) windowAt(put(front, x, y + .6, 0), 1.08, 1.95, { cool: y !== G4 && Math.abs(x) > 2 && rand() < .55, sill: Math.abs(x) > 2, through: FLAT_OPEN && y === G4, open: FLAT_OPEN && y === G4 && x === OPEN });
+    for (const [x, open] of SIDE) if (open) windowAt(put(side, x, y + .6, 0), 1.08, 1.95, { cool: y !== G4 && rand() < .4, through: FLAT_OPEN && y === G4 && seen.includes(x) }); else blind(put(side, x, y + .6, 0), 1.0, 1.95);
     for (const x of [-2.7, 0, 2.7]) windowAt(at(x, y + .6, BACK, Math.PI), 1.08, 1.95);
   }
 

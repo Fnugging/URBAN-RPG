@@ -109,9 +109,9 @@ function flyCamera(dt) {   // WASD or arrows, Q/E down and up, Shift faster, rig
   const d = Math.min(120, p.y / Math.max(.15, -sp) * cp);   // where the view meets the ground, for the shadows
   focus.set(p.x - sy * d, 0, p.z - cy * d); focus.y = land.surfaceY(focus.x, focus.z);
 }
-function teleport(x, z, height) {   // stands back across the street from a spot, low down, looking up at it
+function teleport(x, z, height, way) {   // stands back across the street from a spot, low down, looking up at it
   const y = land.surfaceY(x, z);
-  camera.position.set(x, Math.max(y, land.surfaceY(x, z + 17)) + 3, z + 17); camera.lookAt(x, y + 4.6, z); freeCam.set(TUNE.freeCam); player.place(x, z, height);
+  camera.position.set(x, Math.max(y, land.surfaceY(x, z + 17)) + 3, z + 17); camera.lookAt(x, y + 4.6, z); freeCam.set(TUNE.freeCam); player.place(x, z, height, way === undefined ? undefined : THREE.MathUtils.degToRad(way));
 }
 
 // ---------- World Builder ----------

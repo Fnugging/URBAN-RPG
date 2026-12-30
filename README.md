@@ -18,7 +18,8 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `character.js`: the player's character, male or female, how it's drawn and how it moves
 - `creator.js`, `creator.css`: the character creation menu. It lists whatever hairstyles, faces and so on `character.js` has
 - `player.js`: the controls and the camera that follows
-- `walkup.js`: the corner walkup: the bodega, the hall and stairs, and the main character's flat at the top
+- `clapboard.js`: the small, worn blue house at the wall end of Acorn Place, the main character's home, with two floors to walk round
+- `walkup.js`: the corner walkup: the bodega, the hall and stairs, and a furnished flat at the top, locked for now (`FLAT_OPEN`)
 - `tenement.js`: the corner tenement across the street from it, with a corner shop that hasn't been given a business yet
 - `shopflats.js`: the brick apartment buildings round the corner from that, each with two small shops to walk into: pasta, flowers, tattoos, noodles, records and a barber. Three looks, by `seed`
 - `townhouse.js`: the flat-fronted brick houses round the corner from the walkup. Four looks, by `seed`

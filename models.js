@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { brownstoneGeometry, brownstoneSolid, roundBrownstoneSolid, yardWallGeometry, yardWallSolid, WIDTH } from './brownstone.js';
 import { townhouseGeometry, townhouseSolid } from './townhouse.js';
+import { clapboardGeometry, clapboardSolid } from './clapboard.js';
 import { walkupGeometry, walkupSolid, WALKUP_WIDTH } from './walkup.js';
 import { shopflatsGeometry, shopflatsSolid, SHOPFLATS_WIDTH } from './shopflats.js';
 import { tenementGeometry, tenementSolid, TENEMENT_WIDTH } from './tenement.js';
@@ -41,6 +42,7 @@ export const MODELS = {
   roundBrownstone: { name: 'Brown brick brownstone', category: 'Buildings', search: 'house row townhouse stoop new york fence gate round bay bow iron', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: roundBrownstoneSolid, build: (o) => brownstoneGeometry({ ...o, round: true }) },
   roundBrownstoneMirrored: { name: 'Brown brick brownstone, mirrored', category: 'Buildings', search: 'house row townhouse stoop new york fence gate round bay bow iron opposite flipped', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: mirroredSolid(roundBrownstoneSolid), build: mirrored((o) => brownstoneGeometry({ ...o, round: true })) },
   townhouse: { name: 'Townhouse', category: 'Buildings', search: 'house row brick flat stoop iron railing new york greek', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: townhouseSolid, build: townhouseGeometry },
+  clapboard: { name: 'Clapboard house', category: 'Buildings', search: 'house row blue wood siding shabby old stoop fence', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: clapboardSolid, build: clapboardGeometry },
   walkup: { name: 'Corner walkup', category: 'Buildings', search: 'apartment tenement bodega deli shop fire escape home brick', rooted: true, join: { brownstone: [[(WIDTH + WALKUP_WIDTH) / 2, 0]] }, solid: walkupSolid, build: walkupGeometry },
   tenement: { name: 'Corner tenement', category: 'Buildings', search: 'apartment corner shop store awning fire escape brick sandstone arched', rooted: true, join: { brownstoneMirrored: [[-(WIDTH + TENEMENT_WIDTH) / 2, 0]] }, solid: tenementSolid, build: tenementGeometry },
   shopflats: { name: 'Flats over shops', category: 'Buildings', search: 'apartment row shop store storefront awning fire escape brick cornice tenement', rooted: true, row: SHOPFLATS_WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: shopflatsSolid, build: shopflatsGeometry },
@@ -69,6 +71,7 @@ export const objMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatSh
 // Things that light up at dusk. A model's optional `glow` attribute says which of its corners do: 0 doesn't, otherwise a kind plus a
 // number from 0 to 1 that is the window's own, so that each keeps its own hours:
 //   1 glass, 2 the shine on it (they go on and off together, by that number), 3 a lit room's walls and furniture, 4 an indoor lamp, always on; 5 a street lamp
+//   (4.55: the same as 4, but steady, with no flicker at all)
 //   (3.61 to 3.9 and 4.61 to 4.9: the same as 3 and 4, on furniture. The last two digits are the number of the piece, and its outlines are that below 0)
 export const clock = { value: 0 };   // seconds
 export const gone = { value: new Float32Array(32) };   // how far each piece of furniture has faded, 0 to 1, to see him past it
@@ -103,7 +106,7 @@ objMat.onBeforeCompile = (s) => {
       vec3 lamp = vec3(1., .52, .1);   // every lit window is the same warm yellow
       if (kind > 3.5) on = 1.;
       if (kind > 4.5) lamp = vec3(1., .19, .01);
-      lamp *= .94 + .06 * sin(clock * 7. + me * 40.) * sin(clock * 2.3 + me * 9.);
+      if (abs(id - .55) > .002) lamp *= .94 + .06 * sin(clock * 7. + me * 40.) * sin(clock * 2.3 + me * 9.);
       if (kind > 1.5 && kind < 2.5) lamp *= 1.25;
       vLit = vec4(lamp, on);
     }`);
