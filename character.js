@@ -384,15 +384,15 @@ export const PIERCINGS = {
 // ---- glasses ----
 // Made round the eyes and never bent to the head, so round ones stay round on a long face. Each gives half a lens's width and height, how square it is (2: an oval, more: squarer),
 // and how thick the frame is at u and v, which go from -1 to 1 outwards and upwards. Also, if need be:
-// shape: moves a point of the lens. metal: the frame below the brow is thin metal. hinge: how high up the arms are fixed
-const wing = (u, v) => Math.max(0, u) * Math.max(0, v);   // 1 at the top outer corner
+// shape: moves a point of the lens. drawn: instead of all that, the outline by hand, as points anticlockwise from the outer side: x and y of the lens, then of the frame's outer edge. metal: the frame below the brow is thin metal. hinge: how high up the arms are fixed
 export const GLASSES = {
   none: { name: 'None' },
   round: { name: 'Round', w: .067, h: .067, n: 2, thick: () => .0085 },
-  horn: { name: 'Horn-Rim', w: .069, h: .056, n: 3.6, thick: (u, v) => .0125 + .006 * Math.max(0, v) + .009 * wing(u, v), shape: (x, y, u, v) => [x * (1 + .07 * v), y + .005 * wing(u, v)], hinge: .032, arm: .012 },
   square: { name: 'Square', w: .064, h: .062, n: 7, thick: () => .0115 },
   oversized: { name: 'Oversized', w: .086, h: .081, n: 2.7, thick: () => .0115 },
-  cateye: { name: 'Cat-Eye', w: .069, h: .049, n: 2.5, thick: (u, v) => .009 + .02 * wing(u, v) ** 1.5, shape: (x, y, u, v) => [x + .012 * wing(u, v), y + .017 * Math.max(0, u) ** 2 * (1 + v) + .004 * v], hinge: .042 },
+  cateye: { name: 'Cat-Eye', only: 'female', w: .069, hinge: .05, drawn: [   // swept up and out to a point, heavy along the top and round below
+    [.071, .01, .081, .014], [.08, .046, .108, .074], [.052, .047, .062, .069], [.012, .041, .012, .055], [-.03, .034, -.031, .046], [-.058, .024, -.064, .034],
+    [-.067, .002, -.077, .004], [-.058, -.026, -.066, -.031], [-.033, -.046, -.037, -.055], [.002, -.052, .003, -.062], [.036, -.043, .041, -.053], [.059, -.021, .068, -.027]] },
   oval: { name: 'Oval', w: .07, h: .046, n: 2, thick: () => .0085 },
   rectangle: { name: 'Rectangle', w: .071, h: .042, n: 8, thick: () => .01 },
   browline: { name: 'Browline', w: .067, h: .056, n: 2.8, metal: true, thick: (u, v) => v > .3 ? .021 : .006, shape: (x, y, u, v) => [x * (1 + .05 * v), y], hinge: .045, arm: .01 },
@@ -401,7 +401,7 @@ export const GLASSES = {
 function rim(points, thick, deep, s, open = false) {
   const n = points.length, p = [], at = [];
   points.forEach(([x, y, u, v], i) => {
-    const a = points[open ? Math.max(0, i - 1) : (i + n - 1) % n], b = points[open ? Math.min(n - 1, i + 1) : (i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = thick(u, v), X = x + (b[1] - a[1]) / l * t, Y = y - (b[0] - a[0]) / l * t;
+    const a = points[open ? Math.max(0, i - 1) : (i + n - 1) % n], b = points[open ? Math.min(n - 1, i + 1) : (i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = points[i][4] ? 0 : thick(u, v), [X, Y] = points[i][4] || [x + (b[1] - a[1]) / l * t, y - (b[0] - a[0]) / l * t];
     p.push(s * x, y, deep, s * X, Y, deep, s * X, Y, -deep, s * x, y, -deep);
     if (open && i === n - 1) return;
     for (let k = 0; k < 4; k++) { const q = i * 4 + k, w = i * 4 + (k + 1) % 4, e = (i + 1) % n * 4 + k, r = (i + 1) % n * 4 + (k + 1) % 4; at.push(...(s > 0 ? [q, w, e, w, r, e] : [q, e, w, w, e, r])); }
@@ -409,9 +409,10 @@ function rim(points, thick, deep, s, open = false) {
   if (open) { const e = (n - 1) * 4, ends = [0, 2, 1, 0, 3, 2, e, e + 1, e + 2, e, e + 2, e + 3]; for (let i = 0; i < 12; i += 3) at.push(ends[i], ...(s > 0 ? [ends[i + 1], ends[i + 2]] : [ends[i + 2], ends[i + 1]])); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(at); g.computeVertexNormals(); return g;
 }
-// A whole pair, in these colours. eye: where the left eye is. ear: a point on the side of the head, by the top of the ear
-function spectacles({ w, h, n, thick, shape = (x, y) => [x, y], metal, hinge = .016, arm = .0085 }, colour, eye, ear) {
-  const N = 56, bow = (c) => Math.sign(c) * Math.abs(c) ** (2 / n), points = Array.from({ length: N }, (_, i) => { const a = i / N * Math.PI * 2, u = bow(Math.cos(a)), v = bow(Math.sin(a)); return [...shape(w * u, h * v, u, v), u, v]; });
+// A whole pair, in these colours. eye: where the left eye is. ear: where the arms end, on the side of the head by the top of the ear (or, under long hair, sooner and further in)
+function spectacles({ w, h, n, thick, shape = (x, y) => [x, y], drawn, metal, hinge = .016, arm = .0085 }, colour, eye, ear) {
+  const N = 56, bow = (c) => Math.sign(c) * Math.abs(c) ** (2 / n), through = (k) => new THREE.CatmullRomCurve3(drawn.map((p) => new THREE.Vector3(p[k], p[k + 1], 0)), true, 'catmullrom', .5), curves = drawn && [through(0), through(2)];
+  const points = drawn ? Array.from({ length: 72 }, (_, i) => { const [p, q] = curves.map((c) => c.getPoint(i / 72)); return [p.x, p.y, 0, 0, [q.x, q.y]]; }) : Array.from({ length: N }, (_, i) => { const a = i / N * Math.PI * 2, u = bow(Math.cos(a)), v = bow(Math.sin(a)); return [...shape(w * u, h * v, u, v), u, v]; });
   const x = Math.max(eye[0] + .003, w * 1.05 + .017), [, y] = eye, z = eye[2] + .053, SILVER = 0xc9cfe2, list = [], put = (g, hex = colour) => list.push([g, hex]);
   const outer = Math.max(...points.map((p) => p[0])), inner = Math.min(...points.map((p) => Math.abs(p[1] - .016) < .02 ? p[0] : 0));
   for (const s of [-1, 1]) {
@@ -477,7 +478,7 @@ function build(root, look) {
   const [lx, ly, lz] = place(...LOBE), earrings = wears(true).map((g) => { g.computeBoundingBox(); const s = Math.sign(g.boundingBox.min.x + g.boundingBox.max.x); return [g.translate(s * (lx - LOBE[0] - (style.long ? .038 : 0)), ly - LOBE[1], lz - LOBE[2]), her ? C.earrings : C.metal]; });
   if (earrings.length) head.add(part(earrings));   // moved to where the ears are, but not bent
   for (const a of worn) { const { on, plain, build } = ACCESSORIES[a]; ({ head, chest })[on].add((on === 'head' ? fit : part)(build(C), !plain)); }
-  const frames = of(GLASSES, 'glasses'); if (frames.w) head.add(part(spectacles(frames, C.frames, place(.082, .235, .183), place(.226, .235, -.02)), true, .19, () => .36));
+  const frames = of(GLASSES, 'glasses'); if (frames.w) head.add(part(spectacles(frames, C.frames, place(.082, .235, .183), place(...(style.long ? [.15, .235, .06] : [.226, .235, -.02]))), true, .19, () => .36));
   const eyes = [-1, 1].map((s) => joint(head, ...place(s * .082, .235, .183),
     part([[blob(0, 0, 0, .056 * eye.wide, .072 * eye.tall, .03), WHITE]]),
     part([[blob(-s * .012, -.006, .026, .031, Math.min(.041, .062 * eye.tall), .01), C.eyes], [blob(-s * .012, -.006, .032, .016, Math.min(.024, .042 * eye.tall), .008), INK]], false),
