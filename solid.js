@@ -8,6 +8,8 @@ import { roadSurface } from './roads.js';
 
 export const STEP = .36, TALL = 1.85, SWING = 1.72, FOOT = .15;   // FOOT: how far past an edge he can still stand. SWING: how far doors open
 
+const solidOf = ({ solid = [] }, seed) => typeof solid === 'function' ? solid(seed) : solid;   // (some models are built differently inside, by seed)
+
 export function createSolids(surfaceY, bounds) {
   let homes = [], boxes = [], ladders = [], doors = [], tight = [], asphalt = () => 0;
   const toLocal = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return [dx * b.c - dz * b.s, dx * b.s + dz * b.c]; };
@@ -27,7 +29,7 @@ export function createSolids(surfaceY, bounds) {
     set(items, models) {
       homes = []; boxes = []; ladders = []; doors = []; tight = []; asphalt = roadSurface(items.filter((o) => o.type === 'road'));
       for (const o of items) {
-       const list = o.points ? [] : models[o.type].solid || [], whole = { x: o.x, z: o.z, turn: o.yaw * Math.PI / 180 };
+       const list = o.points ? [] : solidOf(models[o.type], o.seed), whole = { x: o.x, z: o.z, turn: o.yaw * Math.PI / 180 };
        for (const l of list.ladders || []) { const p = place(l.x, l.z, l.turn, whole); ladders.push({ ...p, c: Math.cos(p.turn), s: Math.sin(p.turn), bottom: o.y + l.bottom, top: o.y + l.top }); }
        for (const [x0, x1, z0, z1, bottom, top] of list.tight || []) { const p = place((x0 + x1) / 2, (z0 + z1) / 2, 0, whole); tight.push({ ...p, c: Math.cos(p.turn), s: Math.sin(p.turn), hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, bottom: o.y + bottom, top: o.y + top }); }
        if (list.home) {   // (in the world's own directions: for a building turned by quarters)

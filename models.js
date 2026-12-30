@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { brownstoneGeometry, brownstoneSolid, WIDTH } from './brownstone.js';
 import { townhouseGeometry, townhouseSolid } from './townhouse.js';
 import { walkupGeometry, walkupSolid, WALKUP_WIDTH } from './walkup.js';
+import { shopflatsGeometry, shopflatsSolid, SHOPFLATS_WIDTH } from './shopflats.js';
 import { tenementGeometry, tenementSolid, TENEMENT_WIDTH } from './tenement.js';
 import { cornerGeometry, cornerSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, lampSolid, manholeGeometry, manholeSolid } from './street.js';
 import { alleyWallGeometry, alleyWallSolid, alleyFenceGeometry, alleyFenceSolid } from './alley.js';
@@ -40,6 +41,7 @@ export const MODELS = {
   townhouse: { name: 'Townhouse', category: 'Buildings', search: 'house row brick flat stoop iron railing new york greek', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: townhouseSolid, build: townhouseGeometry },
   walkup: { name: 'Corner walkup', category: 'Buildings', search: 'apartment tenement bodega deli shop fire escape home brick', rooted: true, join: { brownstone: [[(WIDTH + WALKUP_WIDTH) / 2, 0]] }, solid: walkupSolid, build: walkupGeometry },
   tenement: { name: 'Corner tenement', category: 'Buildings', search: 'apartment corner shop store awning fire escape brick sandstone arched', rooted: true, join: { brownstoneMirrored: [[-(WIDTH + TENEMENT_WIDTH) / 2, 0]] }, solid: tenementSolid, build: tenementGeometry },
+  shopflats: { name: 'Flats over shops', category: 'Buildings', search: 'apartment row shop store storefront awning fire escape brick cornice tenement', rooted: true, row: SHOPFLATS_WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: shopflatsSolid, build: shopflatsGeometry },
   sidewalk: { name: 'Sidewalk', category: 'Street', search: 'pavement curb kerb drain slate path', rooted: true, row: WIDTH, join: { brownstone: [[0, 8.55]], brownstoneMirrored: [[0, 8.55]], townhouse: [[0, 8.55]] }, solid: sidewalkSolid, build: sidewalkGeometry },
   sidewalkCut: { name: 'Sidewalk with curb cut', category: 'Street', search: 'pavement kerb ramp slope end', rooted: true, join: { sidewalk: [[-WIDTH, 0]] }, solid: sidewalkCutSolid, build: (o) => sidewalkGeometry({ ...o, cut: true }) },
   sidewalkCutMirrored: { name: 'Sidewalk with curb cut, mirrored', category: 'Street', search: 'pavement kerb ramp slope end opposite flipped', rooted: true, join: { sidewalk: [[WIDTH, 0]] }, solid: mirroredSolid(sidewalkCutSolid), build: mirrored((o) => sidewalkGeometry({ ...o, cut: true })) },

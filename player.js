@@ -7,6 +7,7 @@ import { createCharacter } from './character.js';
 import { gone, peek, dark } from './models.js';
 import { TALL } from './solid.js';
 import { PIECES } from './walkup.js';
+import { LOW_PIECES } from './shopflats.js';
 
 const WALK = 2.3, RUN = 5.6, SPRINT = 8.6, BREATH = 5, REST = 4,   // seconds of sprinting, and to get his breath back
   BACKING = .65, TURN = Math.PI, RADIUS = .45,   // BACKING: how much slower he goes backwards
@@ -16,7 +17,7 @@ const NEAREST = 1.4, EYES = 1.5;   // how near the camera comes before it goes i
 const FEEL = [.07, .14, .22, .31, .41, .52, .64, .78, .92];   // how far round to either side of the camera, as angles
 
 const GHOST = .3;   // how much is left of the furniture at home when it's in the way of the camera, 0 to 1
-const SOLID = { [PIECES.couch]: 1.2, [PIECES.tv]: 1.5, [PIECES.shelf]: 1.2, [PIECES.bed]: 1.2, [PIECES.dresser]: 1.35 };   // the furniture at home that stays solid while the camera is higher than this above the floor
+const SOLID = { [PIECES.couch]: 1.2, [PIECES.tv]: 1.5, [PIECES.shelf]: 1.2, [PIECES.bed]: 1.2, [PIECES.dresser]: 1.35, ...Object.fromEntries(LOW_PIECES.map((n) => [n, 1.2])) };   // the furniture at home, and in the small shops, that stays solid while the camera is higher than this above the floor
 const KITCHEN = [PIECES.counter, PIECES.fridge];   // only fades when his back is to it
 const LOWEST = -1.5, HIGHEST = 1.2, SKY = .6;   // how far the camera tilts, looking up and down. SKY: how far up it looks before he vanishes, out of the way
 export function createPlayer(scene, camera, solids, keys) {

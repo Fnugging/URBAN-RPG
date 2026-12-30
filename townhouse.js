@@ -14,7 +14,7 @@ const STEPS = 6, RISE = FLOOR / STEPS, RUN = .37, LAND = .85, INNER = 1.02, FOOT
 const RAIL = .92, slope = (z) => FLOOR - Math.max(0, z - LAND + .1) * RISE / RUN;   // the line of the steps, which the railings follow
 
 const LOOKS = [   // brick, a lighter one, a darker one, and the door
-  [0xc65a34, 0xdf7a4c, 0x95392c, 0x2f55b8], [0xb13a30, 0xcf5644, 0x7f2430, 0xe0263c], [0xd0805a, 0xe89f76, 0xa3553f, 0xf5b021],
+  [0xc65a34, 0xdf7a4c, 0x95392c, 0x2f55b8], [0xb13a30, 0xcf5644, 0x7f2430, 0xe0263c], [0xd0805a, 0xe89f76, 0xa3553f, 0xf5b021], [0x9a4a4e, 0xb86662, 0x6e3040, 0x0a8f56],
 ];
 const C = {
   trim: 0x4d3050, trimLight: 0x74506e, trimDark: 0x33203c, base: 0x8a5660, baseLight: 0xa87072, step: 0xc79482, riser: 0x7a4a56, roof: 0x43365f,
