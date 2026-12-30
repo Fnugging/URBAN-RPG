@@ -1,6 +1,6 @@
 // ---------- The street: sidewalk, manhole cover and lamp ----------
 import * as THREE from 'three';
-import { shapes, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
+import { shapes, lettering, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
 
 const SLATE = [0x5b7da8, 0x53749e, 0x6486b1, 0x4c6c95], JOINT = 0x2a3860, CURB = 0x7b9bc4, CURB_FACE = 0x4f6f9b;
 
@@ -167,4 +167,27 @@ export function lampGeometry() {
   out.rotateY(Math.PI / 2);
   out.userData.lamp = LAMP;
   return out;
+}
+
+// ---- Street signs ----
+// Two thin green name plates, held out from a lamppost just over head height: `along` points to -x, beside the street that goes that way, and `across` to -z. Each has its name on both faces.
+// Put them exactly where the lamppost is. They start clear of its column, and brackets reach across to it.
+const PLATE = 0x006446, PLATE_SIDE = 0x004a34, PLATE_EDGE = 0xffe9bd;
+export function signGeometry({ along, across }) {
+  const kit = shapes({ bend(v) { v.y += PAVEMENT; } }), { box, at, add } = kit, SIZE = .2, THICK = .016, GAP = .13;
+  for (const [name, y, turn] of [[along, 3.02, 0], [across, 3.46, Math.PI / 2]]) {
+    const half = name.length * .115 + .06, out = GAP + half, x = turn ? 0 : -out, z = turn ? -out : 0;
+    kit.piece = 31; box(at(x, 0, z, turn), PLATE_SIDE, -half, half, y, y + .36, -THICK, THICK, -.014);
+    for (const h of [y + .05, y + .27]) {   // a ring round the post, and an arm to the plate
+      add(new THREE.CylinderGeometry(.085, .085, .05, 10).translate(0, h + .02, 0), IRON_LIGHT, at(0, 0, 0), -.012);
+      box(at(turn ? 0 : -GAP, 0, turn ? -GAP : 0, turn ? -Math.PI / 2 : 0), IRON_LIGHT, -.05, .08, h, h + .04, -.03, .03, -.01);
+    }
+    kit.piece = 0;
+    for (const face of [0, Math.PI]) {
+      const m = at(x, 0, z, turn + face); box(m, PLATE_EDGE, -half + .022, half - .022, y + .022, y + .338, 0, THICK + .004, 0);
+      kit.light = 3.5; box(m, PLATE, -half + .042, half - .042, y + .042, y + .318, 0, THICK + .008, 0);   // (they catch the light, to be read at dusk)
+      lettering(kit, m.clone().scale(new THREE.Vector3(1, 1, .2)), name, SIZE, PLATE_EDGE, y + .08, (THICK + .002) / .2, null); kit.light = 0;
+    }
+  }
+  return kit.finish();
 }

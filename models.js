@@ -19,7 +19,7 @@ import { townhouseGeometry, townhouseSolid } from './townhouse.js';
 import { walkupGeometry, walkupSolid, WALKUP_WIDTH } from './walkup.js';
 import { shopflatsGeometry, shopflatsSolid, SHOPFLATS_WIDTH } from './shopflats.js';
 import { tenementGeometry, tenementSolid, TENEMENT_WIDTH } from './tenement.js';
-import { cornerGeometry, cornerSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, sidewalkEndGeometry, sidewalkEndSolid, lampSolid, manholeGeometry, manholeSolid } from './street.js';
+import { cornerGeometry, cornerSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, sidewalkEndGeometry, sidewalkEndSolid, lampSolid, signGeometry, manholeGeometry, manholeSolid } from './street.js';
 import { alleyWallGeometry, alleyWallSolid, alleyFenceGeometry, alleyFenceSolid, tallFenceSolid } from './alley.js';
 
 // A model the other way round, left for right: for the far side of a street, where its doors then face the ones across from them.
@@ -56,6 +56,8 @@ export const MODELS = {
   yardWall: { name: 'Short brick wall', category: 'Street', search: 'low garden yard brownstone fence brown', rooted: true, solid: yardWallSolid, build: yardWallGeometry },
   manhole: { name: 'Manhole cover', category: 'Street', search: 'sewer drain lid iron hole road', rooted: true, solid: manholeSolid, build: manholeGeometry },
   lamp: { name: 'Street lamp', category: 'Street', search: 'light lamppost lantern', rooted: true, join: { sidewalk: [[-3.5, 2.8], [3.5, 2.8]] }, reach: 1.8, solid: lampSolid, build: lampGeometry },
+  signAcorn: { name: 'Street signs, Acorn Place and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], build: () => signGeometry({ along: 'ACORN PL', across: 'CARP ST' }) },
+  signMaple: { name: 'Street signs, Maple Place and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], build: () => signGeometry({ along: 'MAPLE PL', across: 'CARP ST' }) },
 };
 
 // category -> its models' keys, as the World Builder lists them
