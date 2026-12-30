@@ -54,7 +54,7 @@ export const clapboardSolid = (() => {
   add(-HALF, DOOR_X - INNER, F, F + END - .25, CHEEK);
   add(FENCE[0], FENCE[1], F + END - .05, F + END + .05, 1.3);
   add(-HALF, HALF, F - .4, F + .72, TOP, EAVES + .1); add(-HALF, HALF, BACK, BACK + .3, EAVES + .75);
-  add(1.3, 2.3, -2.8, -1.9, EAVES + 1.9);
+  add(1.3, 2.3, -2.8, -1.9, EAVES + 1.9, EAVES);   // (the chimney: only on the roof, not down through the rooms)
   list.home = [[-IN, IN, REAR, F - T, lift(FLOOR), lift(CEIL)], [-IN, IN, REAR, F - T, lift(UP), lift(CEIL2)]];
   list.well = [-IN, STAIR.x, STAIR.z1, STAIR.open, lift(FLOOR), lift(CEIL2)];   // (open from the one floor to the other)
   list.doors = [{ x: DOOR_X, z: F - .06, turn: 0, way: 1, y: lift(FLOOR), w: DOOR.w, h: DOOR.h, color: C.redFaded, dark: C.redFadedDark, fan: true }];   // (it only opens inwards)

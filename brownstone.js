@@ -155,10 +155,11 @@ export function brownstoneGeometry({ seed = 1, round = false } = {}) {
   }
 
   // ---- windows: chunky dark sashes in a cream surround, flat blue glass with a cartoon shine ----
-  function windowAt(m, w, h, { hood = true, sill = true, bars = w > 1 } = {}) {
+  function windowAt(m, w, h, { hood = true, sill = true, bars = w > 1, share = null } = {}) {
     const x = w / 2, f = Math.min(.13, w * .14);
     box(m, C.cream, -x - .13, x + .13, -.02, h + .12, 0, .06, .05);
-    const own = .02 + .96 * rand();   // which window this is: it lights up in its own time
+    let own = .02 + .96 * rand();   // which window this is: it lights up in its own time,
+    if (share) own = share.own ??= own;   // or along with the others that share its room
     kit.light = 1 + own; box(m, C.glass, -x, x, 0, h, 0, .08, 0);
     const g = Math.min(w * .3, .4), y = h * .12;   // the shine: one slanting stroke
     kit.light = 2 + own; slab(m, C.shine, [[-x * .75, y], [-x * .75 + g * .55, y], [-x * .75 + g * 1.35, y + h * .26], [-x * .75 + g * .8, y + h * .26]], 0, .088, 0);
@@ -170,7 +171,7 @@ export function brownstoneGeometry({ seed = 1, round = false } = {}) {
     if (hood) lintel(new THREE.Matrix4().multiplyMatrices(m, at(0, h + .14, 0)), w);
   }
   for (const [i, [y, h]] of ROWS.entries()) {
-    onBay(() => { for (const f of bayFaces) windowAt(f.m(y), f.w, h); });
+    const room = {}; onBay(() => { for (const f of bayFaces) windowAt(f.m(y), f.w, h, { share: room }); });   // a bay is one room, so its panes light up together
     if (i) windowAt(at(DOOR_X, y, FRONT), 1.3, h);
   }
   onBay(() => windowAt(round ? at(0, .35, .1) : at(BAY.x, .35, FRONT + BAY.out + .1), 1.3, .72, { hood: false, sill: false }));   // the basement's

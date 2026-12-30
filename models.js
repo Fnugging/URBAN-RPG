@@ -93,13 +93,13 @@ dark.renderOrder = 9; dark.frustumCulled = false; dark.visible = false;
 objMat.onBeforeCompile = (s) => {
   s.uniforms.clock = clock; s.uniforms.gone = gone; Object.assign(s.uniforms, peekUniforms);
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-    attribute float glow; uniform float clock, gone[32]; varying vec4 vLit; varying float vRoom, vGone, vProp; varying vec3 vPlace;
+    attribute float glow; uniform float clock, gone[32]; varying vec4 vLit; varying float vRoom, vGone, vProp, vWhole; varying vec3 vPlace;
     float dice(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453); }`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
     vPlace = (modelMatrix * vec4(transformed, 1.)).xyz; vLit = vec4(0.); vRoom = glow > 2.99 && glow < 4. ? 1. : 0.;
-    int piece = int(floor((fract(glow) - .6) * 100. + .5)); if (glow < 0.) piece = int(floor(glow * -100. + .5)); vGone = (glow < 0. || glow > 3.605 && glow < 4.95) && piece > 0 && piece < 31 ? gone[piece] : 0.; vProp = glow < 0. && piece == 31 ? 1. : 0.;
+    int piece = int(floor((fract(glow) - .6) * 100. + .5)); if (glow < 0.) piece = int(floor(glow * -100. + .5)); vGone = (glow < 0. || glow > 3.605 && glow < 4.95) && piece > 0 && piece < 31 ? gone[piece] : 0.; vProp = glow < 0. && piece == 31 ? 1. : 0.; vWhole = (glow < 0. || glow > 3.605 && glow < 4.95) && (piece == 5 || piece == 6) ? 1. : 0.;   // (the kitchen keeps its back when the wall behind it is cut away: see PIECES)
     if (glow > .5 && vRoom < .5) {
-      float kind = floor(glow), id = fract(glow), me = dice(id, floor(modelMatrix[3].x * 2.) + floor(modelMatrix[3].z * 2.) * .37);
+      float kind = floor(glow), id = floor(fract(glow) * 4096. + .5) / 4096., me = dice(id, floor(modelMatrix[3].x * 2.) + floor(modelMatrix[3].z * 2.) * .37);
       float hours = clock / (25. + 70. * me) + me * 50., turn = floor(hours), since = fract(hours) * (25. + 70. * me);
       float on = step(dice(me, turn), .5), was = step(dice(me, turn - 1.), .5);
       if (since < .5 && on > was) on = step(.45, dice(floor(clock * 16.), me));   // stutters as it comes on
@@ -110,16 +110,16 @@ objMat.onBeforeCompile = (s) => {
       if (kind > 1.5 && kind < 2.5) lamp *= 1.25;
       vLit = vec4(lamp, on);
     }`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vLit; varying float vRoom, vGone, vProp; varying vec3 vPlace; ${INTO}`)
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vLit; varying float vRoom, vGone, vProp, vWhole; varying vec3 vPlace; ${INTO}`)
     // fades out as a finer and finer grid of dots
     .replace('#include <color_fragment>', `#include <color_fragment>
     float faded = max(vGone, vProp * (1. - smoothstep(.45, 1.1, length(vViewPosition))));
     for (int i = 0; i < 2; i++) if (peekOn[i] > .01) {   // (the second time with what hangs on the near wall)
       vec3 ray = vPlace - cameraPosition, in_ = vec3(.14, .035, .14); float back = 1. - .01 / length(ray);
-      if (peekInto(ray, peekLo[i], peekHi[i]) > back || peekInto(ray, peekLo[i] + in_, peekHi[i] - in_ - vec3(0., .01, 0.)) > back) faded = max(faded, peekOn[i]);
+      if (peekInto(ray, peekLo[i], peekHi[i]) > back || vWhole < .5 && peekInto(ray, peekLo[i] + in_, peekHi[i] - in_ - vec3(0., .01, 0.)) > back) faded = max(faded, peekOn[i]);
       // and the foot of that wall, seen under the edge of the room
       vec3 lo = peekLo[i], hi = peekHi[i], under = step(cameraPosition, lo) * step(vPlace, lo + .15), over = step(hi, cameraPosition) * step(hi - .15, vPlace), away = max(lo - vPlace, vPlace - hi), up = abs(normalize(cross(dFdx(vPlace), dFdy(vPlace))));
-      if ((max(under.x, over.x) > .5 && away.x < .4 && away.z < -.03 || max(under.z, over.z) > .5 && away.z < .4 && away.x < -.03) && vPlace.y > lo.y + (up.y < .5 ? .01 : .036) && vPlace.y < hi.y - .05) faded = max(faded, peekOn[i]);
+      if (vWhole < .5 && (max(under.x, over.x) > .5 && away.x < .4 && away.z < -.03 || max(under.z, over.z) > .5 && away.z < .4 && away.x < -.03) && vPlace.y > lo.y + (up.y < .5 ? .01 : .036) && vPlace.y < hi.y - .05) faded = max(faded, peekOn[i]);
     }
     if (faded > .01) { vec2 q = mod(floor(gl_FragCoord.xy), 4.), h = floor(q / 2.), l = mod(q, 2.); if (faded > (4. * mod(2. * l.x + 3. * l.y, 4.) + mod(2. * h.x + 3. * h.y, 4.) + .5) / 16.) discard; }`)
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.rgb *= 1. - vLit.a * .85; totalEmissiveRadiance += vLit.rgb * vLit.a + diffuseColor.rgb * vRoom * vec3(.5, .36, .27);')

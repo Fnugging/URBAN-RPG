@@ -18,7 +18,7 @@ const FEEL = [.07, .14, .22, .31, .41, .52, .64, .78, .92];   // how far round t
 
 const GHOST = .3;   // how much is left of the furniture at home when it's in the way of the camera, 0 to 1
 const SOLID = { [PIECES.couch]: 1.2, [PIECES.tv]: 1.5, [PIECES.shelf]: 1.2, [PIECES.bed]: 1.2, [PIECES.dresser]: 1.35, ...Object.fromEntries(LOW_PIECES.map((n) => [n, 1.2])) };   // the furniture at home, and in the small shops, that stays solid while the camera is higher than this above the floor
-const KITCHEN = [PIECES.counter, PIECES.fridge];   // only fades when his back is to it
+const KITCHEN = [PIECES.counter, PIECES.fridge];   // only fades when it's right behind him, and not whenever his back is to its wall
 const LOWEST = -1.5, HIGHEST = 1.2, SKY = .6;   // how far the camera tilts, looking up and down. SKY: how far up it looks before he vanishes, out of the way
 export function createPlayer(scene, camera, solids, keys) {
   const hide = new Float32Array(gone.value.length);
@@ -205,7 +205,7 @@ export function createPlayer(scene, camera, solids, keys) {
       // furniture between the two of them fades away, but at home only to a ghost of itself
       // (most of it is too low to be in the way, unless the camera is right down there with it)
       const storey = home && home.rooms[home.room], up = home ? camera.position.y - storey.bottom : 0, fades = (n) => { hide[n] = n === PIECES.leaves || !home ? 1 : up > SOLID[n] ? 0 : 1 - GHOST; };
-      hide.fill(0); solids.between(eye, camera.position, .2, fades); if (home) solids.against(storey, camera.position, (n, dx, dz) => { if (!KITCHEN.includes(n) || dx * Math.sin(view.yaw) + dz * Math.cos(view.yaw) > .6) fades(n); });
+      hide.fill(0); solids.between(eye, camera.position, .2, fades); if (home) solids.against(storey, camera.position, (n) => { if (!KITCHEN.includes(n)) fades(n); });
       if (well && at.x > well.x0 && at.x < well.x1 + .3 && at.z > well.z0 - .9 && at.z < well.z1) hide[PIECES.crate] = 0;   // (nor do the stairs, while he's on them)
       for (let n = 0; n < hide.length; n++) gone.value[n] += (hide[n] - gone.value[n]) * (1 - Math.exp(-16 * dt));
       const own = Math.max(view.into, THREE.MathUtils.smoothstep(-view.pitch, .1, SKY)), p = view.pitch + view.tilt * (1 - own);   // where to look: at him, or from his eyes or his feet, just the way it's pointed
