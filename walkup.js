@@ -42,7 +42,7 @@ const ROOM = { bed: [2.05, 4.1, -1.04, .46, .55], couch: [1.9, 3.9, 6.9, 7.9, .5
 
 // Each piece of furniture has a number, so that it can fade out of the way when it comes between him and the camera (see `gone` in models.js).
 // DRAWN: how high it's drawn, if that's higher than what he can stand on
-export const PIECES = { bed: 1, couch: 2, couchBack: 2, table: 3, tv: 4, counter: 5, fridge: 6, crate: 7, dresser: 8, shelf: 9, leaves: 10 }, STOCK = { left: 11, aisle: 12, counter: 13, chest: 14, coolers: 15, island: 16 }, DRAWN = { 1: 1.1, 4: 1.4, 5: 2.25, 8: 1.25, 13: 1.45 };
+export const PIECES = { bed: 1, couch: 2, couchBack: 2, table: 3, tv: 4, counter: 5, fridge: 6, crate: 7, dresser: 8, shelf: 9, leaves: 10, rail: 30, awning: 29 }, STOCK = { left: 11, aisle: 12, counter: 13, chest: 14, coolers: 15, island: 16 }, DRAWN = { 1: 1.1, 4: 1.4, 5: 2.25, 8: 1.25, 13: 1.45 };
 
 // What can be stood on, what's in the way and what can be climbed (see solid.js)
 export const walkupSolid = (() => {

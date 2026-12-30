@@ -41,7 +41,7 @@ export const clapboardSolid = (() => {
   // the upper floor, the stairs and their banisters
   for (const p of LANDING) add(...p, UP, CEIL);
   for (let k = 1; k < STAIR.n; k++) { const b = treadAt(k); piece(PIECES.crate, ...b, FLOOR, b[4]); }
-  wall(-IN, STAIR.x, STAIR.z1 - .6, STAIR.z1, UP); // (a cupboard behind the top of them)
+  piece(PIECES.crate, -IN, STAIR.x, STAIR.z1 - .6, STAIR.z1, UP, FLOOR, UP); // (a cupboard behind the top of them)
   add(STAIR.x - .02, STAIR.x + .06, STAIR.z1, STAIR.z0, UP + .9, undefined, FLOOR + 1.16); add(STAIR.x - .02, STAIR.x + .06, STAIR.z1, STAIR.open, UP + .95, CEIL);
   ROWS.forEach(([y, h], i) => { for (const x of COLUMNS.slice(i ? 0 : 1)) { add(x - .68, x + .68, F, F + .28, y, y - .16); add(x - .72, x + .72, F, F + .24, y + h + .24, y + h + .04); } });
   add(COLUMNS[2] - .36, COLUMNS[2] + .36, F, F + .56, ROWS[1][0] + .54, ROWS[1][0]);
@@ -128,6 +128,7 @@ export function clapboardGeometry({ seed = 1 } = {}) {
     const a = 1.2, LOW = 2.36, OUT = 1.2, line = [[0, 3.32], [.26, 3.18], [.52, 3.04], [.76, 2.91], [.93, 2.79], [1.06, 2.65], [1.15, 2.5], [OUT, LOW]];
     const over = (d) => line.map(([x, y], i) => { const [p, q] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [x - (q[1] - p[1]) / l * d, y + (q[0] - p[0]) / l * d]; });
     const sheet = (x0, x1, hex, d0, d1, ink) => slab(across(DOOR_X + x1, FLOOR), hex, [...over(d0), ...over(d1).reverse()], 0, x1 - x0, ink);
+    kit.piece = PIECES.awning;   // (it's gone while he's inside)
     sheet(-a, a, C.canvas, 0, .05, -.024);
     { const p = over(.05), q = over(.058); for (let i = 0; i < line.length - 1; i++) for (const k of i < 3 ? [.5, 1] : [1]) { const u = [0, 1].map((e) => p[i][e] + (p[i + 1][e] - p[i][e]) * k), v = [0, 1].map((e) => q[i][e] + (q[i + 1][e] - q[i][e]) * k), l = Math.hypot(...[0, 1].map((e) => p[i + 1][e] - p[i][e])), t = [0, 1].map((e) => (p[i + 1][e] - p[i][e]) / l * .016); slab(across(DOOR_X + a, FLOOR), C.canvasDark, [[u[0] - t[0], u[1] - t[1]], u, v, [v[0] - t[0], v[1] - t[1]]], 0, a * 2, 0); } }   // the ribs
     for (const d of [-1, 1]) {
@@ -136,6 +137,7 @@ export function clapboardGeometry({ seed = 1 } = {}) {
     }
     const wave = (x0, x1) => { const n = Math.round((x1 - x0) / .15), w = (x1 - x0) / n, p = [[x1, LOW + .035], [x0, LOW + .035]]; for (let k = 0; k < n; k++) for (let i = k ? 1 : 0; i <= 4; i++) p.push([x0 + (k + i / 4) * w, LOW - .035 - Math.sin(i / 4 * Math.PI) * .055]); return p; };
     slab(m, C.white, wave(-a - .03, a + .03), OUT - .01, OUT + .035, -.016); for (const d of [-1, 1]) slab(across(DOOR_X + d * a + .02, FLOOR), C.white, wave(0, OUT), 0, .04, -.016);
+    kit.piece = 0;
   }
 
   // ---- the stoop: slabs of grey stone, no two quite alike, with plain red railings ----
@@ -201,7 +203,8 @@ export function clapboardGeometry({ seed = 1 } = {}) {
     };
     const back = at(0, 0, REAR), left = at(-IN, 0, 0, Math.PI / 2), right = at(IN, 0, 0, -Math.PI / 2), front = at(0, 0, Z, Math.PI), flip = HOLES.map(([a, b, c, d]) => [-b, -a, c, d]);
     for (const y of [Y, UP]) { face(y, back, -IN, IN); face(y, left, -Z, -REAR); face(y, right, REAR, Z); face(y, front, -IN, IN, flip); }
-    put(LOOK[Y][0], -IN - .03, -IN, CEIL, UP, S.z1, S.open); put(LOOK[Y][0], -IN, S.x, CEIL, UP, Z, Z + .03);   // (the walls round the stairs, between one floor and the next)
+    put(LOOK[Y][0], -IN - .03, -IN - .006, CEIL, UP, S.z1, S.open); put(LOOK[Y][0], -IN, S.x, CEIL, UP, Z + .006, Z + .03);   // (the walls round the stairs, between one floor and the next, a hair behind the floor's own edge)
+    for (const [a, b, c, d] of [[-IN - .03, -IN - .006, REAR, S.z1], [IN + .006, IN + .03, REAR, Z], [-IN, IN, REAR - .03, REAR - .006], [S.x, IN, Z + .006, Z + .03]]) put(LOOK[Y][0], a, b, CEIL, UP, c, d);   // (and everywhere else, for when the floor's cut away: see `peek` in models.js)
     // the back windows, with their blinds down
     for (const [y, h] of ROWS) for (const x of [-1.7, 1.7]) { const w = WIDE / 2; put(trim, x - w - .09, x + w + .09, y - .09, y + h + .09, 0, .045, .014, 3, back); put(C.curtain, x - w, x + w, y, y + h, .045, .055, 0, 3, back); for (let v = y + .22; v < y + h - .05; v += .22) put(C.whiteDark, x - w, x + w, v - .012, v + .012, .055, .062, 0, 3, back); }
     // the lamps, each under a plain shade
@@ -210,11 +213,12 @@ export function clapboardGeometry({ seed = 1 } = {}) {
     // the stairs: worn treads on painted risers
     kit.piece = PIECES.crate;
     for (let k = 1; k < S.n; k++) { const [x0, x1, z0, z1, y] = treadAt(k); put(low, x0, x1 - .02, Y, y - .05, z0, z1); if (k === 1) put(low, x0, x1 - .02, Y, CEIL + .02, S.z1 - .6, S.z1); put(wood, x0, x1, y - .05, y, z0, z1 + .04, .012); }
-    kit.piece = 0;   // (their railing never fades away, though they do)
+    kit.piece = PIECES.rail;
     const slope = new THREE.Matrix4().makeRotationY(-Math.PI / 2), run = (hex, x, list, w, ink) => { kit.light = tone(3); slab(slope.clone().setPosition(x + w / 2, 0, 0), hex, list, 0, w, ink); kit.light = 0; }, M = (UP - Y) / (S.z0 - S.z1), lineAt = (z) => UP - (z - S.z1) * M;   // (x is z)
     run(trim, S.x + .02, [[S.z1, lineAt(S.z1) + .86], [S.z0, Y + .86 + .1], [S.z0, Y + 1.05], [S.z1, lineAt(S.z1) + .95]], .08, -.016);
     for (let k = 1; k < S.n; k++) { const [, , z0, z1, y] = treadAt(k), z = (z0 + z1) / 2; put(lowDark, S.x, S.x + .04, y - .05, lineAt(z) + .9, z - .02, z + .02); }
     put(lowDark, S.x - .05, S.x + .09, Y, Y + 1.15, S.z0 - .02, S.z0 + .12, -.018); put(trim, S.x - .08, S.x + .12, Y + 1.15, Y + 1.21, S.z0 - .05, S.z0 + .15, -.014);
+    kit.piece = 0;
     // and the banisters round the opening upstairs
     put(trim, S.x - .02, S.x + .06, UP + .88, UP + .96, S.z1, S.open - .04, -.016); put(gap, S.x - .015, S.x + .01, CEIL, UP + .02, S.z1, S.open); put(gap, -IN, S.x, CEIL, UP + .012, S.z1 - .015, S.z1 + .01);
     for (let z = S.z1 + .3; z < S.open - .1; z += .24) put(lowDark, S.x, S.x + .04, UP, UP + .88, z - .02, z + .02);

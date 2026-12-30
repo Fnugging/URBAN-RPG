@@ -4,7 +4,7 @@
 // stays where it was put, however he runs, until the right button (or both) turns him on the spot to go the way it looks. Both buttons run ahead, Num Lock keeps him running, Shift sprints until he's out of breath, / switches walking on and off, Space jumps and the wheel zooms, all the way in to look out of his eyes.
 import * as THREE from 'three';
 import { createCharacter } from './character.js';
-import { gone, peek, dark } from './models.js';
+import { gone, peek, dark, darkWell } from './models.js';
 import { TALL } from './solid.js';
 import { PIECES } from './walkup.js';
 import { LOW_PIECES } from './shopflats.js';
@@ -19,17 +19,26 @@ const FEEL = [.07, .14, .22, .31, .41, .52, .64, .78, .92];   // how far round t
 const GHOST = .3;   // how much is left of the furniture at home when it's in the way of the camera, 0 to 1
 const SOLID = { [PIECES.couch]: 1.2, [PIECES.tv]: 1.5, [PIECES.shelf]: 1.2, [PIECES.bed]: 1.2, [PIECES.dresser]: 1.35, ...Object.fromEntries(LOW_PIECES.map((n) => [n, 1.2])) };   // the furniture at home, and in the small shops, that stays solid while the camera is higher than this above the floor
 const KITCHEN = [PIECES.counter, PIECES.fridge];   // only fades when it's right behind him, and not whenever his back is to its wall
+const GROUND = 3;   // a room with its floor lower than this is on the ground floor
 const LOWEST = -1.5, HIGHEST = 1.2, SKY = .6;   // how far the camera tilts, looking up and down. SKY: how far up it looks before he vanishes, out of the way
 export function createPlayer(scene, camera, solids, keys) {
   const hide = new Float32Array(gone.value.length);
   const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3(), slide = new THREE.Vector3(), jolt = new THREE.Vector3(), rel = new THREE.Vector3(), aside = { x: 0, z: 0 }, pivot = { x: 0, z: 0 };
   let foot = 0, y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, vx = 0, vz = 0, landed = false, side0 = 0, climbing = false, high0 = 1;
-  const view = { yaw: 0, pitch: .16, far: 5, now: 5, first: false, into: 0, follow: true, snug: 0, goal: 5, wait: 0 };   // snug: how far it's changed to suit tight places, 0 to 1. goal: how far back it's heading. wait: how long there's been room to go further
+  const view = { yaw: 0, pitch: .16, far: 5, now: 5, first: false, into: 0, follow: true, snug: 0, goal: 5, wait: 0, open: 0 };   // snug: how far it's changed to suit tight places, 0 to 1. goal: how far back it's heading. wait: how long there's been room to go further
       // follow: keeping behind him. first: looking out of his eyes. into: how far the camera has got to there, 0 to 1
     // yaw: which side of the player the camera is on
-  root.visible = false; scene.add(root, dark);
-  const unpeek = () => { peek.on.value.fill(0); peek.alone.value = 0; dark.visible = false; };
+  root.visible = false; scene.add(root, dark, darkWell);
+  const unpeek = () => { peek.on.value.fill(0); peek.alone.value = peek.above.value = peek.walls.value = 0; dark.visible = darkWell.visible = false; };
   // facing: which way is ahead for him. off: how far his body is turned from that, to strafe. heading: where his body points, catching up with both
+  // whether he's at the foot of a house's stairs with both him and the camera facing up them
+  const atFoot = (well, low, over) => {
+    const along = well.x1 - well.x0 < well.z1 - well.z0 ? 'z' : 'x', across = along === 'z' ? 'x' : 'z', a0 = well[along + '0'], a1 = well[along + '1'], mid = (well[across + '0'] + well[across + '1']) / 2;
+    if (y > low.bottom + 1.2 || at[across] < well[across + '0'] - .4 || at[across] > well[across + '1'] + .4) return false;
+    const top = (v) => along === 'z' ? solids.floor(mid, v, over.bottom) : solids.floor(v, mid, over.bottom), up = top(a0 + .4) > top(a1 - .4) ? -1 : 1, foot = up < 0 ? a1 : a0;   // which way they go up
+    const way = (angle) => up * (along === 'z' ? Math.cos(angle) : Math.sin(angle)), enough = view.open > 0 ? .55 : .75;
+    return (at[along] - foot) * up > -.3 && (at[along] - foot) * up < 2.3 && way(facing) > enough && way(view.yaw + Math.PI) > enough;
+  };
   const turnBy = (a) => { facing += a; heading += a; view.yaw += a; };
   const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
@@ -136,6 +145,8 @@ export function createPlayer(scene, camera, solids, keys) {
       // than the ground: the further down it's turned, the nearer it slides to his feet, looking up from there. len: how far away `to` is
       let len = view.far;
       const home = solids.home(at.x, at.z, y);   // at home the camera goes through every wall, and they're cut away for it (see `peek` in models.js)
+      const well = home && home.rooms.well, low = home && home.rooms[0], over = home && home.rooms[1];
+      const stairs = well && y < low.bottom + 1.2 && !(at.x > well.x0 && at.x < well.x1 && at.z > well.z0 && at.z < well.z1);   // the stairs never fade, so from downstairs it looks over them
       const reach = (pitch, yaw = view.yaw) => {
         const cp = Math.cos(pitch), sp = Math.sin(pitch); len = sp < 0 ? Math.min(view.far, Math.max(.3, eye.y - y - .3) / -sp) : view.far;
         to.set(eye.x + Math.sin(yaw) * cp * len, eye.y + sp * len, eye.z + Math.cos(yaw) * cp * len);
@@ -152,7 +163,8 @@ export function createPlayer(scene, camera, solids, keys) {
       const enough = 1.5 + .3 * snug;
       let tilt = 0, best = reach(view.pitch);
       if (best < enough && !view.first && view.pitch > -.2) for (const more of [.35, .7, 1.05]) { const p = Math.min(1.35, view.pitch + more), far = reach(p); if (far > best + .1) { best = far; tilt = p - view.pitch; } if (best >= enough) break; }
-      view.tilt = (view.tilt || 0) + (tilt - (view.tilt || 0)) * ease(7 - 5.7 * snug);
+      if (stairs && !view.first && view.pitch > -.2) for (let p = view.pitch; p < 1.45; p += .07) { reach(p); if (solids.clear(eyeA.copy(eye).setY(eye.y - .45), to, .1, false, PIECES.crate) === 1) break; tilt = Math.min(1.45, p + .07) - view.pitch; }
+      { const by = (tilt - (view.tilt || 0)) * ease(7 - 5.7 * snug), most = landed && well ? 2.4 * dt : 9; view.tilt = (view.tilt || 0) + THREE.MathUtils.clamp(by, -most, most); }   // (in a house it never swings up in a hurry)
       // It comes in quickly and goes out slowly, once there's been room for a moment. It feels for walls on both sides too, to come in little by
       // little as it gets round to them, and takes no notice of small differences. It only ever moves at once to stay out of a wall
       let want = view.far;
@@ -167,18 +179,25 @@ export function createPlayer(scene, camera, solids, keys) {
       view.now = Math.min(room, view.now);
       reach(view.pitch + view.tilt);
       camera.position.lerpVectors(eye, to, Math.min(1, view.now / len));
-      const well = home && home.rooms.well, low = home && home.rooms[0], over = home && home.rooms[1], inside = !home ? home : well ? { ...low, top: over.top } : home.rooms[home.room];   // (a house with its stairs in it is all one room, so nothing in it comes and goes on the way up)
+      // From the ground floor nothing upstairs is there at all, and the camera can go up as far as it likes. A house with its stairs in it is all one room:
+      // as soon as he steps onto them the upper floor comes into view, from the bottom up. opened: how far, 0 to 1
+      // (or stands at the foot of them, facing up)
+      const middle = well && (low.top + over.bottom) / 2, climbs = well && (eye.y >= middle || atFoot(well, low, over) || y > low.bottom + .1 && !air && at.x > well.x0 && at.x < well.x1 && at.z > well.z0 && at.z < well.z1 || air && view.open > 0 && !stairs) ? 1 : 0;
+      view.open = !well ? 0 : !landed ? climbs : climbs ? Math.min(1, view.open + dt / .7) : Math.max(0, view.open - dt / .7);
+      const part = (a, b) => THREE.MathUtils.smoothstep(view.open, a, b), opened = part(0, 1);
+      const inside = !home ? home : well ? { ...low, top: opened ? over.bottom + .02 + (over.top - over.bottom - .02) * opened : low.top } : home.rooms[home.room];
       if (home) {   // only the floors and the ceilings keep it in
-        let least = inside.bottom + .25, top = inside.top - .3;
+        let least = inside.bottom + .25, top = well ? Math.max(over.top - .3, eye.y + (eye.y < middle ? 12 : 12 * (1 - THREE.MathUtils.smoothstep(eye.y, middle, middle + .8)))) : inside.bottom < GROUND ? Infinity : inside.top - .3;
         if (well) {
           const across = well.x1 - well.x0 < well.z1 - well.z0, px = (well.x0 + well.x1) / 2, pz = (well.z0 + well.z1) / 2, c = camera.position;
           // on the stairs, and at the foot and the top of them, it comes in closer, inside the walls if it can
           const beside = across ? Math.max(well.x0 - eye.x, eye.x - well.x1) : Math.max(well.z0 - eye.z, eye.z - well.z1);
-          const on = Math.max(THREE.MathUtils.smoothstep(Math.min(y - low.bottom, over.bottom - y), .1, 1), 1 - THREE.MathUtils.smoothstep(beside, -.4, .6)), ox = c.x - eye.x, oz = c.z - eye.z, flat = Math.hypot(ox, oz);
+          const behind = stairs ? 1 - THREE.MathUtils.smoothstep(across ? Math.max(well.z0 - eye.z, eye.z - well.z1) : Math.max(well.x0 - eye.x, eye.x - well.x1), .3, 1) : 1;   // (but not downstairs, round the back of them)
+          const on = behind * Math.max(THREE.MathUtils.smoothstep(Math.min(y - low.bottom, over.bottom - y), .1, 1), 1 - THREE.MathUtils.smoothstep(beside, -.4, .6)), ox = c.x - eye.x, oz = c.z - eye.z, flat = Math.hypot(ox, oz);
           if (on && flat > 2.4) { const fits = Math.min(ox > 0 ? (inside.x1 - .2 - eye.x) / ox : ox < 0 ? (inside.x0 + .2 - eye.x) / ox : 1, oz > 0 ? (inside.z1 - .2 - eye.z) / oz : oz < 0 ? (inside.z0 + .2 - eye.z) / oz : 1); c.lerp(eye, on * (1 - Math.min(1, Math.max(2.4 / flat, fits)))); }
-          if (across ? c.x > well.x0 && c.x < well.x1 : c.z > well.z0 && c.z < well.z1) {   // up and down the stairs it follows him through the open space over them, always looking at him over the steps
+          if (!stairs && (across ? c.x > well.x0 && c.x < well.x1 : c.z > well.z0 && c.z < well.z1)) {   // up and down the stairs it follows him through the open space over them, always looking at him over the steps
             for (let i = 2; i <= 10; i++) { const s = i / 10, ground = solids.floor(across ? px : eye.x + (c.x - eye.x) * s, across ? eye.z + (c.z - eye.z) * s : pz, over.bottom, .1); if (ground > y + .1 && (across ? eye.z + (c.z - eye.z) * s > inside.z0 && eye.z + (c.z - eye.z) * s < inside.z1 - .3 : eye.x + (c.x - eye.x) * s > inside.x0 && eye.x + (c.x - eye.x) * s < inside.x1 - .3)) least = Math.max(least, eye.y + (ground + .4 - eye.y) / s); }
-          } else if (eye.y < (low.top + over.bottom) / 2) top = low.top - .3; else least = over.bottom + .25;
+          } else if (eye.y >= middle) least = over.bottom + .25;
         }
         const want = THREE.MathUtils.clamp(camera.position.y, least, Math.max(least, top)) - camera.position.y;
         view.lift = !landed || !well ? want : (view.lift || 0) + (want - (view.lift || 0)) * ease(9); camera.position.y += view.lift;
@@ -201,12 +220,18 @@ export function createPlayer(scene, camera, solids, keys) {
       root.visible = camera.position.distanceTo(eye) > .7 && !view.sky;   // (or it'd be inside his head)
       if (home) (well ? [inside] : home.rooms).forEach((b, i) => { peek.lo.value[i].set(b.x0, b.bottom - .02, b.z0); peek.hi.value[i].set(b.x1, b.top + .04, b.z1); });
       for (let i = 0; i < 2; i++) { const v = home && (well ? 0 : home.room) === i ? 1 : 0, was = peek.on.value[i]; peek.on.value[i] = !home ? 0 : Math.abs(v - was) < .02 ? v : was + (v - was) * ease(14); }
-      const { x: cx, z: cz } = camera.position, shut = home && (cx < inside.x0 || cx > inside.x1 || cz < inside.z0 || cz > inside.z1) ? 1 : 0; peek.alone.value = !home ? 0 : Math.abs(shut - peek.alone.value) < .01 ? shut : peek.alone.value + (shut - peek.alone.value) * ease(12); dark.visible = peek.alone.value > 0;
+      // the upper floor itself is only there while it isn't between the two of them: not with him still under it and the camera over it, out in the room
+      if (well) { const c = camera.position, beside = Math.max(well.x0 - c.x, c.x - well.x1, well.z0 - c.z, c.z - well.z1) > 0, there = opened > 0 && !(eye.y < middle && beside && c.y > low.top - .5) ? 1 : 0; view.slab = !landed ? there : THREE.MathUtils.clamp((view.slab || 0) + (there ? 1 : -1) * dt / .3, 0, 1); }
+      peek.above.value = well ? peek.on.value[0] : 0; if (well) { peek.wellLo.value.set(Math.max(low.x0, well.x0 - .5), inside.top + .04, Math.max(low.z0, well.z0 - .5)); peek.wellHi.value.set(Math.min(low.x1, well.x1 + .5), Math.max(inside.top + .05, over.bottom + 1.6), Math.min(low.z1, well.z1 + .5)); peek.slab.value.set(low.top + .005, over.bottom + .03, view.slab); }
+      if (well) { const away = Math.hypot(Math.max(0, well.x0 - at.x, at.x - well.x1), Math.max(0, well.z0 - at.z, at.z - well.z1)), there = away < (view.walls ? 3.6 : 3.2) && camera.position.y > low.top ? 1 : 0; peek.top.value = over.top; view.walls = !landed ? there : THREE.MathUtils.clamp((view.walls || 0) + (there ? 1 : -1) * dt / .3, 0, 1); }
+      peek.walls.value = well ? view.walls * peek.above.value : 0;
+      darkWell.visible = peek.above.value > .01;
+      const { x: cx, y: cy, z: cz } = camera.position, shut = home && (cy > inside.top || cx < inside.x0 || cx > inside.x1 || cz < inside.z0 || cz > inside.z1) ? 1 : 0; peek.alone.value = !home ? 0 : Math.abs(shut - peek.alone.value) < .01 ? shut : peek.alone.value + (shut - peek.alone.value) * ease(12); dark.visible = peek.alone.value > 0;
       // furniture between the two of them fades away, but at home only to a ghost of itself
       // (most of it is too low to be in the way, unless the camera is right down there with it)
       const storey = home && home.rooms[home.room], up = home ? camera.position.y - storey.bottom : 0, fades = (n) => { hide[n] = n === PIECES.leaves || !home ? 1 : up > SOLID[n] ? 0 : 1 - GHOST; };
       hide.fill(0); solids.between(eye, camera.position, .2, fades); if (home) solids.against(storey, camera.position, (n) => { if (!KITCHEN.includes(n)) fades(n); });
-      if (well && at.x > well.x0 && at.x < well.x1 + .3 && at.z > well.z0 - .9 && at.z < well.z1) hide[PIECES.crate] = 0;   // (nor do the stairs, while he's on them)
+      if (well) { hide[PIECES.crate] = 0; hide[PIECES.awning] = 1; }   // (the stairs in a house never do, and the awning over its door always does)
       for (let n = 0; n < hide.length; n++) gone.value[n] += (hide[n] - gone.value[n]) * (1 - Math.exp(-16 * dt));
       const own = Math.max(view.into, THREE.MathUtils.smoothstep(-view.pitch, .1, SKY)), p = view.pitch + view.tilt * (1 - own);   // where to look: at him, or from his eyes or his feet, just the way it's pointed
       camera.lookAt(to.set(-Math.sin(view.yaw) * Math.cos(p), -Math.sin(p), -Math.cos(view.yaw) * Math.cos(p)).multiplyScalar(3).add(camera.position).lerp(eye, 1 - own)); landed = true;

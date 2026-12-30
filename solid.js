@@ -105,10 +105,10 @@ export function createSolids(surfaceY, bounds) {
       }
     },
     // how much of the way from a to b (vectors) is clear, 0 to 1, keeping r away. Thin things like fences, posts and lamps don't count
-    clear(a, b, r = .25, body = false) {   // body: for him, not the camera
+    clear(a, b, r = .25, body = false, only = 0) {   // body: for him, not the camera. only: the one kind of furniture that counts, by number
       let far = 1;
-      for (const o of near((a.x + b.x) / 2, (a.z + b.z) / 2, Math.hypot(b.x - a.x, b.z - a.z) / 2 + r, !body)) {
-        if (!o.wall && Math.min(o.hx, o.hz) < .35) continue;
+      for (const o of near((a.x + b.x) / 2, (a.z + b.z) / 2, Math.hypot(b.x - a.x, b.z - a.z) / 2 + r, !body && !only)) {
+        if (only ? o.piece !== only : !o.wall && Math.min(o.hx, o.hz) < .35) continue;
         const [u0, v0] = toLocal(o, a.x, a.z), [u1, v1] = toLocal(o, b.x, b.z); let from = 0, to = 1;
         for (const [p, q, lo, hi] of [[u0, u1, -o.hx - r, o.hx + r], [v0, v1, -o.hz - r, o.hz + r], [a.y, b.y, o.bottom - r, Math.max(o.top, topAt(o, o.hz)) + r]]) {
           const d = q - p; if (Math.abs(d) < 1e-9) { if (p <= lo || p >= hi) from = 2; continue; }

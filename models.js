@@ -13,12 +13,14 @@
 // join: { sidewalk: [[0, 5]] } (snaps to a sidewalk, 5 m in front of its middle; any number of such places), reach: 2 (how near it has to be to snap, in metres), wear: true (gets the Weathering slider), scatter: 3 (can be painted on in handfuls, 3 m apart),
 // solid: [[x0, x1, z0, z1, top, ...]] (boxes to stand on, or that are in the way: see solid.js), with solid.doors and solid.ladders if it has any.
 // build must give a new geometry each time. seed (1 to 99999) is what the ‹ › buttons change: use it to vary the model.
+import { PIECES } from './walkup.js';
 import * as THREE from 'three';
 import { brownstoneGeometry, brownstoneSolid, roundBrownstoneSolid, yardWallGeometry, yardWallSolid, WIDTH } from './brownstone.js';
 import { townhouseGeometry, townhouseSolid } from './townhouse.js';
 import { clapboardGeometry, clapboardSolid } from './clapboard.js';
 import { walkupGeometry, walkupSolid, WALKUP_WIDTH } from './walkup.js';
 import { shopflatsGeometry, shopflatsSolid, SHOPFLATS_WIDTH } from './shopflats.js';
+import { loftGeometry, loftSolid, LOFT_WIDTH } from './lofts.js';
 import { tenementGeometry, tenementSolid, TENEMENT_WIDTH } from './tenement.js';
 import { cornerGeometry, cornerSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, sidewalkEndGeometry, sidewalkEndSolid, lampSolid, signGeometry, manholeGeometry, manholeSolid } from './street.js';
 import { alleyWallGeometry, alleyWallSolid, alleyFenceGeometry, alleyFenceSolid, tallFenceSolid } from './alley.js';
@@ -46,6 +48,7 @@ export const MODELS = {
   walkup: { name: 'Corner walkup', category: 'Buildings', search: 'apartment tenement bodega deli shop fire escape home brick', rooted: true, join: { brownstone: [[(WIDTH + WALKUP_WIDTH) / 2, 0]] }, solid: walkupSolid, build: walkupGeometry },
   tenement: { name: 'Corner tenement', category: 'Buildings', search: 'apartment corner shop store awning fire escape brick sandstone arched', rooted: true, join: { brownstoneMirrored: [[-(WIDTH + TENEMENT_WIDTH) / 2, 0]] }, solid: tenementSolid, build: tenementGeometry },
   shopflats: { name: 'Flats over shops', category: 'Buildings', search: 'apartment row shop store storefront awning fire escape brick cornice tenement', rooted: true, row: SHOPFLATS_WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: shopflatsSolid, build: shopflatsGeometry },
+  loft: { name: 'Loft building', category: 'Buildings', search: 'apartment warehouse row shop store storefront fire escape brick white painted arched cornice', rooted: true, row: LOFT_WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: loftSolid, build: loftGeometry },
   sidewalk: { name: 'Sidewalk', category: 'Street', search: 'pavement curb kerb drain slate path', rooted: true, row: WIDTH, join: { brownstone: [[0, 8.55]], brownstoneMirrored: [[0, 8.55]], townhouse: [[0, 8.55]], roundBrownstone: [[0, 8.55]], roundBrownstoneMirrored: [[0, 8.55]] }, solid: sidewalkSolid, build: sidewalkGeometry },
   sidewalkCut: { name: 'Sidewalk with curb cut', category: 'Street', search: 'pavement kerb ramp slope end', rooted: true, join: { sidewalk: [[-WIDTH, 0]] }, solid: sidewalkCutSolid, build: (o) => sidewalkGeometry({ ...o, cut: true }) },
   sidewalkCutMirrored: { name: 'Sidewalk with curb cut, mirrored', category: 'Street', search: 'pavement kerb ramp slope end opposite flipped', rooted: true, join: { sidewalk: [[WIDTH, 0]] }, solid: mirroredSolid(sidewalkCutSolid), build: mirrored((o) => sidewalkGeometry({ ...o, cut: true })) },
@@ -77,27 +80,46 @@ export const clock = { value: 0 };   // seconds
 export const gone = { value: new Float32Array(32) };   // how far each piece of furniture has faded, 0 to 1, to see him past it
 // Seeing into a home from outside its walls. lo, hi: the corners of its two rooms, in the world. on: how far whatever is between the camera and each is cut away, 0 to 1.
 // alone: how far everything outside the room he's in is hidden behind `dark`
-export const peek = { lo: { value: [new THREE.Vector3(), new THREE.Vector3()] }, hi: { value: [new THREE.Vector3(), new THREE.Vector3()] }, on: { value: new Float32Array(2) }, alone: { value: 0 } };
-const INTO = `uniform vec3 peekLo[2], peekHi[2]; uniform float peekOn[2];
+export const peek = { lo: { value: [new THREE.Vector3(), new THREE.Vector3()] }, hi: { value: [new THREE.Vector3(), new THREE.Vector3()] }, on: { value: new Float32Array(2) }, alone: { value: 0 },
+  // in a house with its stairs in it: how far everything over the top of the first room is hidden, all but the stairs, and the corners of the space round them
+  above: { value: 0 }, wellLo: { value: new THREE.Vector3() }, wellHi: { value: new THREE.Vector3() },
+  // walls: near the stairs, with the camera up there, the upper floor's far walls still stand: how much, 0 to 1. top: how high they go
+  walls: { value: 0 }, top: { value: 0 },
+  slab: { value: new THREE.Vector3() } };   // the floor between the two: from how high to how high, and how much of it there is, 0 to 1
+const INTO = `uniform vec3 peekLo[2], peekHi[2]; uniform float peekOn[2], peekAbove, peekWalls, peekTop; uniform vec3 peekWellLo, peekWellHi, peekSlab;
     float peekInto(vec3 ray, vec3 lo, vec3 hi) {   // how many times ray it is from the camera into a room, or -1 if that way misses it
       ray += vec3(lessThan(abs(ray), vec3(1e-4))) * 2e-4;   // (never divided by nothing)
       vec3 a = (lo - cameraPosition) / ray, b = (hi - cameraPosition) / ray, first = min(a, b), last = max(a, b);
       float into = max(max(first.x, first.y), first.z), end = min(min(last.x, last.y), last.z); return end < max(into, 0.) ? -1. : max(into, 0.);
+    }
+    float peekUpper(vec3 ray) { return peekInto(ray, vec3(peekLo[0].x, min(peekHi[0].y, peekTop - .01), peekLo[0].z), vec3(peekHi[0].x, peekTop, peekHi[0].z)); }   // into the upper floor
+    bool peekUp(vec3 ray) {   // whether that way goes up out of the first room, through the opening over the stairs (anywhere else its ceiling is in the way)
+      float t = (peekHi[0].y - cameraPosition.y) / max(ray.y, 1e-5); vec2 p = cameraPosition.xz + ray.xz * t;
+      return ray.y > 0. && t > 0. && t < 1. && all(greaterThan(p, peekLo[0].xz)) && all(lessThan(p, peekHi[0].xz));
     }`;
-const peekUniforms = { peekLo: peek.lo, peekHi: peek.hi, peekOn: peek.on, peekAlone: peek.alone };
+const peekUniforms = { peekLo: peek.lo, peekHi: peek.hi, peekOn: peek.on, peekAlone: peek.alone, peekAbove: peek.above, peekWellLo: peek.wellLo, peekWellHi: peek.wellHi, peekSlab: peek.slab, peekWalls: peek.walls, peekTop: peek.top };
+const DARK = 'vec3(.03, .015, .06)';
 export const dark = new THREE.Mesh(new THREE.SphereGeometry(100, 16, 12), new THREE.ShaderMaterial({ uniforms: peekUniforms, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false,
   vertexShader: 'varying vec3 vPlace; void main() { vPlace = position + cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.); }',
   fragmentShader: `varying vec3 vPlace; uniform float peekAlone; ${INTO}
-    void main() { float seen = 0.; for (int i = 0; i < 2; i++) if (peekInto(vPlace - cameraPosition, peekLo[i] + vec3(.01, .024, .01), peekHi[i] - vec3(.01, .045, .01)) >= 0.) seen += peekOn[i]; gl_FragColor = vec4(.03, .015, .06, peekAlone * (1. - min(1., seen))); }` }));
+    void main() { float seen = 0.; for (int i = 0; i < 2; i++) if (peekInto(vPlace - cameraPosition, peekLo[i] + vec3(.01, .024, .01), peekHi[i] - vec3(.01, .045, .01)) >= 0.) seen += peekOn[i]; if (peekAbove > .01 && peekInto(vPlace - cameraPosition, peekWellLo, peekWellHi) >= 0.) seen += peekAbove; if (peekWalls > .01 && peekUpper(vPlace - cameraPosition) >= 0.) seen += peekWalls; gl_FragColor = vec4(${DARK}, peekAlone * (1. - min(1., seen))); }` }));
 dark.renderOrder = 9; dark.frustumCulled = false; dark.visible = false;
+const PIECE = { stairs: PIECES.crate, rail: PIECES.rail };
+// the darkness behind the stairs, where they come up out of the room: the far sides of the space round them
+export const darkWell = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.ShaderMaterial({ uniforms: peekUniforms, side: THREE.BackSide, transparent: true, depthWrite: false,
+  vertexShader: 'varying vec3 vPlace; uniform vec3 peekWellLo, peekWellHi; void main() { vPlace = mix(peekWellLo, peekWellHi, position + .5); gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.); }',
+  fragmentShader: `varying vec3 vPlace; uniform float peekAlone; ${INTO}
+    void main() { vec3 ray = vPlace - cameraPosition; if (peekUp(ray) || peekInto(ray, peekLo[0], peekHi[0]) > max(0., peekInto(ray, peekWellLo, peekWellHi))) discard; gl_FragColor = vec4(${DARK}, peekAbove * (1. - peekWalls)); }` }));   // (not where the room is seen through it)
+darkWell.renderOrder = 8; darkWell.frustumCulled = false; darkWell.visible = false;
 objMat.onBeforeCompile = (s) => {
   s.uniforms.clock = clock; s.uniforms.gone = gone; Object.assign(s.uniforms, peekUniforms);
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-    attribute float glow; uniform float clock, gone[32]; varying vec4 vLit; varying float vRoom, vGone, vProp, vWhole; varying vec3 vPlace;
+    attribute float glow; uniform float clock, gone[32]; varying vec4 vLit; varying float vRoom, vGone, vProp, vWhole, vStair; varying vec3 vPlace;
     float dice(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453); }`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
     vPlace = (modelMatrix * vec4(transformed, 1.)).xyz; vLit = vec4(0.); vRoom = glow > 2.99 && glow < 4. ? 1. : 0.;
     int piece = int(floor((fract(glow) - .6) * 100. + .5)); if (glow < 0.) piece = int(floor(glow * -100. + .5)); vGone = (glow < 0. || glow > 3.605 && glow < 4.95) && piece > 0 && piece < 31 ? gone[piece] : 0.; vProp = glow < 0. && piece == 31 ? 1. : 0.; vWhole = (glow < 0. || glow > 3.605 && glow < 4.95) && (piece == 5 || piece == 6) ? 1. : 0.;   // (the kitchen keeps its back when the wall behind it is cut away: see PIECES)
+    vStair = (glow < 0. || glow > 3.605 && glow < 4.95) && (piece == ${PIECE.stairs} || piece == ${PIECE.rail}) ? 1. : 0.;
     if (glow > .5 && vRoom < .5) {
       float kind = floor(glow), id = floor(fract(glow) * 4096. + .5) / 4096., me = dice(id, floor(modelMatrix[3].x * 2.) + floor(modelMatrix[3].z * 2.) * .37);
       float hours = clock / (25. + 70. * me) + me * 50., turn = floor(hours), since = fract(hours) * (25. + 70. * me);
@@ -110,19 +132,42 @@ objMat.onBeforeCompile = (s) => {
       if (kind > 1.5 && kind < 2.5) lamp *= 1.25;
       vLit = vec4(lamp, on);
     }`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vLit; varying float vRoom, vGone, vProp, vWhole; varying vec3 vPlace; ${INTO}`)
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vLit; varying float vRoom, vGone, vProp, vWhole, vStair; varying vec3 vPlace; ${INTO}`)
     // fades out as a finer and finer grid of dots
     .replace('#include <color_fragment>', `#include <color_fragment>
     float faded = max(vGone, vProp * (1. - smoothstep(.45, 1.1, length(vViewPosition))));
-    for (int i = 0; i < 2; i++) if (peekOn[i] > .01) {   // (the second time with what hangs on the near wall)
+    float hidden = 0.; bool stair = vStair > .5 && peekAbove > .01;   // (the stairs in a house always stay)
+    for (int i = 0; i < 2; i++) if (peekOn[i] > .01 && !stair) {   // (the second time with what hangs on the near wall)
       vec3 ray = vPlace - cameraPosition, in_ = vec3(.14, .035, .14); float back = 1. - .01 / length(ray);
       if (peekInto(ray, peekLo[i], peekHi[i]) > back || vWhole < .5 && peekInto(ray, peekLo[i] + in_, peekHi[i] - in_ - vec3(0., .01, 0.)) > back) faded = max(faded, peekOn[i]);
       // and the foot of that wall, seen under the edge of the room
       vec3 lo = peekLo[i], hi = peekHi[i], under = step(cameraPosition, lo) * step(vPlace, lo + .15), over = step(hi, cameraPosition) * step(hi - .15, vPlace), away = max(lo - vPlace, vPlace - hi), up = abs(normalize(cross(dFdx(vPlace), dFdy(vPlace))));
       if (vWhole < .5 && (max(under.x, over.x) > .5 && away.x < .4 && away.z < -.03 || max(under.z, over.z) > .5 && away.z < .4 && away.x < -.03) && vPlace.y > lo.y + (up.y < .5 ? .01 : .036) && vPlace.y < hi.y - .05) faded = max(faded, peekOn[i]);
     }
+    bool up = peekAbove > .01 && peekUp(vPlace - cameraPosition);   // (upstairs always shows through the opening over the stairs, seen from below)
+    // which of the upper floor's walls this is part of, if any, seen from inside: not the near ones, that the camera looks in over
+    vec3 wall0 = peekLo[0], wall1 = peekHi[0], eye = cameraPosition;
+    float lip = vPlace.y > peekSlab.x && vPlace.y < peekSlab.y - .03 ? -.003 : .07;   // how far it may stick out: skirting boards and rails do, but level with the floor that would be the floor's own cut edge
+    bool farWall = peekAbove > .01 && vPlace.y < peekTop && (vPlace.x > wall0.x - .35 && vPlace.x < wall0.x + lip && eye.x > wall0.x || vPlace.x > wall1.x - lip && vPlace.x < wall1.x + .35 && eye.x < wall1.x || vPlace.z > wall0.z - .35 && vPlace.z < wall0.z + lip && eye.z > wall0.z || vPlace.z > wall1.z - lip && vPlace.z < wall1.z + .35 && eye.z < wall1.z);
+    if (peekWalls > .01 && !stair && !up) {
+      vec2 q = mod(floor(gl_FragCoord.xy), 4.), h = floor(q / 2.), l = mod(q, 2.); vec3 ray = vPlace - eye;
+      if (peekWalls > (4. * mod(2. * l.x + 3. * l.y, 4.) + mod(2. * h.x + 3. * h.y, 4.) + .5) / 16.) {
+        if (vPlace.y > wall1.y && all(greaterThan(vPlace.xz, wall0.xz - 1.6)) && all(lessThan(vPlace.xz, wall1.xz + 1.6))) { if (vPlace.y >= peekTop - .02) hidden = 1.; else if (!farWall) discard; up = true; }
+        else if ((any(lessThan(vPlace.xz, wall0.xz)) || any(greaterThan(vPlace.xz, wall1.xz))) && peekUpper(ray) > 1. - .01 / length(ray)) discard;
+      }
+    }
+    // whatever stands outside in front of the space round the stairs
+    if (peekAbove > .01 && !stair && !up && (any(lessThan(vPlace.xz, peekLo[0].xz)) || any(greaterThan(vPlace.xz, peekHi[0].xz)))) { vec3 ray = vPlace - cameraPosition; if (peekInto(ray, peekWellLo, peekWellHi) > 1. - .01 / length(ray)) faded = max(faded, peekAbove); }
+    // upstairs: gone where the stairs may be behind it (darkWell is behind those), and otherwise as dark as what's outside
+    if (peekAbove > .01 && !stair && !up && vPlace.y > peekHi[0].y && all(greaterThan(vPlace.xz, peekLo[0].xz - 1.6)) && all(lessThan(vPlace.xz, peekHi[0].xz + 1.6))) {
+      vec3 ray = vPlace - cameraPosition; if (peekInto(ray, peekWellLo, peekWellHi) >= 0.) faded = max(faded, peekAbove); else hidden = peekAbove;
+    }
+    if (peekAbove > .01 && !stair && !up && vPlace.y > peekSlab.x && vPlace.y < peekSlab.y && all(greaterThan(vPlace.xz, peekLo[0].xz - 1.6)) && all(lessThan(vPlace.xz, peekHi[0].xz + 1.6))) {
+      float part = peekAbove * (1. - peekSlab.z); if (farWall) part = 0.; if (all(greaterThan(vPlace.xz, peekLo[0].xz + .01)) && all(lessThan(vPlace.xz, peekHi[0].xz - .01))) faded = max(faded, part); else hidden = max(hidden, part);   // (and the walls at that height)
+    }
     if (faded > .01) { vec2 q = mod(floor(gl_FragCoord.xy), 4.), h = floor(q / 2.), l = mod(q, 2.); if (faded > (4. * mod(2. * l.x + 3. * l.y, 4.) + mod(2. * h.x + 3. * h.y, 4.) + .5) / 16.) discard; }`)
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.rgb *= 1. - vLit.a * .85; totalEmissiveRadiance += vLit.rgb * vLit.a + diffuseColor.rgb * vRoom * vec3(.5, .36, .27);')
+    .replace('#include <dithering_fragment>', `#include <dithering_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, ${DARK}, hidden);`)
     // a pool of lamplight stays orange even on blue stone, which by itself would only turn it grey
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
     #if NUM_SPOT_LIGHTS > 0
