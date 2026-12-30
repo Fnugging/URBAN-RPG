@@ -39,6 +39,14 @@ export default {"format":"urban-map","version":1,"base":"flat-v1","units":"metre
 {"type":"sidewalk","seed":31,"x":19.85,"z":31,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"sidewalk","seed":41,"x":19.85,"z":38,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"lamp","seed":8,"x":22.65,"z":27.4,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"townhouse","seed":1,"x":11.3,"z":-8.5,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"townhouse","seed":2,"x":11.3,"z":-15.5,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"townhouse","seed":3,"x":11.3,"z":-22.5,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"sidewalk","seed":51,"x":19.85,"z":-12.6,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"sidewalk","seed":61,"x":19.85,"z":-19.6,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"sidewalk","seed":71,"x":19.85,"z":-26.6,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"lamp","seed":9,"x":22.65,"z":-9.1,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"lamp","seed":10,"x":22.65,"z":-23.1,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"road","seed":1,"points":[[-60,16.2],[0,16.2],[27.5,16.2],[60,16.2]]},
 {"type":"road","seed":2,"points":[[27.5,92.4],[27.5,52.4],[27.5,16.2],[27.5,-20],[27.5,-60]]}
 ],"terrain":[],"changes":{},"spawn":[14.6,4.4,10.56]};
