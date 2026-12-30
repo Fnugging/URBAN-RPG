@@ -470,7 +470,7 @@ function build(root, look) {
   };
   const shirt = her ? { mesh: part([[fitted(), C.shirt]]), drape() {} } : cloth(loft([[-.17, .25, .185], [-.15, .278, .205], [-.1, .269, .198], [-.05, .259, .192], [0, .25, .185], [.06, .243, .178], [.17, .2265, .164], [.2, .222, .16], [.33, .215, .145], [.4, .16, .12], [.44, .09, .085]], 28), C.shirt, C.stripe, .06, .17);
   const chest = joint(hips, 0, 0, 0, shirt.mesh, part([[loft([[.38, her ? .054 : .062], [.52, her ? .054 : .062]]), C.skin]]),
-    ...(her ? [part([[print(star(.088), TEE, .225, .005, bust), 0x07040f], [print(star(.066), TEE, .225, .009, bust), C.stripe]], false, .225)] : []));
+    ...(her ? [part([[print(star(.088), TEE, .225, .009, bust), C.stripe]], false, .225)] : []));
 
   const at = new THREE.Vector3(), place = (x, y, z) => { bend(shape, at.set(x, y, z)); return [at.x, at.y, at.z]; };
   const fit = (list, ...more) => {   // a part, bent to the head's shape
