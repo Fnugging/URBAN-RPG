@@ -97,8 +97,9 @@ export function createSolids(surfaceY, bounds) {
     against(b, eye, f) {
       for (const o of boxes) {
         if (!o.piece || o.x < b.x0 || o.x > b.x1 || o.z < b.z0 || o.z > b.z1 || o.bottom < b.bottom - .1 || o.bottom > b.top) continue;
-        const c = Math.abs(o.c), s = Math.abs(o.s), hx = o.hx * c + o.hz * s, hz = o.hx * s + o.hz * c, near = .45;
-        if (eye.x < b.x0 && o.x - hx < b.x0 + near || eye.x > b.x1 && o.x + hx > b.x1 - near || eye.z < b.z0 && o.z - hz < b.z0 + near || eye.z > b.z1 && o.z + hz > b.z1 - near) f(o.piece);
+        const c = Math.abs(o.c), s = Math.abs(o.s), hx = o.hx * c + o.hz * s, hz = o.hx * s + o.hz * c, near = .3;
+        if (eye.x < b.x0 && o.x - hx < b.x0 + near) f(o.piece, -1, 0); if (eye.x > b.x1 && o.x + hx > b.x1 - near) f(o.piece, 1, 0);   // (and which way that wall is)
+        if (eye.z < b.z0 && o.z - hz < b.z0 + near) f(o.piece, 0, -1); if (eye.z > b.z1 && o.z + hz > b.z1 - near) f(o.piece, 0, 1);
       }
     },
     // how much of the way from a to b (vectors) is clear, 0 to 1, keeping r away. Thin things like fences, posts and lamps don't count
