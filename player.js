@@ -17,7 +17,7 @@ const FEEL = [.07, .14, .22, .31, .41, .52, .64, .78, .92];   // how far round t
 const LOWEST = -1.5, HIGHEST = 1.2, SKY = .6;   // how far the camera tilts, looking up and down. SKY: how far up it looks before he vanishes, out of the way
 export function createPlayer(scene, camera, solids, keys) {
   const hide = new Float32Array(gone.value.length);
-  const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3(), slide = new THREE.Vector3(), aside = { x: 0, z: 0 }, pivot = { x: 0, z: 0 };
+  const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3(), slide = new THREE.Vector3(), jolt = new THREE.Vector3(), rel = new THREE.Vector3(), aside = { x: 0, z: 0 }, pivot = { x: 0, z: 0 };
   let y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, vx = 0, vz = 0, landed = false, side0 = 0, climbing = false, high0 = 1;
   const view = { yaw: 0, pitch: .16, far: 5, now: 5, first: false, into: 0, follow: true, snug: 0, goal: 5, wait: 0 };   // snug: how far it's changed to suit tight places, 0 to 1. goal: how far back it's heading. wait: how long there's been room to go further
       // follow: keeping behind him. first: looking out of his eyes. into: how far the camera has got to there, 0 to 1
@@ -166,6 +166,12 @@ export function createPlayer(scene, camera, solids, keys) {
       camera.position.sub(eyeA); if (view.pitch < 0) camera.position.multiplyScalar(Math.min(1, Math.hypot(eyeA.x - eye.x, eyeA.z - eye.z) / 1.5));   // (at his feet there's always room)
       slide.lerp(camera.position, landed ? 1 - Math.exp(-8 * dt) : 1); camera.position.copy(eyeA).add(slide);
       const free = home ? 1 : solids.clear(eye, camera.position, .2); if (free < 1) camera.position.lerpVectors(eye, to.copy(camera.position), free);
+      // Climbing out of the window at home, the walls count again all of a sudden: for a moment, any jump that makes is taken up and let go gently
+      rel.copy(camera.position).sub(eye);
+      if (!landed) { jolt.set(0, 0, 0); view.leaving = 0; } else view.leaving = !home && view.home || !!home && view.home === false ? 1.5 : Math.max(0, (view.leaving || 0) - dt);
+      if (view.leaving && eyeB.subVectors(rel, view.rel).length() > .1) jolt.sub(eyeB);
+      (view.rel ||= new THREE.Vector3()).copy(rel); view.home = !!home;
+      jolt.multiplyScalar(Math.exp(-4 * dt)); camera.position.add(jolt);
       view.into = view.first && view.into > .99 ? 1 : view.into + ((view.first ? 1 : 0) - view.into) * (1 - Math.exp(-12 * dt));
       if (view.into > .001) camera.position.lerp(to.set(at.x, eye.y + EYES - high, at.z), view.into);
       view.sky = !view.first && -view.pitch > (view.sky ? SKY - .06 : SKY);
