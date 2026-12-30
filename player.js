@@ -14,6 +14,7 @@ const WALK = 2.3, RUN = 5.6, SPRINT = 8.6, BREATH = 5, REST = 4,   // seconds of
 const NEAREST = 1.4, EYES = 1.5;   // how near the camera comes before it goes in, and how high his eyes are
 const FEEL = [.07, .14, .22, .31, .41, .52, .64, .78, .92];   // how far round to either side of the camera, as angles
 
+const LOWEST = -1.5, HIGHEST = 1.2, SKY = .4;   // how far the camera tilts, looking up and down. SKY: how far up it looks before he's out of the way
 export function createPlayer(scene, camera, solids, keys) {
   const hide = new Float32Array(gone.value.length);
   const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3(), slide = new THREE.Vector3(), aside = { x: 0, z: 0 }, pivot = { x: 0, z: 0 };
@@ -42,9 +43,9 @@ export function createPlayer(scene, camera, solids, keys) {
       if (l && r) auto = false;
       left = l; right = r;
     },
-    look(dx, dy) { if (right || view.first) turnBy(-dx * .005); else { view.yaw -= dx * .005; view.follow = false; } view.pitch = view.first ? THREE.MathUtils.clamp(view.pitch + dy * .004, -1.35, 1.35) : THREE.MathUtils.clamp(view.pitch + dy * .004, -.25, 1.2); },
+    look(dx, dy) { if (right || view.first) turnBy(-dx * .005); else { view.yaw -= dx * .005; view.follow = false; } view.pitch = view.first ? THREE.MathUtils.clamp(view.pitch + dy * .004, -1.35, 1.35) : THREE.MathUtils.clamp(view.pitch + dy * .004, LOWEST, HIGHEST); },
     zoom(by) {
-      if (view.first) { if (by > 0) { view.first = false; view.pitch = THREE.MathUtils.clamp(view.pitch, -.25, 1.2); } return; }
+      if (view.first) { if (by > 0) { view.first = false; view.pitch = THREE.MathUtils.clamp(view.pitch, LOWEST, HIGHEST); } return; }
       view.far = Math.min(12, view.far * (1 + by * .001));
       if (view.far < NEAREST) { view.far = NEAREST; view.first = view.follow = true; facing = view.yaw + Math.PI; }   // he turns to face the way it was looking
     },
@@ -133,16 +134,18 @@ export function createPlayer(scene, camera, solids, keys) {
       const ax = aside.x - at.x, az = aside.z - at.z, most = Math.min(1, .35 / Math.max(.001, Math.hypot(ax, az))) * snug;
       pivot.x += (ax * most - pivot.x) * ease(5); pivot.z += (az * most - pivot.z) * ease(5);
       eye.x += (at.x + pivot.x - eye.x) * ease(14); eye.z += (at.z + pivot.z - eye.z) * ease(14); eye.y += (y + high - eye.y) * ease(air ? 14 : 14 - 7 * snug);
+      // It swings down behind him until it's just off the ground; any lower, and it stays there and looks up instead
+      const low = Math.max(view.pitch, -Math.asin(Math.min(.9, (high - .3) / view.far)));
       // with his back to a wall, it looks over him from higher up instead
       const enough = 1.5 + .3 * snug;
-      let tilt = 0, best = reach(view.pitch);
-      if (best < enough && !view.first) for (const more of [.35, .7, 1.05]) { const p = Math.min(1.35, view.pitch + more), far = reach(p); if (far > best + .1) { best = far; tilt = p - view.pitch; } if (best >= enough) break; }
+      let tilt = 0, best = reach(low);
+      if (best < enough && !view.first) for (const more of [.35, .7, 1.05]) { const p = Math.min(1.35, low + more), far = reach(p); if (far > best + .1) { best = far; tilt = p - low; } if (best >= enough) break; }
       view.tilt = (view.tilt || 0) + (tilt - (view.tilt || 0)) * ease(7 - 5.7 * snug);
       // It comes in quickly and goes out slowly, once there's been room for a moment. It feels for walls on both sides too, to come in little by
       // little as it gets round to them, and takes no notice of small differences. It only ever moves at once to stay out of a wall
       let want = view.far;
-      for (const a of FEEL) for (const side of [-a, a]) want = Math.min(want, reach(view.pitch + view.tilt, view.yaw + side) + a * 4.5);
-      const room = reach(view.pitch + view.tilt); want = Math.min(want, room);
+      for (const a of FEEL) for (const side of [-a, a]) want = Math.min(want, reach(low + view.tilt, view.yaw + side) + a * 4.5);
+      const room = reach(low + view.tilt); want = Math.min(want, room);
       view.wait = want > view.now + .15 ? view.wait + dt : 0;
       if (!landed || Math.abs(want - view.goal) > .05 + .2 * snug || want >= view.far) view.goal = want;
       const go = view.goal - view.now;
@@ -150,7 +153,7 @@ export function createPlayer(scene, camera, solids, keys) {
       else if (go < 0) view.now += go * ease(20);
       else if (view.wait >= .3 * snug) view.now += Math.min(go * ease(3.5 - 1.5 * snug), (5 - 3 * snug) * dt);
       view.now = Math.min(room, view.now);
-      reach(view.pitch + view.tilt);
+      reach(low + view.tilt);
       camera.position.lerpVectors(eye, to, view.now / view.far);
       eyeA.copy(camera.position);
       solids.push(camera.position, camera.position.y - .35, .4, 0, .7, true);   // slides round fences and up over steps, gently
@@ -159,12 +162,13 @@ export function createPlayer(scene, camera, solids, keys) {
       const free = solids.clear(eye, camera.position, .2); if (free < 1) camera.position.lerpVectors(eye, to.copy(camera.position), free);
       view.into = view.first && view.into > .99 ? 1 : view.into + ((view.first ? 1 : 0) - view.into) * (1 - Math.exp(-12 * dt));
       if (view.into > .001) camera.position.lerp(to.set(at.x, eye.y + EYES - high, at.z), view.into);
-      root.visible = camera.position.distanceTo(eye) > .7;   // (or it'd be inside his head)
+      const up = low - view.pitch; view.sky = up > (view.sky ? SKY - .06 : SKY);
+      root.visible = camera.position.distanceTo(eye) > .7 && !view.sky;   // (or it'd be inside his head)
       // furniture between the two of them fades away
       hide.fill(0); solids.between(eye, camera.position, .2, (n) => { hide[n] = 1; });
       for (let n = 0; n < hide.length; n++) gone.value[n] += (hide[n] - gone.value[n]) * (1 - Math.exp(-16 * dt));
-      const p = view.pitch + view.tilt;   // where to look: at him, or from his eyes the same way
-      camera.lookAt(to.set(-Math.sin(view.yaw) * Math.cos(p), -Math.sin(p), -Math.cos(view.yaw) * Math.cos(p)).multiplyScalar(3).add(camera.position).lerp(eye, 1 - view.into)); landed = true;
+      const own = Math.max(view.into, THREE.MathUtils.clamp(up / SKY, 0, 1)), p = view.pitch + view.tilt * (1 - own);   // where to look: at him, or from his eyes or the ground, just the way it's pointed
+      camera.lookAt(to.set(-Math.sin(view.yaw) * Math.cos(p), -Math.sin(p), -Math.cos(view.yaw) * Math.cos(p)).multiplyScalar(3).add(camera.position).lerp(eye, 1 - own)); landed = true;
       return at;
     },
   };
