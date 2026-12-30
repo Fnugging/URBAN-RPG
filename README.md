@@ -9,7 +9,8 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `models.js`: every model the World Builder can place. How to add one is at the top of the file
 - `shapes.js`: the drawing tools the models share, outlines and all
 - `brownstone.js`: the brownstone row house and its iron fence
-- `street.js`: the sidewalk and the street lamp
+- `street.js`: the sidewalk, the manhole cover and the street lamp
+- `alley.js`: the brick wall along the alley at the end of the street, and the wooden fences that close it off. The alley itself is a road with `plain` set, which has no lines
 - `lamplight.js`: the light the street lamps give
 - `dusk.js`: the sky and the light, always dusk
 - `world.js`, `sculpt.js`: the ground, and what the terrain, paint and water brushes do to it

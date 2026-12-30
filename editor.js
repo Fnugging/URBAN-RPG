@@ -55,7 +55,7 @@ export function readMap(text,bounds){
         if(d<1 || (length+=d)>8000)throw Error('Road and field points must be at least 1 m apart. Total limit 8 km.');
       }
       if(type==='furrow'&&(!Number.isInteger(o.rows)||o.rows<1||o.rows>FURROW.most))throw Error('Invalid furrow settings.');
-      return {type,seed,points,...(type==='furrow'&&{rows:o.rows}),uid:o.uid};
+      return {type,seed,points,...(type==='road'&&o.plain&&{plain:true}),...(type==='furrow'&&{rows:o.rows}),uid:o.uid};
     }
     if(!allowed.has(type)||typeof o.lock!=='boolean')throw Error('Unknown prop or ground setting.');
     const [x,z]=point([o.x,o.z]);
@@ -510,7 +510,7 @@ export function createEditor(G,{h,btn,slider,freeCam,setPaused,close}){
         if(i===run.length-1||since>=(straight?60:5)){if(since>=1)out.push(run[i]);else if(out.length>1)out[out.length-1]=run[i];since=0;}
       }
       return out;
-    }).filter(a=>a.length>1&&a.length<=256&&a.reduce((d,q,i)=>i?d+Math.hypot(q[0]-a[i-1][0],q[1]-a[i-1][1]):0,0)>=8).map(points=>({type:'road',seed:o.seed,points}));
+    }).filter(a=>a.length>1&&a.length<=256&&a.reduce((d,q,i)=>i?d+Math.hypot(q[0]-a[i-1][0],q[1]-a[i-1][1]):0,0)>=8).map(points=>({type:'road',seed:o.seed,points,...(o.plain&&{plain:true})}));
   }
   const cutPieces=new Set();
   function cutBase(x,z,r){

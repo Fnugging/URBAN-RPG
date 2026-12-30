@@ -71,15 +71,15 @@ roadMat.onBeforeCompile=sh=>{
     // paint: gone altogether in places, thin in others
     float worn=rHash(floor(vRoad/.62)+11.),scuff=rNoise(vRoad/2.3+90.);
     bool paint=worn>.1+.45*smoothstep(.55,.85,scuff);
-    if(paint&&edge>3.18&&edge<3.3)paving=${c(0xd0c9b8)}*(.72+.3*worn);
-    if(paint&&abs(vLine.x)<.08&&fract(vLine.y/8.)<.5&&vReach.y>4.)paving=${c(0xcfa95c)}*(.74+.3*worn);
+    if(paint&&vLine.y>-1.&&edge>3.18&&edge<3.3)paving=${c(0xd0c9b8)}*(.72+.3*worn);
+    if(paint&&abs(vLine.x)<.08&&vLine.y>-1.&&fract(vLine.y/8.)<.5&&vReach.y>4.)paving=${c(0xcfa95c)}*(.74+.3*worn);
     // (cracks thin out with distance, where they'd be too fine to draw)
     float open=smoothstep(.42,.62,rNoise(vRoad/4.1+17.));
     if(open>0.)paving=mix(paving,rHash(floor(vRoad/1.1)+5.)>.8?${c(0x6f7044)}:${c(0x2d2a27)},step(rCrack(vRoad),max(.034*open,px*.5))*min(1.,.075*open/max(px,.001)));
     if(edge>3.42+.4*ragged)paving=mix(${c(0x7b6b56)},${c(0x897451)},smoothstep(3.7,4.5,edge));
     diffuseColor.rgb=paving;`);
 };
-roadMat.customProgramCacheKey=()=>'road2';
+roadMat.customProgramCacheKey=()=>'road3';
 
 function route(item){
   const curve=new THREE.CatmullRomCurve3(item.points.map(([x,z])=>new THREE.Vector3(x,0,z)));
@@ -88,7 +88,7 @@ function route(item){
 }
 export function roadGeometry(item,surface){
   const geometry=pavement(route(item),surface);
-  if(item.plain){const line=geometry.attributes.line;for(let i=0;i<line.count;i++)line.setY(i,5);}   // (always in the gap between two dashes: no yellow line)
+  if(item.plain){const line=geometry.attributes.line;for(let i=0;i<line.count;i++)line.setY(i,-3);}   // (which the material takes as no lines at all)
   return geometry;
 }
 

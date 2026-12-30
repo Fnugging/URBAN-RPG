@@ -50,10 +50,10 @@ export const brownstoneSolid = (() => {
   for (const d of [-1, 1]) {   // the handrails, level beside the landing and then sloping, and the ball-topped posts at their feet
     const x = DOOR_X + d * 1.04, z = FRONT + 3.16, high = FLOOR + 1.19;
     add(x - .2, x + .2, FRONT, FRONT + .75, high); add(x - .2, x + .2, FRONT + .75, FRONT + 3, high, undefined, high - 2.25 * FLOOR / 6 / .37);
-    add(x - .32, x + .32, z - .32, z + .32, 1.58); add(x - .22, x + .22, z - .22, z + .22, 2.2);
+    add(x - .29, x + .29, z - .29, z + .29, 1.58); add(x - .18, x + .18, z - .18, z + .18, 2.08);
   }
   const fence = FRONT + 3.16, gate = (DOOR_X * 2 + WIDTH) / 2;
-  add(DOOR_X + 1.36, HALF, fence - .05, fence + .05, .97); add(-HALF, DOOR_X - 1.36, fence - .05, fence + .05, .97);
+  add(DOOR_X + 1.36, DOOR_X + WIDTH - 1.36, fence - .05, fence + .05, .97);
   for (const d of [-1, 1]) add(gate + d * .5 - .07, gate + d * .5 + .07, fence - .07, fence + .07, 1.24);
   // the cornice, and what stands on the roof
   const lip = FRONT + out(TOP);
@@ -178,20 +178,20 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
       // the wall beside the steps: its outline is drawn looking along x
       side.makeRotationY(-Math.PI / 2).setPosition(DOOR_X + x + CHEEK / 2, 0, FRONT);
       slab(side, C.stone, [[0, DEEP], [end, DEEP], [end, slope(end)], [LAND - .1, slope(0)], [0, slope(0)]], 0, CHEEK, -.05);
-      side.makeRotationY(-Math.PI / 2).setPosition(DOOR_X + x + CHEEK / 2 + .04, 0, FRONT);
-      slab(side, C.greenDark, [[0, slope(0)], [LAND - .1, slope(0)], [end, slope(end)], [end, slope(end) + .12], [LAND - .1, slope(0) + .12], [0, slope(0) + .12]], 0, CHEEK + .08, -.04);
+      side.makeRotationY(-Math.PI / 2).setPosition(DOOR_X + x + .216, 0, FRONT);
+      slab(side, C.greenDark, [[0, slope(0)], [LAND - .1, slope(0)], [end, slope(end)], [end, slope(end) + .12], [LAND - .1, slope(0) + .12], [0, slope(0) + .12]], 0, .432, -.04);
       const H = .86;   // from the wall's top to the handrail
-      side.makeRotationY(-Math.PI / 2).setPosition(DOOR_X + x + .17, 0, FRONT);
-      slab(side, C.green, [[0, slope(0) + H], [LAND - .1, slope(0) + H], [end, slope(end) + H], [end, slope(end) + H + .19], [LAND - .1, slope(0) + H + .19], [0, slope(0) + H + .19]], 0, .34, -.045);
-      const fat = [[.07, 0], [.13, .04], [.07, .12], [.155, .3], [.13, .42], [.06, .56], [.06, .62], [.12, .7], [.12, .8]].map(([r, y]) => new THREE.Vector2(r, y));
+      side.makeRotationY(-Math.PI / 2).setPosition(DOOR_X + x + .153, 0, FRONT);
+      slab(side, C.green, [[0, slope(0) + H], [LAND - .1, slope(0) + H], [end, slope(end) + H], [end, slope(end) + H + .19], [LAND - .1, slope(0) + H + .19], [0, slope(0) + H + .19]], 0, .306, -.045);
+      const fat = [[.07, 0], [.13, .04], [.07, .12], [.155, .3], [.13, .42], [.06, .56], [.06, .62], [.12, .7], [.12, .8]].map(([r, y]) => new THREE.Vector2(r * .9, y));
       for (let z = .2; z < end - .15; z += .335) add(new THREE.LatheGeometry(fat, 8).translate(x, slope(z) + .08, z), C.greenLight, m, -.03);
       // the big post at the foot of the stairs
       const p = end + .16;
-      box(m, C.greenDark, x - .32, x + .32, DEEP, .3, p - .32, p + .32, -.045);
-      box(m, C.green, x - .24, x + .24, .3, 1.42, p - .24, p + .24, -.045);
-      box(m, C.greenLight, x - .14, x + .14, .52, 1.2, p + .24, p + .27, .03);
-      box(m, C.greenDark, x - .33, x + .33, 1.42, 1.58, p - .33, p + .33, -.045);
-      ball(m, C.greenLight, x, 1.88, p, .36, -.05);
+      box(m, C.greenDark, x - .288, x + .288, DEEP, .3, p - .288, p + .288, -.045);
+      box(m, C.green, x - .216, x + .216, .3, 1.42, p - .216, p + .216, -.045);
+      box(m, C.greenLight, x - .126, x + .126, .52, 1.2, p + .216, p + .246, .03);
+      box(m, C.greenDark, x - .297, x + .297, 1.42, 1.58, p - .297, p + .297, -.045);
+      ball(m, C.greenLight, x, 1.82, p, .288, -.05);
     }
   }
 
@@ -220,16 +220,17 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
   box(null, C.light, 1.35, 3.05, EAVES + 2.7, EAVES + 2.95, -3.35, -2.15);
   for (const x of [1.85, 2.55]) add(new THREE.CylinderGeometry(.2, .26, .55, 10).translate(x, EAVES + 3.2, -2.75), C.step, null, -.05);
 
-  // ---- the iron fence, from these steps to the next house's, with a gate half way ----
+  // ---- the iron fence, from these steps to the next house's (a little past this one's side), with a gate half way ----
   {
+    kit.proud = true;
     const z = FRONT + 3.16, from = DOOR_X + 1.36, to = WIDTH + DOOR_X - 1.36, gate = (from + to) / 2, G = .5;   // (gate: the middle of it; G: half its width)
     const m = at(0, 0, z), rail = (x0, x1, y) => box(m, C.iron, x0, x1, y, y + .055, -.03, .03, -.012);
     const bar = (x, top) => {
       add(new THREE.CylinderGeometry(.021, .021, top + .1, 5).translate(x, top / 2 - .05, 0), C.iron, m);
       add(new THREE.ConeGeometry(.05, .15, 4).translate(x, top + .07, 0), C.ironLight, m);   // a spear point
     };
-    for (const [x0, x1] of [[from - .04, gate - G], [gate + G, HALF], [-HALF, to - WIDTH + .04]]) { rail(x0, x1, .1); rail(x0, x1, .72); }
-    for (let x = from + .1; x < to; x += .2) if (Math.abs(x - gate) > G + .06) bar(x > HALF ? x - WIDTH : x, .82);
+    for (const [x0, x1] of [[from - .1, gate - G], [gate + G, to + .1]]) { rail(x0, x1, .1); rail(x0, x1, .72); }
+    for (let x = from + .1; x < to; x += .2) if (Math.abs(x - gate) > G + .06) bar(x, .82);
     for (const side of [-1, 1]) {   // gateposts
       const x = gate + side * G;
       box(m, C.iron, x - .05, x + .05, -.2, 1.06, -.05, .05, -.02);
@@ -246,6 +247,7 @@ export function brownstoneGeometry({ seed = 1 } = {}) {
     }
     for (const x of [-.26, -.13, 0, .13, .26]) add(new THREE.CylinderGeometry(.018, .018, arch(x) - .1, 5).translate(gate + x, (arch(x) + .1) / 2, 0), C.iron, m);
     box(m, C.ironLight, gate + g - .12, gate + g + .02, .58, .66, -.05, .05, -.012);   // the latch
+    kit.proud = false;
   }
 
   return kit.finish();

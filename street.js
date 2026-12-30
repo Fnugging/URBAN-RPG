@@ -1,40 +1,69 @@
-// ---------- The street: sidewalk and lamp ----------
+// ---------- The street: sidewalk, manhole cover and lamp ----------
 import * as THREE from 'three';
 import { shapes, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
 
 const SLATE = [0x5b7da8, 0x53749e, 0x6486b1, 0x4c6c95], JOINT = 0x2a3860, CURB = 0x7b9bc4, CURB_FACE = 0x4f6f9b;
 
 // ---- Sidewalk ----
-// A 7 m stretch of slate-blue slabs, z -3.65 (under the houses) to 3.65, where its curb drops to the road. A storm drain opens in the
-// curb's upright face.
+// A 7 m stretch of slate-blue slabs, z -3.65 (under the houses) to 3.65, where its curb drops to the road. With an odd seed, a
+// storm drain opens in the curb's upright face: give neighbours odd and even ones by turns, or there are too many.
 export const sidewalkSolid = [[-3.5, 3.5, -3.65, 3.65, PAVEMENT]], lampSolid = [   // the lamp's stepped base, its column, the ring half way, and the arm and bell over the street
   [-.3, .3, -.3, .3, .46], [-.19, .19, -.19, .19, 1.08], [-.1, .1, -.1, .1, 6.32], [-.2, .2, -.2, .2, 5.41, 5.15], [-.07, .07, -.06, .14, 6.6, 6.1], [-.07, .07, .14, .7, 6.8, 6.1], [-.07, .07, .7, .9, 6.6, 5.9],
   [-.22, .22, .62, 1.06, 5.76, 5.42], [-.13, .13, .71, .97, 6, 5.42],
 ];
-export function sidewalkGeometry({ seed = 1 } = {}) {
+// With a curb cut, its -x end has a curb too, and a ramp down through it with flared sides. CUT: where that starts along x, how far it and its flares reach along z, and how low it goes.
+const CUT = { x: -1.9, z0: .4, z1: 2.2, out0: -.15, out1: 2.75, low: .1 };
+export const sidewalkCutSolid = [[CUT.x, 3.5, -3.65, 3.65, PAVEMENT], [-3.5, CUT.x, -3.65, .12, PAVEMENT], [-3.5, CUT.x, 2.48, 3.65, PAVEMENT], [-1.18, 1.18, 0, 3.5 + CUT.x, CUT.low, undefined, PAVEMENT, { x: -3.5, z: 1.3, turn: Math.PI / 2 }]];
+export function sidewalkGeometry({ seed = 1, cut = false } = {}) {
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
   rand();
-  const kit = shapes({ half: 3.5 }), { box, at } = kit, m = at(0, 0, 0), H = PAVEMENT, BACK = -3.65, EDGE = 3.3, FACE = 3.65, COLS = 4, ROWS = 4;
-  box(m, JOINT, -3.5, 3.5, -1, H - .02, BACK, EDGE, 0);
+  const kit = shapes({ half: 3.5 }), { box, at, add } = kit, m = at(0, 0, 0), H = PAVEMENT, BACK = -3.65, EDGE = 3.3, FACE = 3.65, COLS = 4, ROWS = 4;
+  const lay = (hex, x0, x1, y0, y1, z0, z1) => {   // a box, less whatever of it is where the cut goes
+    if (!cut || x0 >= CUT.x || z1 <= CUT.out0 || z0 >= CUT.out1) return box(m, hex, x0, x1, y0, y1, z0, z1, 0);
+    const end = Math.min(x1, CUT.x);
+    if (x1 > CUT.x + .05) box(m, hex, CUT.x, x1, y0, y1, z0, z1, 0);
+    if (z0 < CUT.out0 - .05) box(m, hex, x0, end, y0, y1, z0, CUT.out0, 0);
+    if (z1 > CUT.out1 + .05) box(m, hex, x0, end, y0, y1, CUT.out1, z1, 0);
+  };
+  lay(JOINT, -3.5, 3.5, -1, H - .02, BACK, EDGE);
   const w = 7 / COLS, d = (EDGE - BACK) / ROWS, gap = .025;
   for (let i = 0; i < COLS; i++) for (let k = 0; k < ROWS; k++) {
     const x = -3.5 + i * w, z = BACK + k * d;
-    box(m, SLATE[Math.floor(rand() * SLATE.length)], x + gap, x + w - gap, H - .1, H - rand() * .008, z + gap, z + d - gap, 0);
+    lay(SLATE[Math.floor(rand() * SLATE.length)], x + gap, x + w - gap, H - .1, H - rand() * .008, z + gap, z + d - gap);
   }
-  // the curb, in two long stones, with the drain let into one of them
+  // the curb, in two long stones, with the drain (if any) let into one of them
   const X = 1.75, W = .62;   // the drain's middle, and half its width
-  for (const [x0, x1] of [[-3.5, -gap], [0, X - W], [X + W, 3.5]]) {
+  const drain = seed % 2 === 1;
+  for (const [x0, x1] of drain ? [[-3.5, -gap], [0, X - W], [X + W, 3.5]] : [[-3.5, -gap], [0, 3.5]]) {
     box(m, CURB_FACE, x0, x1, -1, H - .05, EDGE + gap, FACE, 0);
     box(m, CURB, x0, x1, H - .05, H + .015, EDGE + gap, FACE + .02, 0);
   }
   box(m, INK, -3.5, 3.5, -.02, .012, FACE - .1, FACE + .03, 0);   // the line where it meets the road
-  const front = at(X, 0, FACE);
-  box(front, INK, -W, W, -1, H - .05, -.3, -.12, 0);                                      // the dark inside
-  box(front, IRON, -W, W, H - .05, H + .035, -.35 + gap, .045, .02);                      // an iron lintel over it
-  box(front, IRON, -W, W, -.6, .035, -.15, .035, 0);                                      // and a sill
-  for (const side of [-1, 1]) box(front, IRON, side * (W - .035) - .035, side * (W - .035) + .035, 0, H, -.12, .04, 0);
-  for (let i = -2; i <= 2; i++) box(front, IRON_LIGHT, i * .19 - .022, i * .19 + .022, .03, H - .05, -.03, .015, 0);
-  for (let i = -3; i <= 3; i++) box(front, IRON_LIGHT, i * .16 - .03, i * .16 + .03, H + .035, H + .05, -.26, -.04, 0);   // treads on top
+  if (drain) {
+    const front = at(X, 0, FACE);
+    box(front, INK, -W, W, -1, H - .05, -.3, -.12, 0);                                      // the dark inside
+    box(front, IRON, -W, W, H - .05, H + .035, -.35 + gap, .045, .02);                      // an iron lintel over it
+    box(front, IRON, -W, W, -.6, .035, -.15, .035, 0);                                      // and a sill
+    for (const side of [-1, 1]) box(front, IRON, side * (W - .035) - .035, side * (W - .035) + .035, 0, H, -.12, .04, 0);
+    for (let i = -2; i <= 2; i++) box(front, IRON_LIGHT, i * .19 - .022, i * .19 + .022, .03, H - .05, -.03, .015, 0);
+    for (let i = -3; i <= 3; i++) box(front, IRON_LIGHT, i * .16 - .03, i * .16 + .03, H + .035, H + .05, -.26, -.04, 0);   // treads on top
+  }
+  if (cut) {
+    const { x: T, z0, z1, out0, out1, low } = CUT, E = -3.5, flat = (hex, ...p) => {   // a flat shape through these corners, facing up (or out along -x)
+      const at = []; for (let i = 1; i < p.length - 1; i++) at.push(...p[0], ...p[i], ...p[i + 1]);
+      add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)), hex, m, 0);
+    };
+    for (const [a, b] of [[BACK, out0], [out1, FACE + .02]]) { box(m, CURB_FACE, E - .012, E + .35, -1, H - .05, a, b, 0); box(m, CURB, E - .02, E + .35, H - .05, H + .015, a, b, 0); }
+    box(m, INK, E - .03, E + .1, -.02, low - .015, BACK, FACE + .03, 0);
+    flat(CURB, [E, low, z0], [E, low, z1], [T, H, z1], [T, H, z0]);
+    flat(SLATE[3], [E, H, out0], [E, low, z0], [T, H, z0]); flat(SLATE[3], [E, low, z1], [E, H, out1], [T, H, z1]);
+    flat(SLATE[0], [E, H, out0], [T, H, z0], [T, H, out0]); flat(SLATE[0], [E, H, out1], [T, H, out1], [T, H, z1]);
+    flat(CURB_FACE, [E, -1, out0], [E, -1, out1], [E, H, out1], [E, low, z1], [E, low, z0], [E, H, out0]);
+    // the joints round the ramp
+    const run = T - E, tilt = Math.atan2(H - low, run), slope = new THREE.Matrix4().makeRotationZ(tilt).setPosition(E, low, 0), long = Math.hypot(run, H - low);
+    for (const z of [z0, z1]) box(slope, JOINT, 0, long, -.02, .008, z - .022, z + .022, 0);
+    box(m, JOINT, T - .022, T + .022, H - .05, H + .004, out0, out1, 0);
+  }
   return kit.finish();
 }
 
@@ -54,6 +83,22 @@ export function cornerGeometry({ seed = 1 } = {}) {
     if (i < 2 || k < 3) box(null, hex, x + gap, x + w - gap, H - .05, y, z + gap, z + d - gap, 0);
     else kit.storey(hex, [[x + gap, z + gap], [x + w - gap, z + gap], ...round(W + gap, R - W).slice(2, 11), [x + gap, z + d - gap]], H - .05, y);
   }
+  return kit.finish();
+}
+
+// ---- Manhole cover ----
+// A round iron lid in its frame, with rings of raised blocks for grip. It stands just proud of a road's asphalt, which is highest in the middle. seed turns it.
+const LID = .125;
+export const manholeSolid = [[-.42, .42, -.42, .42, LID]];
+export function manholeGeometry({ seed = 1 } = {}) {
+  const kit = shapes(), turn = seed * 2.4, spot = (r, a) => [r * Math.cos(a + turn), r * Math.sin(a + turn)];
+  const disc = (hex, r, y0, y1) => kit.storey(hex, Array.from({ length: 28 }, (_, i) => spot(r, i / 28 * Math.PI * 2)), y0, y1);
+  const blocks = (n, r0, r1, fill, shift = 0) => {   // a ring of them, each this much of its share
+    for (let i = 0; i < n; i++) { const a = (i + shift) / n * Math.PI * 2, b = fill * Math.PI / n; kit.storey(IRON_LIGHT, [spot(r0, a - b), spot(r1, a - b), spot(r1, a), spot(r1, a + b), spot(r0, a + b)], LID - .03, LID); }
+  };
+  disc(INK, .56, -.04, LID - .022); disc(IRON_LIGHT, .53, -.04, LID - .012); disc(INK, .455, -.04, LID - .009); disc(IRON, .43, -.04, LID - .004);
+  blocks(16, .33, .405, .62); blocks(10, .2, .29, .62, .5); blocks(5, .075, .16, .6);
+  for (const a of [0, Math.PI]) { const [x, z] = spot(.31, a + .1); kit.box(null, INK, x - .028, x + .028, LID - .03, LID + .002, z - .028, z + .028, 0); }   // where it's lifted from
   return kit.finish();
 }
 

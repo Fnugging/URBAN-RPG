@@ -195,11 +195,13 @@ function onHead(a, y, off) {
   const [A, B] = [HEAD[i], HEAD[i + 1]], k = (y - A[0]) / (B[0] - A[0]), mix = (n) => (A[n] || 0) * (1 - k) + (B[n] || 0) * k, v = new THREE.Vector3(mix(1) * Math.sin(a), y - .25, mix(3) + mix(2) * Math.cos(a));
   v.setLength(v.length() + off); return [v.x, v.y + .25, v.z];
 }
-function sleek(hairline, thick, sides = 80) {
-  const rows = 16, p = [], at = [];
+// soft: at the back, how far up from the nape it takes to round out to that, instead of ending in a hard edge.
+function sleek(hairline, thick, sides = 80, soft = 0) {
+  const rows = soft ? 20 : 16, p = [], at = [];
   for (let i = 0; i <= rows; i++) for (let j = 0; j < sides; j++) {
-    const a = j / sides * Math.PI * 2, low = along(hairline, Math.min(a, Math.PI * 2 - a)), k = Math.max(0, i - 1) / (rows - 1);
-    p.push(...onHead(a, low + (.449 - low) * Math.sin(k * Math.PI / 2), i ? thick : -.01));
+    const a = j / sides * Math.PI * 2, low = along(hairline, Math.min(a, Math.PI * 2 - a)), k = (Math.max(0, i - 1) / (rows - 1)) ** (soft ? 1.5 : 1), up = (.449 - low) * Math.sin(k * Math.PI / 2);
+    const thin = soft && THREE.MathUtils.smoothstep(Math.min(a, Math.PI * 2 - a), 1.75, 2.3) * (1 - Math.sqrt(1 - Math.max(0, 1 - up / soft) ** 2));
+    p.push(...onHead(a, low + up, i ? thick * (1 - .45 * thin) : -.01));
     if (i < rows) { const q = i * sides + j, n = i * sides + (j + 1) % sides; at.push(q, n, q + sides, n, n + sides, q + sides); }
   }
   p.push(0, .452 + thick, 0); for (let j = 0; j < sides; j++) at.push(rows * sides + j, rows * sides + (j + 1) % sides, (rows + 1) * sides);
@@ -207,6 +209,8 @@ function sleek(hairline, thick, sides = 80) {
 }
 // Hair that's tied back: its hairline is high on the forehead, goes over the ears, close behind them and down to the nape; and the lines where it's combed, on both sides.
 const PULLED = [[0, .388], [.5, .383], [.8, .352], [1.1, .292], [1.35, .25], [1.6, .232], [1.78, .208], [1.92, .155], [2.1, .115], [2.5, .085], [Math.PI, .072]];
+// The same, but coming down at the temple to a soft corner in front of the ear, then up over the top of it.
+const TEMPLE = [...PULLED.slice(0, 3), [.9, .337], [1, .308], [1.09, .273], [1.17, .245], [1.26, .227], [1.36, .22], [1.46, .223], [1.56, .23], [1.66, .226], ...PULLED.slice(6)];
 const combed = (...at) => [-1, 1].map((s) => [strand(at.map(([a, y]) => onHead(s * a, y, .029)), [.0005, .005, .0005]), 'strand']);
 // A bunch on side s: the hair draws together off the head, through a round tie, and out into the tail.
 function pigtail(s) {
@@ -230,10 +234,11 @@ export const HAIR = {
   shaved: { name: 'Shaved', only: 'male', build: () => [] },
   pigtails: { name: 'Pigtails', only: 'female', straight: true, build: () => [sleek(PULLED, .027), ...parting(), ...pigtail(-1), ...pigtail(1), [strand([.425, .4, .36, .32, .26, .2, .14, .09].map((y) => onHead(Math.PI, y, .03)), [.0005, .0055, .0005]), 'strand'],   // parted down the back
     ...combed([2.85, .2], [2.6, .29], [2.35, .335]), ...combed([2.4, .13], [2.25, .21], [2.1, .28])] },
-  ponytail: { name: 'Ponytail', only: 'female', build: () => {   // pulled back tight, with lines where it's combed, into a high tail
-    return [sleek(PULLED, .027), ...combed([.95, .36], [1.7, .35], [2.6, .385]), ...combed([.6, .41], [1.5, .415], [2.5, .412]), ...combed([2.1, .16], [2.35, .26], [2.8, .355]), ...combed([2.75, .12], [2.85, .22], [2.98, .33]),
+  ponytail: { name: 'Ponytail', only: 'female', straight: true, build: () => {   // pulled back tight, with lines where it's combed, into a high tail
+    return [sleek(TEMPLE, .027, 140, .11), ...combed([.95, .36], [1.7, .35], [2.6, .385]), ...combed([.6, .41], [1.5, .415], [2.5, .412]), ...combed([2.1, .16], [2.35, .26], [2.8, .355]), ...combed([2.75, .12], [2.85, .22], [2.98, .33]),
       [blob(0, .412, -.178, .054, .054, .034), 'tie'],
-      strand([[0, .412, -.175], [0, .475, -.275], [0, .41, -.385], [0, .2, -.415], [0, -.07, -.335]], [.036, .094, .112, .084, 0])];
+      // full in the middle, then both edges sweep in to meet at one clean point
+      strand([[0, .412, -.175], [0, .475, -.275], [0, .41, -.385], [0, .24, -.418], [0, .09, -.402], [0, -.005, -.35]], [.036, .046, .062, .079, .092, .101, .107, .11, .11, .107, .101, .092, .08, .065, .046, .024, 0])];
   } },
   // parted to one side, tied at the nape, the tail fanning out to a wide, rounded end
   lowtail: { name: 'Low Ponytail', only: 'female', straight: true, build: () => {
@@ -292,11 +297,11 @@ export const HAIR = {
     ...[-1, 1].map((s) => strand([[s * .145, .37, .02], [s * .162, .28, .045], [s * .186, .19, .07], [s * .186, .095, .1]], [.065, .056, .034, 0])),   // a wisp in front of each ear
     // the back hugs the head, narrowing toward the middle of the nape
     bowl(false, (a) => a < 1.8 ? .4 - .13 * THREE.MathUtils.smoothstep(a, 1, 1.8) : .27 - .13 * THREE.MathUtils.smoothstep(a, 1.7, 2.95), -.38).scale(.9, .97, .9),
-    // and is layered, everything sweeping down and forward to a flicked tip: [angle from the middle of the back, height] of the root and the tip, how far the tip stands off the head, and how thick
-    ...[[0, .2, .1, .0, .05, .046], [-.36, .2, -.44, .012, .045, .044], [.4, .2, .52, .015, .045, .044], [-.74, .22, -.96, .045, .035, .042], [.76, .22, .98, .045, .035, .042],   // long at the nape, close to the neck
-      [-.95, .33, -1.42, .1, .034, .06], [.95, .33, 1.42, .1, .034, .06],                                                                                                   // round behind each ear
+    // and is layered, everything sweeping down and forward to a flicked tip: [angle from the middle of the back, height] of the root and the tip, how far the tip stands off the head, how thick, and how much of that is left two thirds of the way down. The outermost sweep back and lie close, in fine points
+    ...[[0, .2, .1, .0, .05, .046], [-.36, .2, -.44, .012, .045, .044], [.4, .2, .52, .015, .045, .044], [-.78, .22, -.8, .045, .03, .045, .62], [.8, .22, .82, .045, .03, .045, .62],   // long at the nape, close to the neck
+      [-1.12, .33, -1.17, .1, .026, .062, .62], [1.12, .33, 1.17, .1, .026, .062, .62],                                                                                                   // round behind each ear
       [-.42, .38, -.8, .135, .036, .07], [.12, .39, -.12, .12, .036, .07], [.55, .38, .86, .14, .036, .068]]                                                                      // and full over the crown
-      .map(([a, y, b, low, off, r]) => strand([0, .35, .7, 1].map((k) => onHead(Math.PI + a + (b - a) * k * k, y + (low - y) * k, -.02 + (off + .02) * k * k)), [r * .8, r, r * .72, 0])),
+      .map(([a, y, b, low, off, r, slim = .72]) => strand([0, .35, .7, 1].map((k) => onHead(Math.PI + a + (b - a) * k * k, y + (low - y) * k, -.02 + (off + .02) * k * k)), [r * .8, r, r * slim, 0])),
   ] },
 };
 

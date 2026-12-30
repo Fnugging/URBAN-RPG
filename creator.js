@@ -97,7 +97,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   const title = h('div', { class: 'cc-name', 'aria-hidden': 'true' }), body = h('div', { class: 'cc-body', role: 'tabpanel' });
   const panel = h('section', { class: 'creator', hidden: true, 'aria-label': 'Create Your Character' },
     h('h1', {}, 'Who Are You?'), h('div', { class: 'cc-bodies', role: 'group', 'aria-label': 'Body' }, bodies), tabs, title, body,
-    h('div', { class: 'cc-foot' }, btn('Randomize', randomize), btn('Start Over', () => change(tidy(BODIES[look.body][1]))), btn('Done', leave, { class: 'cc-done' })));
+    h('div', { class: 'cc-foot' }, btn('Randomize', randomize), btn('Done', leave, { class: 'cc-done' })));
   for (const [id, m] of Object.entries(MENU)) {
     const b = btn('', () => { tab = id; aim = 0; close = !m.body; fill(); }, { role: 'tab', id: 'cc-' + id, 'aria-label': m.name, title: m.name });
     b.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true">${ICONS[id]}</svg>`; tabs.append(b);
