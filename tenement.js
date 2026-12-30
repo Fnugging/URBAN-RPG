@@ -12,8 +12,8 @@ export const TENEMENT_WIDTH = 9;
 const HALF = TENEMENT_WIDTH / 2, FRONT = 8.25, BACK = -5, DEEP = -1;   // the same as the walkup's
 const FLOORS = [3.7, 7, 10.3, 13.6], RISE = 3.3, LOW = 3.4, ROOF = 17.8, TOP = 18.1, OVER = .9;
 // the fire escapes (see walkup.js): half their length, their two lanes, their stairs. Each is drawn in a frame with x along the wall and z out from it
-const LONG = 2.4, LANE = 1.4, DEPTH = LANE + 1.1, CLEAR = .38, STAIR = 1.3, TREADS = 10, GO = STAIR * 2 / 9, LADDER_X = -1.85;
-const ESCAPES = [{ x: 2, z: FRONT, turn: 0 }, { x: -HALF, z: -2.4, turn: -Math.PI / 2 }];
+const LONG = 2.2, LANE = 1.4, DEPTH = LANE + 1.1, CLEAR = .38, STAIR = 1.3, TREADS = 10, GO = STAIR * 2 / 9, LADDER_X = -1.85;
+const ESCAPES = [{ x: 1.95, z: FRONT, turn: 0 }, { x: -HALF, z: -2.45, turn: -Math.PI / 2 }];
 const flight = (i) => ({ y: FLOORS[i], way: i % 2 ? -1 : 1, z0: i % 2 ? CLEAR : LANE, z1: i % 2 ? LANE : DEPTH });   // from floor i to the next: to the right in the outer lane, then back in the inner one
 
 const C = {
@@ -21,7 +21,7 @@ const C = {
   cornice: 0x8f1230, corniceLight: 0xb51c38, corniceDark: 0x5c0a26, iron: 0xf5202e, ironLight: 0xff6a55, sash: 0x2a1545, glass: 0x35b8f0, shine: 0xd6f6ff,
   shop: 0x2b1d47, shopLight: 0x4a3670, cloth: 0x130c22, clothLight: 0x2a2140, cream: 0xffe9bd, yellow: 0xffd021, red: 0xf23a3a, green: 0x18cc5e, greenDark: 0x0a8f56, metal: 0xb9c3dc, metalDark: 0x6f7aa3, wood: 0xb0683c, woodDark: 0x74402f, blue: 0x2f6fd0,
 };
-const COLUMNS = [-3.3, -1.1, 1.2, 3.45], SIDE = [6.75, 4.55, 2.4, .25, -1.9, -4.05];   // the windows' middles along the front, and along the side
+const COLUMNS = [-2.98, -1.2, 1.2, 3.3], SIDE = [6.75, 4.8, 2.85, .9, -1.69, -3.8];   // the windows' middles along the front, and along the side. A window's trim reaches .84 either way, which has to clear the corner stones and the fire escapes
 const SHOP = { x: 1.35, z: 1.2, right: 2.1, back: -1, top: 3.1 }, DOOR = { x: 3.1, w: 1.2, h: 2.25 }, ENTRY = { x: -3.42, w: 1.3, h: 2.25 }, T = .2, OUT = 1.08;   // the shop: how far its windows run from the corner along each wall, and its room. OUT: how far its awning stands out
 // what's in it, for both its shape and what's in the way: [x0, x1, z0, z1, height], each with its number (see PIECES in walkup.js)
 const STOCK = { counter: [20, .75, 1.3, .5, 3.1, 1.0], shelf: [21, -3.0, -.1, -1, -.55, 2.1], rack: [22, 1.65, 2.1, 4.5, 7.3, 1.9], boxes: [23, -4.2, -3.35, -.9, -.1, .62] };
@@ -72,14 +72,14 @@ export function tenementGeometry({ seed = 1 } = {}) {
   kit.proud = true;
   for (const y of FLOORS) { course(C.stone, .05, y + .42, y + .56, -.02); course(C.stoneDark, .03, y + 2.72, y + 2.8, 0); }
   // sandstone blocks up the corner, long and short by turns, and up the far end of each side
-  for (let y = LOW + .12, k = 0; y < TOP - 2; y += .47, k++) {
-    const a = k % 2 ? .82 : .46, b = k % 2 ? .46 : .82, hex = k % 3 ? C.stone : C.stoneLight, g = .43;
+  for (let k = 0; k < 27; k++) {   // (from the top of the shop's sign to the foot of the cornice)
+    const a = k % 2 ? .56 : .36, b = k % 2 ? .36 : .56, far = k % 2 ? .3 : .2, hex = k % 3 ? C.stone : C.stoneLight, step = (TOP - 1.78 - 3.68) / 27, y = 3.68 + k * step, g = step - .04;
     box(null, hex, L - .1, L + a, y, y + g, F - b, F + .1, -.03);
-    box(front, hex, HALF - b * .7, HALF, y, y + g, 0, .08, .025); box(side, hex, BACK, BACK + a * .7, y, y + g, 0, .08, .025);
+    box(front, hex, HALF - far, HALF, y, y + g, 0, .08, .025); box(side, hex, BACK, BACK + far, y, y + g, 0, .08, .025);
   }
   const bricks = (m, x, y) => { for (const [u, k, w] of [[0, 0, .62], [.34, 1, .55], [-.18, 2, .5]]) if (rand() < .85) box(m, k % 2 ? C.brickLight : C.brickDark, x + u - w / 2, x + u + w / 2, y + k * .27, y + k * .27 + .21, 0, .035, .022); };
-  for (const [x, y] of [[-2.2, 5.1], [.05, 8.6], [-2.2, 11.8], [.05, 15.0], [2.3, 5.2]]) bricks(front, x, y);
-  for (const [x, y] of [[5.65, 8.5], [3.45, 5.1], [5.65, 14.9], [3.45, 11.9], [1.3, 15.2], [1.3, 8.3], [-.8, 8.4], [-3, 12]]) bricks(side, x, y);
+  for (const [x, y] of [[0, 5.1], [0, 8.6], [0, 11.8], [0, 15.0], [2.25, 5.2]]) bricks(front, x, y);
+  for (const [x, y] of [[-.35, 5.1], [-.35, 8.4], [-.35, 11.7], [-.35, 14.9], [-2.75, 12]]) bricks(side, x, y);
   for (const [z, y] of [[-5.5, 14.6], [-2, 15.4], [2, 14.8]]) bricks(at(HALF, 0, 0, Math.PI / 2), z, y);
 
   // ---- windows: square ones under a stone lintel, or arched ones ----
@@ -96,7 +96,7 @@ export function tenementGeometry({ seed = 1 } = {}) {
     box(m, C.stoneLight, -x - .2, x + .2, -.19, 0, 0, .28);   // the sill
     if (arched) {
       band(C.stone, x + .04, x + .3, up, 0, .2, .035);
-      for (const d of [-1, 1]) box(m, C.stoneLight, d * (x + .19) - .17, d * (x + .19) + .17, up - .24, up, 0, .23, .03);
+      for (const d of [-1, 1]) box(m, C.stoneLight, d * (x + .17) - .13, d * (x + .17) + .13, up - .24, up, 0, .23, .03);
       slab(m, C.stoneLight, [[-.1, h + .02], [.1, h + .02], [.17, h + .42], [-.17, h + .42]], 0, .27, .03);
     } else {
       box(m, C.stone, -x - .24, x + .24, h + .05, h + .36, 0, .2); slab(m, C.stoneLight, [[-.11, h + .02], [.11, h + .02], [.18, h + .44], [-.18, h + .44]], 0, .26, .03);
@@ -105,9 +105,9 @@ export function tenementGeometry({ seed = 1 } = {}) {
     if (cool) { box(m, C.metal, -.34, .34, .02, .5, .1, .56, -.035); for (const k of [.13, .25, .37]) box(m, C.metalDark, -.26, .26, k, k + .055, .56, .575, 0); }
   }
   FLOORS.forEach((y, i) => {
-    const arched = i === 1 || i === 2;
-    for (const x of COLUMNS) windowAt(put(front, x, y + .6, 0), 1.95, { arched, cool: x < 0 && rand() < .35 });
-    for (const x of SIDE) windowAt(put(side, x, y + .6, 0), 1.95, { arched, cool: x > 0 && rand() < .3 });
+    const arched = i === 1 || i === 2, high = i === 3 ? 1.68 : 1.95;   // (the top ones are shorter, to stay under the cornice)
+    for (const x of COLUMNS) windowAt(put(front, x, y + .6, 0), high, { arched, cool: x < 0 && rand() < .35 });
+    for (const x of SIDE) windowAt(put(side, x, y + .6, 0), high, { arched, cool: x > 0 && rand() < .3 });
     for (const x of [-2.7, 0, 2.7]) windowAt(at(x, y + .6, BACK, Math.PI), 1.95);
   });
 
