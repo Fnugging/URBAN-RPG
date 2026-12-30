@@ -36,7 +36,7 @@ const T = .2, IN = HALF - T, HALL = -2.3, WELL = -.4, MID = (WELL - IN) / 2, Z0 
 const FLIGHTS = [[0, 3.7, 8], [3.7, 3.3, 7], [7, 3.3, 7]].flatMap(([y, rise, n]) => [0, 1].map((k) => ({ y: y + k * rise / 2, step: rise / 2 / n, n, second: k, ground: !y, x0: k ? MID + .1 : -IN, x1: k ? WELL : MID - .1 })));
 const tread = (f, k) => { const go = (Z0 - Z1) / (f.n - 1), z = f.second ? Z1 + (k - 1) * go : Z0 - k * go; return [f.x0, f.x1, z, z + go, f.y + k * f.step]; };
 // the flat's furniture, for both its shape and what's in the way: [x0, x1, z0, z1, height]
-const ROOM = { bed: [2.2, 4.25, -1.15, .35, .55], couch: [1.9, 3.9, 6.9, 7.9, .5], couchBack: [1.9, 3.9, 7.55, 7.9, 1.0], table: [2.3, 3.5, 5.15, 5.8, .42], tv: [2.2, 3.6, 2.88, 3.33, .55], counter: [-4.25, -3.6, 3.1, 5.6, .95], fridge: [-4.25, -3.5, 5.65, 6.4, 1.9], crate: [-1.65, -.75, 7.5, 8.0, .33], dresser: [-.25, .25, -1.12, .2, .95], shelf: [-1.42, -.62, 2.86, 3.19, 1.7] };
+const ROOM = { bed: [2.05, 4.1, -1.04, .46, .55], couch: [1.9, 3.9, 6.9, 7.9, .5], couchBack: [1.9, 3.9, 7.55, 7.9, 1.0], table: [2.3, 3.5, 5.15, 5.8, .42], tv: [2.2, 3.6, 2.88, 3.33, .55], counter: [-4.25, -3.6, 3.1, 5.6, .95], fridge: [-4.25, -3.5, 5.65, 6.4, 1.9], crate: [-1.65, -.75, 7.5, 8.0, .33], dresser: [-.14, .36, -1.04, .28, .95], shelf: [-1.42, -.62, 2.86, 3.19, 1.7] };
 
 // Each piece of furniture has a number, so that it can fade out of the way when it comes between him and the camera (see `gone` in models.js).
 // DRAWN: how high it's drawn, if that's higher than what he can stand on
