@@ -31,10 +31,10 @@ export const LOW_PIECES = [24, 25, 27, 28];
 const FURNITURE = (END) => ({   // (low things stand a little off the walls, which are cut away with whatever hangs on them)
   jars: { counter: [25, 2.85, 3.45, 2.2, 5.2, 1, 1.4], shelf: [26, 4.02, END, 1.5, 5.8, 2.25], table: [27, .4, 1.1, 1.7, 2.4, .76, 1], table2: [28, .4, 1.1, 4.3, 5, .76, 1] },
   flowers: { stand: [30, 3.27, 4.22, 2.2, 6.4, 1.05, 1.6], counter: [27, 1.7, 3.1, 1.45, 2, 1, 1.3], plant: [26, .2, .85, 1, 1.65, 1.9], shelf: [29, IN, .45, 3, 5.6, 1.95] },
-  pictures: { chair: [25, 2.75, 3.4, 2.2, 3.9, .8, 1.3], cabinet: [27, 3.79, 4.24, 2.2, 3.7, 1, 1.35], bench: [28, .23, .8, 3.9, 6.1, .5, 1], desk: [24, .4, 1, 1.4, 2.8, 1, 1.4] },
+  pictures: { chair: [25, 2.75, 3.4, 2.2, 3.9, .8, 1.3], cabinet: [27, 3.79, 4.24, 2.2, 3.7, 1, 1.35], bench: [28, .27, .84, 3.9, 6.1, .5, 1], desk: [24, .4, 1, 1.4, 2.8, 1, 1.4] },
   bowls: { counter: [25, 2.8, 3.4, 1.7, 6, 1.05, 1.4], kitchen: [26, 3.95, END, 1.7, 6, 2.25], stools: [27, 2.22, 2.58, 2.1, 5.6, .66], table: [28, .35, 1.05, 1.7, 2.4, .76, 1] },
-  records: { bins: [30, END - 1.05, END - .16, 2.2, 6.2, .95, 1.35], bins2: [26, .23, 1.05, 3.4, 6.2, .95, 1.35], counter: [27, 1.7, 3.3, 1.45, 2, 1, 1.3], speakers: [29, .2, .8, 1, 1.55, 1.9] },
-  games: { machines: [26, END - .97, END - .12, 1.7, 6.1, 1.95], machines2: [29, .2, 1.05, 2.6, 5.24, 1.95], counter: [27, 1.9, 3.4, 1.45, 2, 1, 1.5] },
+  records: { bins: [30, END - 1.05, END - .16, 2.2, 6.2, .95, 1.35], bins2: [26, .27, 1.09, 3.4, 6.2, .95, 1.35], counter: [27, 1.7, 3.3, 1.45, 2, 1, 1.3], speakers: [29, .27, .87, 1, 1.55, 1.9] },
+  barber: { station: [25, END - .5, END - .14, 1.7, 5.9, .95, 1.3], desk: [25, 1.7, 3, 1.45, 1.95, 1, 1.4], ...Object.fromEntries([2.35, 3.8, 5.25].map((z, i) => ['chair' + i, [27, 2.8, 3.6, z - .36, z + .36, .62, 1.5]])), bench: [28, .27, .84, 2.7, 5.7, .5, 1] },
 });
 const STOOLS = [2.28, 3.32, 4.36, 5.4];
 
@@ -49,7 +49,7 @@ const LOOKS = [
   { brick: 0x9a4638, light: 0xb8604a, dark: 0x6e2c34, trim: 0x57303e, trimLight: 0x7c4a50, trimDark: 0x3a1f30, cornice: [0x3a1f30, 0x57303e, 0x7c4a50], door: 0x0a8f56,
     shops: [{ sign: 'PASTA', size: .42, wood: 0x1f6a4a, woodLight: 0x2f9a68, board: 0x2b1d47, ink: 0xffd021, wall: 0xffe0a0, goods: 'jars' }, { sign: 'LOTUS', size: .33, wood: 0x2a2f78, woodLight: 0x4452b0, board: 0x2a2f78, ink: 0xffe9bd, wall: 0xf0a0b0, goods: 'flowers', awning: [0x27307e, 0x35429c] }] },
   { wide: 9.9, corner: true, brick: 0x6e3c3a, light: 0x8c544c, dark: 0x4c2830, trim: 0x1f6a4a, trimLight: 0x2f8a60, trimDark: 0x144834, cornice: [0x123f30, 0x1c5e44, 0x2a7c58], door: 0x0a8f56,
-    shops: [{ sign: 'ARCADE', size: .42, wood: 0x2a2470, woodLight: 0x4a40b0, board: 0x130c22, ink: 0xff6fae, wall: 0x6a5cd0, goods: 'games' }, { sign: 'RECORDS', size: .33, wood: 0x7a2448, woodLight: 0xa83a5c, board: 0x7a2448, ink: 0xffe9bd, wall: 0xf0c890, goods: 'records', awning: [0xa83420, 0xd0502a] }] },
+    shops: [{ sign: 'BARBER', size: .42, wood: 0x1d4a7c, woodLight: 0x3474ac, board: 0x14223e, ink: 0xffe9bd, wall: 0x86cdbf, goods: 'barber' }, { sign: 'RECORDS', size: .33, wood: 0x7a2448, woodLight: 0xa83a5c, board: 0x7a2448, ink: 0xffe9bd, wall: 0xf0c890, goods: 'records', awning: [0xa83420, 0xd0502a] }] },
 ];
 
 // What can be stood on and what's in the way (see solid.js)
@@ -174,7 +174,7 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
 
   // ---- inside a shop: d is which side it's on, and x how far from the middle of the building ----
   function interior(shop, d) {
-    const F = FRONT - ROOM, floor = { jars: [0xe8c49a, 0xc4583c], flowers: [0xd0a878, 0xb98a5c], pictures: [0x6a5a86, 0x57486f], bowls: [0xf0dcb8, 0x9c2a3a], records: [0xc88a58, 0xa86c42], games: [0x3a2f78, 0x241a50] }[shop.goods], kind = (k) => kit.light = k + (kit.piece ? .6 + kit.piece * .01 : .5);
+    const F = FRONT - ROOM, floor = { jars: [0xe8c49a, 0xc4583c], flowers: [0xd0a878, 0xb98a5c], pictures: [0x6a5a86, 0x57486f], bowls: [0xf0dcb8, 0x9c2a3a], records: [0xc88a58, 0xa86c42], barber: [0xf0e4cc, 0x2f3f63] }[shop.goods], kind = (k) => kit.light = k + (kit.piece ? .6 + kit.piece * .01 : .5);
     const b = (hex, x0, x1, y0, y1, z0, z1, ink = 0, k = 3) => { kind(k); box(null, hex, Math.min(d * x0, d * x1), Math.max(d * x0, d * x1), y0, y1, z0, z1, ink); kit.light = 0; };
     const orb = (hex, x, y, z, r, k = 3) => { kind(k); ball(null, hex, d * x, y, z, r, -.018); kit.light = 0; };
     const cup = (hex, x, y, z, r0, r1, h, ink = -.018) => { kind(3); add(new THREE.CylinderGeometry(r1, r0, h, 9).translate(d * x, y + h / 2, z), hex, null, ink); kit.light = 0; };
@@ -184,7 +184,7 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
 
     // the room itself: its floor, its ceiling, and its walls with a painted lower part
     b(floor[0], IN, END, -.2, .035, BACKWALL, FRONT - .02);
-    if (['jars', 'bowls', 'games'].includes(shop.goods)) { const n = 7, m = 12, w = (END - IN) / n, l = (F - BACKWALL) / m; for (let i = 0; i < n; i++) for (let j = i % 2; j < m; j += 2) b(floor[1], IN + i * w, IN + (i + 1) * w, .03, .04, BACKWALL + j * l, BACKWALL + (j + 1) * l); }
+    if (['jars', 'bowls', 'barber'].includes(shop.goods)) { const n = 7, m = 12, w = (END - IN) / n, l = (F - BACKWALL) / m; for (let i = 0; i < n; i++) for (let j = i % 2; j < m; j += 2) b(floor[1], IN + i * w, IN + (i + 1) * w, .03, .04, BACKWALL + j * l, BACKWALL + (j + 1) * l); }
     else for (let x = IN + .43; x < END - .1; x += .43) b(floor[1], x - .014, x + .014, 0, .04, BACKWALL, F);
     b(C.cream, IN - .02, END + .02, CEIL, CEIL + .03, BACKWALL, FRONT - .02);
     for (const [x0, x1, z0, z1, dx, dz] of [[IN - .02, END + .02, BACKWALL - .02, BACKWALL, 0, 1], [END, END + .02, BACKWALL, L.corner && d < 0 ? PANE[0] : F, -1, 0], [IN - .02, IN, BACKWALL, BOXED, 1, 0], [IN, .9 - IN, BOXED, BOXED + .02, 0, -1], [.8 - IN, .9 - IN, BOXED, F, 1, 0]]) {
@@ -210,14 +210,12 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
     // a record in its sleeve, standing up and facing the street; and a bin of them, facing into the shop (way: which way that is)
     const sleeve = (x, y, z, i, k = 1) => { const w = .19 * k; b(INK, x - w - .02, x + w + .02, y, y + w * 2 + .04, z - .02, z + .01); b(SLEEVES[i % 8], x - w, x + w, y + .02, y + w * 2 + .02, z + .01, z + .025); orb(i % 3 ? C.cream : INK, x, y + w + .02, z + .01, w * .45); };
     const bins = (x0, x1, z0, z1, h, way) => { b(C.wood, x0, x1, .35, h - .1, z0, z1, INKED); for (const x of [x0 + .06, x1 - .06]) for (const z of [z0 + .06, z1 - .06]) b(C.woodDark, x - .05, x + .05, 0, .35, z - .05, z + .05, 0); const n = Math.round((z1 - z0) / .55), w = (z1 - z0) / n; for (let i = 0; i <= n; i++) b(C.woodDark, x0, x1, h - .1, h + .04, z0 + i * w - .02, z0 + i * w + .02); for (let i = 0; i < n; i++) for (let k = 0; k < 5; k++) { const x = (way < 0 ? x0 : x1) - way * (.1 + k * (x1 - x0 - .2) / 5); b(SLEEVES[(i * 3 + k * 5) % 8], x - .02, x + .02, h - .1, h + .2 + .035 * k, z0 + i * w + .06, z0 + (i + 1) * w - .06, -.01); } };
-    // an arcade machine: x is its front, and `way` is which way that is from its back
-    const machine = (x, way, z, hex, i) => {
-      const p = (u) => d * (x - way * u), side = [[0, 0], [.8, 0], [.8, 1.95], [.1, 1.95], [.06, 1.62], [.3, 1.5], [.36, 1.08], [.02, .96], [.02, .84], [.12, .78]], screen = [C.shine, C.green, C.gold, C.pink, C.glass][i % 5];
-      kind(3); slab(at(0, 0, z), hex, side.map(([u, y]) => [p(u), y]), 0, .72, -.022);
-      slab(at(0, 0, z), C.sash, [[.3, 1.5], [.36, 1.08], [.34, 1.08], [.28, 1.5]].map(([u, y]) => [p(u), y]), .05, .67, 0); slab(at(0, 0, z), screen, [[.29, 1.45], [.34, 1.14], [.32, 1.14], [.27, 1.45]].map(([u, y]) => [p(u), y]), .1, .62, 0);
-      slab(at(0, 0, z), C.gold, [[.09, 1.9], [.065, 1.68], [.045, 1.68], [.07, 1.9]].map(([u, y]) => [p(u), y]), .06, .66, 0); kit.light = 0;
-      for (const [y, w, hx] of [[1.36, .1, INK], [1.24, .3, INK]]) { const u = .26; b(hx, x - way * (u + .0) - .012, x - way * u + .012, y - .03, y + .03, z + .36 - w / 2, z + .36 + w / 2); }
-      const u = x - way * .17; cup(INK, u, 1.02, z + .2, .02, .02, .1, 0); orb(C.red, u, 1.14, z + .2, .045); for (const v of [.42, .54]) orb(v > .5 ? C.gold : C.blue, u, 1.03, z + v, .035);
+    // a barber's chair, facing the mirrors
+    const barberChair = (x0, x1, z0, z1, h) => {
+      const x = mid(x0, x1), z = mid(z0, z1); cup(C.metalDark, x, 0, z, .3, .24, .08); cup(C.metal, x, .08, z, .09, .09, .34);
+      b(C.metal, x0 + .04, x1 - .04, .42, .5, z0 + .06, z1 - .06, INKED); b(C.red, x0 + .06, x1 - .02, .5, h, z0 + .06, z1 - .06, INKED); b(C.red, x0, x0 + .15, h, 1.22, z0 + .06, z1 - .06, INKED); b(C.cream, x0 + .01, x0 + .14, 1.27, 1.47, z - .16, z + .16, INKED); b(C.metal, x0 + .05, x0 + .1, 1.2, 1.3, z - .06, z + .06);
+      for (const u of [z0, z1 - .09]) { b(C.metal, x0 + .1, x0 + .16, h - .1, .82, u + .02, u + .07); b(C.metal, x1 - .16, x1 - .1, h - .1, .82, u + .02, u + .07); b(C.cream, x0 + .06, x1 - .06, .8, .88, u, u + .09, INKED); }
+      b(C.metal, x1 - .02, x1 + .2, .2, .25, z - .2, z + .2, INKED); b(C.metal, x1 - .06, x1, .22, .46, z - .04, z + .04);
     };
 
     // the ledge in the window, dressed for the street
@@ -229,7 +227,7 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
         else if (shop.goods === 'flowers') flower(x, h, z, [C.blue, C.gold, C.red][i], [C.pink, C.cream, C.gold][i], 1.15);
         else if (shop.goods === 'bowls') { cup([C.blue, C.red, C.cream][i], x, h, z, .1, .24, .19); orb(C.gold, x, h + .17, z, .16); for (const u of [.03, .1]) b(INK, x + u, x + u + .022, h + .2, h + .52, z - .01, z + .01); }
         else if (shop.goods === 'records') sleeve(x, h, z, i * 2 + 1, 1.35);
-        else if (shop.goods === 'games') { const hex = [C.pink, C.green, C.gold][i]; orb(hex, x, h + .2, z, .2); orb(hex, x, h + .47, z, .15); for (const u of [-.11, .11]) orb(hex, x + u, h + .6, z, .06); for (const u of [-.05, .05]) orb(INK, x + u, h + .5, z + .13, .022); }   // a soft toy, to win
+        else if (shop.goods === 'barber') { if (i === 1) { cup(C.glass, x, h, z, .1, .1, .32); cup(C.metal, x, h + .32, z, .11, .08, .05); } else for (const [u, hex, tall] of [[-.17, C.greenDark, .3], [.02, C.gold, .36], [.2, C.red, .28]]) { cup(hex, x + u, h, z, .075, .075, tall); cup(C.cream, x + u, h + tall, z, .035, .035, .09); } }   // tonics
         else frame(x, h + .36, z, 0, [heart, star, bolt][i], [C.red, C.blue, C.greenDark][i], C.cream);
       });
     });
@@ -263,13 +261,17 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
       const cover = (i, x, y, z, dx, k) => frame(x, y, z, dx, [disc, star, disc, heart, disc, bolt][i % 6], i % 2 ? SLEEVES[(i * 3 + 2) % 8] : INK, SLEEVES[(i * 3 + 5) % 8], k);
       for (let i = 0; i < 6; i++) for (let k = 0; k < 2; k++) { cover(i + k * 5, END, 1.7 + k * .72, 2.1 + i * .8, -1, 1); if (i < 5) cover(i * 2 + k * 3 + 1, IN, 1.7 + k * .72, 2.4 + i * .8, 1, 1); }
       frame(2.5, 2.1, BACKWALL, 0, disc, INK, C.red, 2); cover(3, 1.4, 2.1, BACKWALL, 0, 1.15); cover(5, 3.6, 2.1, BACKWALL, 0, 1.15);
-    } else if (shop.goods === 'games') {   // an arcade: machines down both sides, and prizes behind the counter at the back
-      const paint = [C.red, C.blue, C.gold, C.greenDark, C.pink];
-      use(at_.machines, (x0, x1, z0) => { for (let i = 0; i < 5; i++) machine(x0, -1, z0 + .08 + i * .88, paint[i], i); });
-      use(at_.machines2, (x0, x1, z0) => { for (let i = 0; i < 3; i++) machine(x1, 1, z0 + .08 + i * .88, paint[(i + 3) % 5], i + 2); });
-      use(at_.counter, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h, false); for (let i = 0; i < 3; i++) { const x = x0 + .3 + i * .45, z = mid(z0, z1), hex = [C.gold, C.pink, C.green][i]; orb(hex, x, h + .13, z, .13); orb(hex, x, h + .31, z, .1); } });
-      frame(2.65, 2.15, BACKWALL, 0, star, C.gold, C.red, 1.9); frame(1.5, 2.15, BACKWALL, 0, bolt, C.blue, C.gold, 1.1); frame(3.8, 2.15, BACKWALL, 0, heart, C.red, C.cream, 1.1);
-      for (const [x, dx] of [[IN, 1], [END, -1]]) b([C.pink, C.glass][dx > 0 ? 0 : 1], x + (dx > 0 ? 0 : -.03), x + (dx > 0 ? .03 : 0), 2.7, 2.78, BACKWALL, x === IN ? BOXED : F, 0, 3);   // a bright stripe round the walls
+    } else if (shop.goods === 'barber') {   // a barber shop: three chairs before a wall of mirrors, a bench to wait on, and the till at the back
+      use(at_.station, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h); for (const z of [3.08, 4.52]) for (const [u, hex] of [[-.13, C.gold], [0, C.glass], [.13, C.greenDark]]) { cup(hex, mid(x0, x1), h, z + u, .05, .05, .2); cup(C.cream, mid(x0, x1), h + .2, z + u, .025, .025, .06); } });
+      for (const i of [0, 1, 2]) use(at_['chair' + i], barberChair);
+      use(at_.bench, (x0, x1, z0, z1, h) => { b(C.woodDark, x0, x1, .1, h - .12, z0, z1, INKED); b(C.red, x0, x1 + .02, h - .12, h, z0, z1, INKED); b(C.red, x0, x0 + .14, h, .98, z0, z1, INKED); });
+      use(at_.desk, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h, false); till(x1 - .35, h, mid(z0, z1)); });
+      for (const z of [2.35, 3.8, 5.25]) {   // the mirrors, each with a shine across it
+        const m = at(d * END, 1.76, z, -d * Math.PI / 2); kind(3); box(m, INK, -.56, .56, -.62, .62, 0, .03, 0); box(m, C.gold, -.53, .53, -.59, .59, 0, .05, 0); box(m, 0x9fd2dc, -.45, .45, -.51, .51, 0, .06, 0);
+        for (const [u, w] of [[-.3, .13], [-.08, .06]]) slab(m, C.shine, [[u, -.4], [u + w, -.4], [u + w + .3, .4], [u + .3, .4]], .06, .066, 0); kit.light = 0;
+      }
+      frame(IN, 1.85, 3.3, 1, star, C.red, C.cream, 1.25); frame(IN, 1.85, 4.3, 1, bolt, C.gold, C.blue, 1.25); frame(IN, 1.85, 5.3, 1, heart, C.red, C.cream, 1.25); frame(2.35, 2.05, BACKWALL, 0, star, C.blue, C.gold, 1.6);
+      for (const [hex, y] of [[C.red, 2.66], [C.cream, 2.74], [C.blue, 2.82]]) for (const x of [IN, END]) b(hex, x === IN ? x : x - .03, x === IN ? x + .03 : x, y, y + .08, BACKWALL, x === IN ? BOXED : F, 0, 3);   // stripes round the walls
     } else {   // a noodle bar: stools at a long counter, the kitchen behind it, and a line of red lanterns
       use(at_.counter, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h); STOOLS.forEach((z, i) => { if (i === 2) return; cup([C.blue, C.red, 0, C.cream][i], mid(x0, x1) - .08, h, z, .08, .18, .14); orb(C.gold, mid(x0, x1) - .08, h + .12, z, .12); }); });
       use(at_.kitchen, (x0, x1, z0, z1, h) => { b(C.metal, x0, x1, 0, .95, z0, z1, INKED); for (let i = 0; i < 5; i++) b(C.metalDark, x0 - .015, x0, .2, .75, z0 + .1 + i * .84, z0 + .8 + i * .84, 0); for (const [i, z] of [2.3, 3.2, 4.1].entries()) { cup(C.metalDark, mid(x0, x1), .95, z, .19, .19, .3); cup(i === 1 ? C.gold : C.cream, mid(x0, x1), 1.2, z, .16, .16, .07, 0); } b(C.wood, x0 + .1, x1, 1.72, 1.78, z0, z1, -.015); for (let i = 0; i < 11; i++) cup([C.cream, C.blue, C.red][i % 3], mid(x0, x1) + .05, 1.78, z0 + .25 + i * .38, .07, .14, .1 + .05 * (i % 3)); });
@@ -316,12 +318,28 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
     box(side, L.trim, BACK, F + .24, LOW - .18, LOW, 0, .24, .03); box(side, L.trim, b + .1, F + .16, DEEP, LOW - .18, 0, .16, 0); box(side, L.trimDark, b + .1, F + .22, DEEP, .34, 0, .22, .025); box(side, L.trimLight, b + .1, F + .22, LOW - .42, LOW - .18, 0, .22, .025);
     box(side, L.trimDark, BACK, a - 1.05, DEEP, .55, 0, .12, .03);
     box(side, shop.wood, a - 1.05, b + .1, DEEP, .55, 0, .06, .02); box(side, shop.woodLight, a + .1, b - .1, .12, .42, .06, .09, .015); box(side, shop.wood, a - 1.05, a, .55, HEAD, 0, .06, .02); box(side, shop.woodLight, a - .85, a - .2, .8, 2.3, .06, .09, .015);
-    for (const x of [a, b]) box(side, shop.wood, x - .09, x + .09, DEEP, HEAD, -T, .1, .025);
-    box(side, shop.woodLight, a - .1, b + .1, .52, .62, -T, .16, .025); box(side, shop.wood, a, b, 2.12, 2.2, -.06, .06, 0); box(side, shop.wood, (a + b) / 2 - .03, (a + b) / 2 + .03, 2.2, HEAD, -.06, .05, 0);
+    for (const x of [a, b]) box(side, shop.wood, x - .09, x + .09, DEEP, HEAD, -T - .03, .1, .025);
+    box(side, shop.woodLight, a - .1, b + .1, .52, .62, -T - .05, .16, .025); box(side, shop.wood, a, b, 2.12, 2.2, -.06, .06, 0); box(side, shop.wood, (a + b) / 2 - .03, (a + b) / 2 + .03, 2.2, HEAD, -.06, .05, 0);
     box(side, shop.wood, a - 1.05, b + .1, HEAD, LOW - .18, 0, .06, .02); box(side, shop.woodLight, a - 1.05, b + .1, 2.64, 3.4, 0, .14, .03); box(side, shop.board, a - .96, b + .01, 2.72, 3.32, .14, .17, .012); lettering(kit, put(side, (a + b - .95) / 2, 0, 0), shop.sign, .36, shop.ink, 2.84, .165);
     for (const x of [4, 2.1]) { const m = put(side, x, 1.75, 0); lit(1.35, () => box(m, C.glass, -.7, .7, 0, .85, 0, .06, .05)); for (const u of [-.72, -.24, .24, .72]) box(m, C.sash, u - .04, u + .04, 0, .85, .06, .14, .015); for (const y of [0, .85]) box(m, C.sash, -.76, .76, y - .05, y + .05, .06, .14, .015); box(m, L.trim, -.9, .9, -.22, -.05, 0, .24); box(m, L.trim, -.9, .9, .92, 1.14, 0, .2); }
     for (const x of [-.9, -3.3]) { const m = put(side, x, 1.15, 0); lit(1.6, () => box(m, C.glass, -.6, .6, 0, 1.3, 0, .05, .05)); for (const u of [-.45, -.22, 0, .22, .45]) box(m, IRON, u - .025, u + .025, 0, 1.3, .08, .13, 0); box(m, L.trim, -.8, .8, -.18, 0, 0, .24); box(m, L.trim, -.8, .8, 1.32, 1.58, 0, .2); }
   }
+
+  // ---- a barber's pole, hung out from the outer corner of the shop so that it's seen from both streets ----
+  L.shops.forEach((shop, n) => {
+    if (shop.goods !== 'barber') return;
+    const d = n ? 1 : -1, R = .13, Y = 2.02, H = .82, out = .3, m = at(d * (HALF + out), Y, F + out), rod = (hex, r0, r1, y0, y1, ink = -.022) => add(new THREE.CylinderGeometry(r1, r0, y1 - y0, 12).translate(0, (y0 + y1) / 2, 0), hex, m, ink);
+    for (const y of [-.1, H + .06]) box(at(d * (HALF + out / 2 - .06), Y + y, F + out / 2 - .06, d * Math.PI / 4), IRON, -.035, .035, 0, .05, -.26, .24, -.015);   // its brackets
+    lit(3.5, () => {
+      rod(C.cream, R, R, 0, H, -.024);
+      for (const [hex, off] of [[0xe0263c, 0], [0x2f6fd0, Math.PI]]) {   // the stripes, winding up it
+        const p = [], N = 40, turns = 1.6, w = .14, spot = (a, y) => [Math.cos(a) * (R + .006), THREE.MathUtils.clamp(y, 0, H), Math.sin(a) * (R + .006)];
+        for (let i = -8; i < N; i++) { const a0 = i / N * turns * Math.PI * 2 + off, a1 = (i + 1) / N * turns * Math.PI * 2 + off, y0 = i / N * H, y1 = (i + 1) / N * H, q = [spot(a0, y0), spot(a0, y0 + w), spot(a1, y1 + w), spot(a1, y1)]; if (y1 + w > 0) p.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]); }
+        add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)), hex, m, 0);
+      }
+    });
+    rod(IRON_LIGHT, .12, .17, -.12, 0); rod(IRON_LIGHT, .17, .12, H, H + .12); ball(m, C.gold, 0, H + .19, 0, .09); ball(m, C.gold, 0, -.15, 0, .06);
+  });
 
   // ---- the front door of the flats, between them ----
   {

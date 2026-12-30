@@ -20,7 +20,7 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `player.js`: the controls and the camera that follows
 - `walkup.js`: the corner walkup: the bodega, the hall and stairs, and the main character's flat at the top
 - `tenement.js`: the corner tenement across the street from it, with a corner shop that hasn't been given a business yet
-- `shopflats.js`: the brick apartment buildings round the corner from that, each with two small shops to walk into: pasta, flowers, tattoos, noodles, records and an arcade. Three looks, by `seed`
+- `shopflats.js`: the brick apartment buildings round the corner from that, each with two small shops to walk into: pasta, flowers, tattoos, noodles, records and a barber. Three looks, by `seed`
 - `townhouse.js`: the flat-fronted brick houses round the corner from the walkup. Four looks, by `seed`
 - `doors.js`: doors that open, and the ones that lead somewhere else (Enter and Exit)
 - `solid.js`: walls, steps and curbs
