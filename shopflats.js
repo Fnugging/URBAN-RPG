@@ -46,7 +46,7 @@ const C = {
 const LOOKS = [
   { brick: 0xb8323c, light: 0xd44c4c, dark: 0x841f38, trim: 0xe0a050, trimLight: 0xf7c67e, trimDark: 0xa86c3c, cornice: [0x6e1230, 0x9c1f38, 0xbf3044], door: 0x2f6fd0,
     shops: [{ sign: 'TATTOO', size: .4, wood: 0x2b1d47, woodLight: 0x4a3670, board: 0x130c22, ink: 0xffd021, wall: 0xe88a4a, goods: 'pictures' }, { sign: 'NOODLES', size: .36, wood: 0x8a1230, woodLight: 0xc4283c, board: 0xe0263c, ink: 0xffe9bd, wall: 0xf0b860, goods: 'bowls' }] },
-  { brick: 0x9a4638, light: 0xb8604a, dark: 0x6e2c34, trim: 0x57303e, trimLight: 0x7c4a50, trimDark: 0x3a1f30, cornice: [0x8a2f22, 0xc24a2a, 0xe0683a], door: 0x0a8f56,
+  { brick: 0x9a4638, light: 0xb8604a, dark: 0x6e2c34, trim: 0x57303e, trimLight: 0x7c4a50, trimDark: 0x3a1f30, cornice: [0x3a1f30, 0x57303e, 0x7c4a50], door: 0x0a8f56,
     shops: [{ sign: 'PASTA', size: .42, wood: 0x1f6a4a, woodLight: 0x2f9a68, board: 0x2b1d47, ink: 0xffd021, wall: 0xffe0a0, goods: 'jars' }, { sign: 'LOTUS', size: .33, wood: 0x2a2f78, woodLight: 0x4452b0, board: 0x2a2f78, ink: 0xffe9bd, wall: 0xf0a0b0, goods: 'flowers', awning: [0x27307e, 0x35429c] }] },
   { wide: 9.9, corner: true, brick: 0x6e3c3a, light: 0x8c544c, dark: 0x4c2830, trim: 0x1f6a4a, trimLight: 0x2f8a60, trimDark: 0x144834, cornice: [0x123f30, 0x1c5e44, 0x2a7c58], door: 0x0a8f56,
     shops: [{ sign: 'ARCADE', size: .42, wood: 0x2a2470, woodLight: 0x4a40b0, board: 0x130c22, ink: 0xff6fae, wall: 0x6a5cd0, goods: 'games' }, { sign: 'RECORDS', size: .33, wood: 0x7a2448, woodLight: 0xa83a5c, board: 0x7a2448, ink: 0xffe9bd, wall: 0xf0c890, goods: 'records', awning: [0xa83420, 0xd0502a] }] },
