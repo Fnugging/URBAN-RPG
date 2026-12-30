@@ -9,7 +9,7 @@ import { roadSurface } from './roads.js';
 export const STEP = .36, TALL = 1.85, SWING = 1.72, FOOT = .15;   // FOOT: how far past an edge he can still stand. SWING: how far doors open
 
 export function createSolids(surfaceY, bounds) {
-  let boxes = [], ladders = [], doors = [], tight = [], asphalt = () => 0;
+  let homes = [], boxes = [], ladders = [], doors = [], tight = [], asphalt = () => 0;
   const toLocal = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return [dx * b.c - dz * b.s, dx * b.s + dz * b.c]; };
   // eye: for the camera, which goes through furniture, small props, and thin things like banisters, fences and doors that stand open
   const near = (x, z, r, eye = false) => boxes.filter((b) => (eye ? !b.small && (b.wall || Math.min(b.hx, b.hz) > .12) : b.wall !== 'air') && Math.abs(b.x - x) < b.r + r && Math.abs(b.z - z) < b.r + r);
@@ -25,11 +25,15 @@ export function createSolids(surfaceY, bounds) {
       Object.assign(d.box, { x: d.x - c * w + Math.cos(a) * w, z: d.z + s * w - Math.sin(a) * w, c: Math.cos(a), s: Math.sin(a), wall: !to });
     },
     set(items, models) {
-      boxes = []; ladders = []; doors = []; tight = []; asphalt = roadSurface(items.filter((o) => o.type === 'road'));
+      homes = []; boxes = []; ladders = []; doors = []; tight = []; asphalt = roadSurface(items.filter((o) => o.type === 'road'));
       for (const o of items) {
        const list = o.points ? [] : models[o.type].solid || [], whole = { x: o.x, z: o.z, turn: o.yaw * Math.PI / 180 };
        for (const l of list.ladders || []) { const p = place(l.x, l.z, l.turn, whole); ladders.push({ ...p, c: Math.cos(p.turn), s: Math.sin(p.turn), bottom: o.y + l.bottom, top: o.y + l.top }); }
        for (const [x0, x1, z0, z1, bottom, top] of list.tight || []) { const p = place((x0 + x1) / 2, (z0 + z1) / 2, 0, whole); tight.push({ ...p, c: Math.cos(p.turn), s: Math.sin(p.turn), hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, bottom: o.y + bottom, top: o.y + top }); }
+       if (list.home) {   // (in the world's own directions: for a building turned by quarters)
+        const world = ([x0, x1, z0, z1, bottom = 0, top = 0]) => { const p = place((x0 + x1) / 2, (z0 + z1) / 2, 0, whole), c = Math.abs(Math.cos(p.turn)), s = Math.abs(Math.sin(p.turn)), hx = ((x1 - x0) * c + (z1 - z0) * s) / 2, hz = ((x1 - x0) * s + (z1 - z0) * c) / 2; return { x0: p.x - hx, x1: p.x + hx, z0: p.z - hz, z1: p.z + hz, bottom: o.y + bottom, top: o.y + top }; };
+        homes.push(list.home.map(world));
+       }
        for (const d of list.doors || []) { const p = place(d.x, d.z, d.turn, whole), box = { x: p.x, z: p.z, c: Math.cos(p.turn), s: Math.sin(p.turn), hx: d.w / 2, hz: .06, r: d.w, top: o.y + d.y + d.h, bottom: o.y + d.y, slope: 0, wall: true }; boxes.push(box); doors.push({ ...d, ...p, y: o.y + d.y, box, open: 0, leads: d.leads && { ...place(d.leads[0], d.leads[1], d.leads[3], whole), y: o.y + d.leads[2] } }); }
        for (const [x0, x1, z0, z1, top, bottom = -Infinity, end = top, frame, wall, piece, drawn] of list) {
         let at = whole;
@@ -47,6 +51,11 @@ export function createSolids(surfaceY, bounds) {
     },
     // whether (x, z) at height y is somewhere with little room for the camera
     tight(x, z, y) { return tight.some((b) => { const [u, v] = toLocal(b, x, z); return off(b, u, v) <= 0 && y > b.bottom - .3 && y < b.top; }); },
+    // the home (x, z) at height y is in, if it is: { rooms, room }, with the number of the one it's in
+    home(x, z, y) {
+      for (const rooms of homes) { const room = rooms.findIndex((b) => x > b.x0 - .15 && x < b.x1 + .15 && z > b.z0 - .15 && z < b.z1 + .15 && y > b.bottom - .5 && y < b.top); if (room >= 0) return { rooms, room }; }
+      return null;
+    },
     // the ladder in reach of (x, z) at height y: how far it is, along and out from it
     ladder(x, z, y) {
       for (const l of ladders) { const [u, v] = toLocal(l, x, z); if (Math.abs(u) < .4 && v > -.35 && v < .95 && y > l.bottom - .3 && y <= l.top + .02) return { l, u, v, inX: -l.s, inZ: -l.c, top: l.top }; }
@@ -82,6 +91,14 @@ export function createSolids(surfaceY, bounds) {
           const d = Math.abs(q - p) < 1e-9 ? 1e-9 : q - p, s = (lo - p) / d, e = (hi - p) / d; from = Math.max(from, Math.min(s, e)); to = Math.min(to, Math.max(s, e));
         }
         if (from < to) f(o.piece);
+      }
+    },
+    // calls f with the number of every piece of furniture that stands against a wall of the room which `eye` is on the other side of
+    against(b, eye, f) {
+      for (const o of boxes) {
+        if (!o.piece || o.x < b.x0 || o.x > b.x1 || o.z < b.z0 || o.z > b.z1 || o.bottom < b.bottom - .1 || o.bottom > b.top) continue;
+        const c = Math.abs(o.c), s = Math.abs(o.s), hx = o.hx * c + o.hz * s, hz = o.hx * s + o.hz * c, near = .45;
+        if (eye.x < b.x0 && o.x - hx < b.x0 + near || eye.x > b.x1 && o.x + hx > b.x1 - near || eye.z < b.z0 && o.z - hz < b.z0 + near || eye.z > b.z1 && o.z + hz > b.z1 - near) f(o.piece);
       }
     },
     // how much of the way from a to b (vectors) is clear, 0 to 1, keeping r away. Thin things like fences, posts and lamps don't count

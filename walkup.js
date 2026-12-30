@@ -36,11 +36,11 @@ const T = .2, IN = HALF - T, HALL = -2.3, WELL = -.4, MID = (WELL - IN) / 2, Z0 
 const FLIGHTS = [[0, 3.7, 8], [3.7, 3.3, 7], [7, 3.3, 7]].flatMap(([y, rise, n]) => [0, 1].map((k) => ({ y: y + k * rise / 2, step: rise / 2 / n, n, second: k, ground: !y, x0: k ? MID + .1 : -IN, x1: k ? WELL : MID - .1 })));
 const tread = (f, k) => { const go = (Z0 - Z1) / (f.n - 1), z = f.second ? Z1 + (k - 1) * go : Z0 - k * go; return [f.x0, f.x1, z, z + go, f.y + k * f.step]; };
 // the flat's furniture, for both its shape and what's in the way: [x0, x1, z0, z1, height]
-const ROOM = { bed: [2.2, 4.25, -1.15, .35, .55], couch: [1.9, 3.9, 6.9, 7.9, .5], couchBack: [1.9, 3.9, 7.55, 7.9, 1.0], table: [2.3, 3.5, 5.5, 6.15, .42], tv: [2.2, 3.6, 2.75, 3.2, .55], counter: [-4.25, -3.6, 3.1, 5.6, .95], fridge: [-4.25, -3.5, 5.65, 6.4, 1.9], crate: [-1.65, -.75, 7.5, 8.0, .33], dresser: [-.25, .25, -1.12, .2, .95], shelf: [-1.42, -.62, 2.72, 3.05, 1.7] };
+const ROOM = { bed: [2.2, 4.25, -1.15, .35, .55], couch: [1.9, 3.9, 6.9, 7.9, .5], couchBack: [1.9, 3.9, 7.55, 7.9, 1.0], table: [2.3, 3.5, 5.15, 5.8, .42], tv: [2.2, 3.6, 2.75, 3.2, .55], counter: [-4.25, -3.6, 3.1, 5.6, .95], fridge: [-4.25, -3.5, 5.65, 6.4, 1.9], crate: [-1.65, -.75, 7.5, 8.0, .33], dresser: [-.25, .25, -1.12, .2, .95], shelf: [-1.42, -.62, 2.72, 3.05, 1.7] };
 
 // Each piece of furniture has a number, so that it can fade out of the way when it comes between him and the camera (see `gone` in models.js).
 // DRAWN: how high it's drawn, if that's higher than what he can stand on
-const PIECES = { bed: 1, couch: 2, couchBack: 2, table: 3, tv: 4, counter: 5, fridge: 6, crate: 7, dresser: 8, shelf: 9 }, STOCK = { left: 11, aisle: 12, counter: 13, chest: 14, coolers: 15, island: 16 }, DRAWN = { 1: 1.1, 4: 1.4, 5: 2.25, 8: 1.25, 13: 1.45 };
+const PIECES = { bed: 1, couch: 2, couchBack: 2, table: 3, tv: 4, counter: 5, fridge: 6, crate: 7, dresser: 8, shelf: 9, leaves: 10 }, STOCK = { left: 11, aisle: 12, counter: 13, chest: 14, coolers: 15, island: 16 }, DRAWN = { 1: 1.1, 4: 1.4, 5: 2.25, 8: 1.25, 13: 1.45 };
 
 // What can be stood on, what's in the way and what can be climbed (see solid.js)
 export const walkupSolid = (() => {
@@ -73,6 +73,7 @@ export const walkupSolid = (() => {
   const across = (x0, x1, ...rest) => wall(x0, x1, LAND - .1, LAND + .1, ...rest);
   across(-HALF, FLAT.x - FLAT.w / 2, ROOF, G4); across(FLAT.x + FLAT.w / 2, ARCH[0], ROOF, G4); across(ARCH[1], HALF, ROOF, G4); across(-HALF, HALF, ROOF, G4 + FLAT.h);
   for (const k in ROOM) piece(PIECES[k], ...ROOM[k], G4);
+  piece(PIECES.leaves, OPEN - W, OPEN + W, F - .75, F - T, .01, G4); list[list.length - 1][10] = lift(G4 + 2.55);   // the open window's two halves: nothing to walk into, but they fade as well
   add(-HALF, HALF, BACK, F, ROOF, CEIL);
   add(OPEN - W, OPEN + W, F - T, F, G4 + 2.55, G4 + .6); list[list.length - 1][8] = 'air';   // the camera stays in when he climbs out of the window
   add(-HALF, HALF + OVER, F - .5, F + OVER, TOP, TOP - 1); add(HALF - .5, HALF + OVER, BACK, F, TOP, TOP - 1); add(-HALF, -HALF + .3, BACK, F, TOP, ROOF); add(-HALF, HALF, BACK, BACK + .3, TOP, ROOF);
@@ -98,6 +99,8 @@ export const walkupSolid = (() => {
   list.ladders = [{ x: LADDER_X, z: F + OVER + .16, turn: 0, bottom: lift(c), top: lift(TOP) }];
   // the hall and the stairs, where the camera has little room: [x0, x1, z0, z1, bottom, top]
   list.tight = [[-IN, HALL, LAND, F - T, lift(0), lift(G2)], [-IN, WELL, Z2, LAND, lift(0), lift(CEIL)]];
+  // the main character's flat, where the camera goes through the walls: its rooms, like the above
+  list.home = [[-IN, IN, LAND + .1, F - T, lift(G4), lift(CEIL)], [WELL + .1, IN, BED_BACK, LAND - .1, lift(G4), lift(CEIL)]];
   // doors, hung on their left side as you go in: where the middle is, the way you go in (turn 0: towards -z), width and height. way: 1 if it only opens inwards. wide: how far it opens, if not as far as most
   // leads: a door that takes him somewhere else instead of opening, [x, z, height, the way he then faces]; says: the word for it. The building's front door and his flat's lead to each other
   list.doors = [{ x: SLANT.x - .07, z: SLANT.z - .07, turn: SLANT.turn, y: lift(0), w: ENTRY.w, h: ENTRY.h, color: C.red, dark: 0x9c1f3a, window: true }, { x: DOOR.x, z: F - T / 2, turn: 0, y: lift(0), w: DOOR.w, h: DOOR.h, color: C.door, dark: C.doorDark, window: true, way: 1, says: 'Enter', leads: [FLAT.x, LAND + 1.1, lift(G4), .6] }, { x: FLAT.x, z: LAND, turn: Math.PI, y: lift(G4), w: FLAT.w, h: FLAT.h, color: C.red, dark: 0x9c1f3a, way: 1, says: 'Exit', leads: [DOOR.x, F + 1.5, lift(0), Math.PI / 2] },
@@ -148,7 +151,7 @@ export function walkupGeometry({ seed = 1 } = {}) {
     if (!through) { kit.light = 1 + own; box(m, C.glass, -x, x, 0, h, 0, .08, 0);
     const g = Math.min(w * .3, .4), y = h * (cool ? .55 : .12);
     kit.light = 2 + own; slab(m, C.shine, [[-x * .75, y], [-x * .75 + g * .55, y], [-x * .75 + g * 1.35, y + h * .26], [-x * .75 + g * .8, y + h * .26]], 0, .088, 0); }
-    kit.light = 0; if (open) for (const d of [-1, 1]) { const leaf = put(m, d * (x - .02), 0, -.2, d < 0 ? Math.PI / 2 + .25 : Math.PI / 2 - .25); for (const [a, b, c, e] of [[0, .07, 0, h], [x - .1, x - .03, 0, h], [0, x - .03, 0, .08], [0, x - .03, h - .08, h], [0, x - .03, h / 2 - .035, h / 2 + .035]]) box(leaf, C.sash, a, b, c, e, -.03, .03, -.015); }
+    kit.light = 0; if (open) kit.piece = PIECES.leaves; if (open) for (const d of [-1, 1]) { const leaf = put(m, d * (x - .02), 0, -.2, d < 0 ? Math.PI / 2 + .25 : Math.PI / 2 - .25); for (const [a, b, c, e] of [[0, .07, 0, h], [x - .1, x - .03, 0, h], [0, x - .03, 0, .08], [0, x - .03, h - .08, h], [0, x - .03, h / 2 - .035, h / 2 + .035]]) box(leaf, C.sash, a, b, c, e, -.03, .03, -.015); } kit.piece = 0;
     if (!open) for (const d of [-1, 1]) box(m, C.sash, d < 0 ? -x : x - f, d < 0 ? -x + f : x, 0, h, .08, .17, .02);
     if (!open) { box(m, C.sash, -x, x, 0, f, .08, .165, .02); box(m, C.sash, -x, x, h - f, h, .08, .165, .02); box(m, C.sash, -x, x, h * .5 - .06, h * .5 + .06, .08, .19, .02); }
     if (sill) box(m, C.sill, -x - .16, x + .16, -.17, 0, 0, .28);

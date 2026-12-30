@@ -57,13 +57,28 @@ export const objMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatSh
 //   (3.61 to 3.9 and 4.61 to 4.9: the same as 3 and 4, on furniture. The last two digits are the number of the piece, and its outlines are that below 0)
 export const clock = { value: 0 };   // seconds
 export const gone = { value: new Float32Array(32) };   // how far each piece of furniture has faded, 0 to 1, to see him past it
+// Seeing into a home from outside its walls. lo, hi: the corners of its two rooms, in the world. on: how far whatever is between the camera and each is cut away, 0 to 1.
+// alone: how far everything outside the room he's in is hidden behind `dark`
+export const peek = { lo: { value: [new THREE.Vector3(), new THREE.Vector3()] }, hi: { value: [new THREE.Vector3(), new THREE.Vector3()] }, on: { value: new Float32Array(2) }, alone: { value: 0 } };
+const INTO = `uniform vec3 peekLo[2], peekHi[2]; uniform float peekOn[2];
+    float peekInto(vec3 ray, vec3 lo, vec3 hi) {   // how many times ray it is from the camera into a room, or -1 if that way misses it
+      ray += vec3(lessThan(abs(ray), vec3(1e-4))) * 2e-4;   // (never divided by nothing)
+      vec3 a = (lo - cameraPosition) / ray, b = (hi - cameraPosition) / ray, first = min(a, b), last = max(a, b);
+      float into = max(max(first.x, first.y), first.z), end = min(min(last.x, last.y), last.z); return end < max(into, 0.) ? -1. : max(into, 0.);
+    }`;
+const peekUniforms = { peekLo: peek.lo, peekHi: peek.hi, peekOn: peek.on, peekAlone: peek.alone };
+export const dark = new THREE.Mesh(new THREE.SphereGeometry(100, 16, 12), new THREE.ShaderMaterial({ uniforms: peekUniforms, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false,
+  vertexShader: 'varying vec3 vPlace; void main() { vPlace = position + cameraPosition; gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.); }',
+  fragmentShader: `varying vec3 vPlace; uniform float peekAlone; ${INTO}
+    void main() { float seen = 0.; for (int i = 0; i < 2; i++) if (peekInto(vPlace - cameraPosition, peekLo[i] + vec3(.01, .024, .01), peekHi[i] - vec3(.01, .045, .01)) >= 0.) seen += peekOn[i]; gl_FragColor = vec4(.03, .015, .06, peekAlone * (1. - min(1., seen))); }` }));
+dark.renderOrder = 9; dark.frustumCulled = false; dark.visible = false;
 objMat.onBeforeCompile = (s) => {
-  s.uniforms.clock = clock; s.uniforms.gone = gone;
+  s.uniforms.clock = clock; s.uniforms.gone = gone; Object.assign(s.uniforms, peekUniforms);
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-    attribute float glow; uniform float clock, gone[32]; varying vec4 vLit; varying float vRoom, vGone, vProp;
+    attribute float glow; uniform float clock, gone[32]; varying vec4 vLit; varying float vRoom, vGone, vProp; varying vec3 vPlace;
     float dice(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453); }`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
-    vLit = vec4(0.); vRoom = glow > 2.99 && glow < 4. ? 1. : 0.;
+    vPlace = (modelMatrix * vec4(transformed, 1.)).xyz; vLit = vec4(0.); vRoom = glow > 2.99 && glow < 4. ? 1. : 0.;
     int piece = int(floor((fract(glow) - .6) * 100. + .5)); if (glow < 0.) piece = int(floor(glow * -100. + .5)); vGone = (glow < 0. || glow > 3.605 && glow < 4.95) && piece > 0 && piece < 31 ? gone[piece] : 0.; vProp = glow < 0. && piece == 31 ? 1. : 0.;
     if (glow > .5 && vRoom < .5) {
       float kind = floor(glow), id = fract(glow), me = dice(id, floor(modelMatrix[3].x * 2.) + floor(modelMatrix[3].z * 2.) * .37);
@@ -77,10 +92,17 @@ objMat.onBeforeCompile = (s) => {
       if (kind > 1.5 && kind < 2.5) lamp *= 1.25;
       vLit = vec4(lamp, on);
     }`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLit; varying float vRoom, vGone, vProp;')
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vLit; varying float vRoom, vGone, vProp; varying vec3 vPlace; ${INTO}`)
     // fades out as a finer and finer grid of dots
     .replace('#include <color_fragment>', `#include <color_fragment>
     float faded = max(vGone, vProp * (1. - smoothstep(.45, 1.1, length(vViewPosition))));
+    for (int i = 0; i < 2; i++) if (peekOn[i] > .01) {   // (the second time with what hangs on the near wall)
+      vec3 ray = vPlace - cameraPosition, in_ = vec3(.14, .035, .14); float back = 1. - .01 / length(ray);
+      if (peekInto(ray, peekLo[i], peekHi[i]) > back || peekInto(ray, peekLo[i] + in_, peekHi[i] - in_ - vec3(0., .01, 0.)) > back) faded = max(faded, peekOn[i]);
+      // and the foot of that wall, seen under the edge of the room
+      vec3 lo = peekLo[i], hi = peekHi[i], under = step(cameraPosition, lo) * step(vPlace, lo + .15), over = step(hi, cameraPosition) * step(hi - .15, vPlace), away = max(lo - vPlace, vPlace - hi), up = abs(normalize(cross(dFdx(vPlace), dFdy(vPlace))));
+      if ((max(under.x, over.x) > .5 && away.x < .4 && away.z < -.03 || max(under.z, over.z) > .5 && away.z < .4 && away.x < -.03) && vPlace.y > lo.y + (up.y < .5 ? .01 : .036) && vPlace.y < hi.y - .05) faded = max(faded, peekOn[i]);
+    }
     if (faded > .01) { vec2 q = mod(floor(gl_FragCoord.xy), 4.), h = floor(q / 2.), l = mod(q, 2.); if (faded > (4. * mod(2. * l.x + 3. * l.y, 4.) + mod(2. * h.x + 3. * h.y, 4.) + .5) / 16.) discard; }`)
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ndiffuseColor.rgb *= 1. - vLit.a * .85; totalEmissiveRadiance += vLit.rgb * vLit.a + diffuseColor.rgb * vRoom * vec3(.5, .36, .27);')
     // a pool of lamplight stays orange even on blue stone, which by itself would only turn it grey
