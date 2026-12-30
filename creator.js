@@ -2,7 +2,7 @@
 // Opens by itself the first time someone plays, and from then on with C. The player stands where they are, close up, while each choice goes straight
 // onto them; the look is kept in the browser. New hairstyles, faces and piercings in character.js show up here on their own.
 import * as THREE from 'three';
-import { LOOK, HER_LOOK, HEADS, HAIR, EYES, NOSES, BROWS, BEARDS, FACES, PIERCINGS, createCharacter } from './character.js';
+import { LOOK, HER_LOOK, HEADS, HAIR, EYES, NOSES, BROWS, BEARDS, FACES, GLASSES, PIERCINGS, createCharacter } from './character.js';
 
 const KEY = 'urban.look.v1', OTHER = 'urban.look.other.v1';   // the look being worn, and the one last made for the other body
 const BODIES = { male: ['Male', LOOK], female: ['Female', HER_LOOK] };
@@ -12,18 +12,20 @@ const RINGS = [0xffd24a, 0xdfe4f2, 0xe59a7f, 0xf23a3a, 0xf2551d, 0xff6fae, 0x7d4
 const COLORS = {   // each colour of a look: what it's called, and what to offer. Each has a wheel for any other colour too
   skin: ['Skin', [0xf9d3ae, 0xecb383, 0xd6955f, 0xc07a45, 0x9c5c36, 0x7a452b, 0x573122]], hair: ['Hair', HAIRS],
   eyes: ['Eyes', [0x6b3f1d, 0x2b1a16, 0xb8792a, 0x3f8f4a, 0x2fa8a0, 0x3f7fd6, 0x8d93a6, 0x7d4bc4, 0xd8343a]],
+  frames: ['Frames', [0x35304a, 0x7a3f22, 0xffd24a, 0xdfe4f2, 0xfff3dc, 0xf23a3a, 0xf2551d, 0xff6fae, 0x7d4bc4, 0x3d5cc9, 0x2fa8a0, 0x3fd65a]],
   metal: ['Piercings', RINGS],
   earrings: ['Earrings', RINGS],
   shirt: ['T-Shirt', CLOTH], stripe: ['Stripe', CLOTH], pants: ['Pants', CLOTH], shoes: ['Shoes', CLOTH],
 };
 // The menu's tabs, in order. key: the part of the look a list is for. many: any number at once. view: how its pictures are taken (how far he's turned, how near).
-// only: for one body, like the same mark on the choices themselves. hers: what's different on the female one's menu
+// seldom: at random, it's half the time none. only: for one body, like the same mark on the choices themselves. hers: what's different on the female one's menu
 const MENU = {
   head: { name: 'Head Shape', key: 'head', list: HEADS, view: [0, 1.8] },
   hair: { name: 'Hair Style', key: 'hair', list: HAIR, view: [.42, 2], colors: ['hair'] },
   nose: { name: 'Nose Shape', key: 'nose', list: NOSES, view: [.62, 1.2] },
   eyes: { name: 'Eyes', key: 'eyes', list: EYES, view: [0, 1.15], colors: ['eyes'] },
   brows: { name: 'Eyebrows', only: 'female', key: 'brows', list: BROWS, view: [0, 1.15] },
+  glasses: { name: 'Glasses', key: 'glasses', seldom: true, list: GLASSES, view: [.42, 1.4], colors: ['frames'] },
   skin: { name: 'Skin Color', colors: ['skin'] },
   piercings: { name: 'Piercings', key: 'piercings', many: true, list: PIERCINGS, view: [.3, 1.4], colors: ['metal'], hers: { colors: ['earrings', 'metal'], names: { metal: 'Other Piercings' } } },
   beard: { name: 'Facial Hair', only: 'male', key: 'beard', list: BEARDS, view: [.3, 1.41] },
@@ -37,6 +39,7 @@ const ICONS = {
   nose: '<path d="M13 4c0 6-1 9-4 13-4 1-5 9 1 9 2 0 3 2 6 2s4-2 6-2c6 0 5-8 1-9-3-4-4-7-4-13"/><path class="line" d="M11.500 22.500h1.500M19 22.500h1.500"/>',
   eyes: '<path d="M2 17C8 6 24 6 30 17 24 27 8 27 2 17z"/><circle cx="16" cy="16.500" r="6" style="fill:var(--eyes)"/><circle class="dark" cx="16" cy="16.500" r="1.800"/><path class="line" d="M7 6 5 3M16 4V1M25 6l2-3"/>',
   brows: '<path style="fill:var(--hair)" d="M3 13C8 4 21 3 29 11 21 9 11 10 5 16z"/><path class="line" d="M6 24c5-6 15-6 20 0"/><circle class="dark" cx="16" cy="24" r="2.500"/>',
+  glasses: '<path d="M13 16c2-2 4-2 6 0M3 14l1-5M29 14l-1-5"/><circle style="stroke:var(--frames)" cx="8.500" cy="18" r="5.500"/><circle style="stroke:var(--frames)" cx="23.500" cy="18" r="5.500"/>',
   skin: '<g class="hand"><path d="M11 17V8M15.500 16V5.500M20 16V6.500M24 18v-8M10 22l-4-5M13 18h9v6h-9z"/><path style="stroke:var(--skin)" d="M11 17V8M15.500 16V5.500M20 16V6.500M24 18v-8M10 22l-4-5M13 18h9v6h-9z"/></g>',
   piercings: '<circle class="ring" cx="16" cy="17" r="9"/><circle class="gold" cx="16" cy="17" r="9"/><circle style="fill:var(--metal)" cx="16" cy="26" r="4"/>',
   beard: '<path class="dark" d="M16 13c-3-4-8-2-9 3-1 3-3 3-5 1 0 8 10 9 14 3 4 6 14 5 14-3-2 2-4 2-5-1-1-5-6-7-9-3z"/>',
@@ -130,7 +133,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   }
   function draw() {   // each choice as it would look on this character, with nothing in the way
     const m = menu();
-    for (const [id, { image }] of tiles) portrait(image, { ...look, ...(m.key === 'nose' && { piercings: [] }), ...(m.key === 'brows' && { piercings: [], hair: 'ponytail' }), [m.key]: m.many ? [id] : id }, m.view);
+    for (const [id, { image }] of tiles) portrait(image, { ...look, ...(['nose', 'eyes', 'brows'].includes(m.key) && { glasses: 'none' }), ...(m.key === 'nose' && { piercings: [] }), ...(m.key === 'brows' && { piercings: [], hair: 'ponytail' }), [m.key]: m.many ? [id] : id }, m.view);
   }
   function change(next) {
     look = next; player.setLook(look); mark(); clearTimeout(timer); timer = setTimeout(draw, 90);
@@ -151,7 +154,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   }
   function randomize() {
     const next = { body: look.body, colors: Object.fromEntries(Object.keys(COLORS).map((c) => [c, any(COLORS[c][1])])) };
-    for (const { key, many, list } of LISTS) { const ids = offered(list, look.body); next[key] = many ? [any(ids), any(ids)].slice(0, Math.floor(Math.random() * 3)) : any(ids); }
+    for (const { key, many, seldom, list } of LISTS) { const ids = offered(list, look.body); next[key] = seldom && Math.random() < .5 ? 'none' : many ? [any(ids), any(ids)].slice(0, Math.floor(Math.random() * 3)) : any(ids); }
     change(tidy(next));
   }
   function open() {

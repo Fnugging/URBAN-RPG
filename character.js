@@ -8,11 +8,11 @@ import { clock } from './models.js';
 
 // What a character looks like: one from each of the lists below, any piercings and accessories, and colours.
 export const LOOK = {
-  body: 'male', brows: 'natural', head: 'classic', hair: 'curls', eyes: 'easy', nose: 'round', beard: 'none', face: 'smile', piercings: [], accessories: [],
-  colors: { skin: 0xc07a45, hair: 0x43265c, eyes: 0x6b3f1d, metal: 0xffd24a, earrings: 0xffd24a, shirt: 0xffd42e, stripe: 0xf2551d, pants: 0x3d5cc9, shoes: 0xf23a3a, extra: 0x3fd65a },   // extra: the accessories
+  body: 'male', brows: 'natural', head: 'classic', hair: 'curls', eyes: 'easy', nose: 'round', beard: 'none', glasses: 'none', face: 'smile', piercings: [], accessories: [],
+  colors: { skin: 0xc07a45, hair: 0x43265c, eyes: 0x6b3f1d, metal: 0xffd24a, earrings: 0xffd24a, frames: 0x35304a, shirt: 0xffd42e, stripe: 0xf2551d, pants: 0x3d5cc9, shoes: 0xf23a3a, extra: 0x3fd65a },   // extra: the accessories
 };
 export const HER_LOOK = {
-  body: 'female', brows: 'natural', head: 'oval', hair: 'pigtails', eyes: 'round', nose: 'button', beard: 'none', face: 'smile', piercings: ['hoops'], accessories: [],
+  body: 'female', brows: 'natural', head: 'oval', hair: 'pigtails', eyes: 'round', nose: 'button', beard: 'none', glasses: 'none', face: 'smile', piercings: ['hoops'], accessories: [],
   colors: { ...LOOK.colors, skin: 0x9c5c36, hair: 0x2a1a1f, shirt: 0x2fa8a0, stripe: 0xffd42e, shoes: 0xfff3dc },   // stripe: the star, and her hair ties
 };
 // In the lists below, `only` marks what's for one of the two: 'male' or 'female'.
@@ -381,6 +381,49 @@ export const PIERCINGS = {
   brow: { name: 'Eyebrow', build: () => [blob(.128, .358, .188, .0125), blob(.137, .318, .186, .0125)] },
 };
 
+// ---- glasses ----
+// Made round the eyes and never bent to the head, so round ones stay round on a long face. Each gives half a lens's width and height, how square it is (2: an oval, more: squarer),
+// and how thick the frame is at u and v, which go from -1 to 1 outwards and upwards. Also, if need be:
+// shape: moves a point of the lens. metal: the frame below the brow is thin metal. hinge: how high up the arms are fixed
+const wing = (u, v) => Math.max(0, u) * Math.max(0, v);   // 1 at the top outer corner
+export const GLASSES = {
+  none: { name: 'None' },
+  round: { name: 'Round', w: .067, h: .067, n: 2, thick: () => .0085 },
+  horn: { name: 'Horn-Rim', w: .069, h: .056, n: 3.6, thick: (u, v) => .0125 + .006 * Math.max(0, v) + .009 * wing(u, v), shape: (x, y, u, v) => [x * (1 + .07 * v), y + .005 * wing(u, v)], hinge: .032, arm: .012 },
+  square: { name: 'Square', w: .064, h: .062, n: 7, thick: () => .0115 },
+  oversized: { name: 'Oversized', w: .086, h: .081, n: 2.7, thick: () => .0115 },
+  cateye: { name: 'Cat-Eye', w: .069, h: .049, n: 2.5, thick: (u, v) => .009 + .02 * wing(u, v) ** 1.5, shape: (x, y, u, v) => [x + .012 * wing(u, v), y + .017 * Math.max(0, u) ** 2 * (1 + v) + .004 * v], hinge: .042 },
+  oval: { name: 'Oval', w: .07, h: .046, n: 2, thick: () => .0085 },
+  rectangle: { name: 'Rectangle', w: .071, h: .042, n: 8, thick: () => .01 },
+  browline: { name: 'Browline', w: .067, h: .056, n: 2.8, metal: true, thick: (u, v) => v > .3 ? .021 : .006, shape: (x, y, u, v) => [x * (1 + .05 * v), y], hinge: .045, arm: .01 },
+};
+// The frame round one lens, on side s, through the points given as [x, y, u, v]; or only the stretch of it from one point to another.
+function rim(points, thick, deep, s, open = false) {
+  const n = points.length, p = [], at = [];
+  points.forEach(([x, y, u, v], i) => {
+    const a = points[open ? Math.max(0, i - 1) : (i + n - 1) % n], b = points[open ? Math.min(n - 1, i + 1) : (i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = thick(u, v), X = x + (b[1] - a[1]) / l * t, Y = y - (b[0] - a[0]) / l * t;
+    p.push(s * x, y, deep, s * X, Y, deep, s * X, Y, -deep, s * x, y, -deep);
+    if (open && i === n - 1) return;
+    for (let k = 0; k < 4; k++) { const q = i * 4 + k, w = i * 4 + (k + 1) % 4, e = (i + 1) % n * 4 + k, r = (i + 1) % n * 4 + (k + 1) % 4; at.push(...(s > 0 ? [q, w, e, w, r, e] : [q, e, w, w, e, r])); }
+  });
+  if (open) { const e = (n - 1) * 4, ends = [0, 2, 1, 0, 3, 2, e, e + 1, e + 2, e, e + 2, e + 3]; for (let i = 0; i < 12; i += 3) at.push(ends[i], ...(s > 0 ? [ends[i + 1], ends[i + 2]] : [ends[i + 2], ends[i + 1]])); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(at); g.computeVertexNormals(); return g;
+}
+// A whole pair, in these colours. eye: where the left eye is. ear: a point on the side of the head, by the top of the ear
+function spectacles({ w, h, n, thick, shape = (x, y) => [x, y], metal, hinge = .016, arm = .0085 }, colour, eye, ear) {
+  const N = 56, bow = (c) => Math.sign(c) * Math.abs(c) ** (2 / n), points = Array.from({ length: N }, (_, i) => { const a = i / N * Math.PI * 2, u = bow(Math.cos(a)), v = bow(Math.sin(a)); return [...shape(w * u, h * v, u, v), u, v]; });
+  const x = Math.max(eye[0] + .003, w * 1.05 + .017), [, y] = eye, z = eye[2] + .053, SILVER = 0xc9cfe2, list = [], put = (g, hex = colour) => list.push([g, hex]);
+  const outer = Math.max(...points.map((p) => p[0])), inner = Math.min(...points.map((p) => Math.abs(p[1] - .016) < .02 ? p[0] : 0));
+  for (const s of [-1, 1]) {
+    const move = (g) => g.translate(s * x, y, z);
+    if (metal) { put(move(rim(points, () => .006, .005, s)), SILVER); put(move(rim(points.filter((p) => p[3] > .3), thick, .0105, s, true))); }
+    else put(move(rim(points, thick, .0085, s)));
+    put(strand([[s * (x + outer), y + hinge, z - .002], [s * (x + outer + .012), y + hinge, z - .024], [s * (ear[0] * .55 + (x + outer) * .45 + .012), y + hinge * .6, z * .5], [s * ear[0], ear[1], ear[2]]], [arm, arm, arm * .9, arm * .8]));
+  }
+  const gap = x + inner; put(strand([[-gap - .003, y + .012, z], [0, y + .023, z + .004], [gap + .003, y + .012, z]], [.0075, .0065, .0075]), metal ? SILVER : colour);
+  return list;
+}
+
 // ---- accessories ----
 // Not in the character creator: only for characters dressed in code.
 // on: the joint it goes on. Any number can be worn at once, but only one hat
@@ -388,7 +431,6 @@ const ring = (r, tube, x, y, z, arc = Math.PI * 2) => new THREE.TorusGeometry(r,
 export const ACCESSORIES = {
   cap: { name: 'Cap', on: 'head', hat: true, build: (C) => [[loft([[.325, .235, .225, -.01], [.36, .238, .228, -.01], [.44, .2, .19, -.015], [.505, .11, .1, -.02], [.525, .03, .03, -.02]], 18), C.extra], [blob(0, .362, .25, .16, .018, .13), C.extra], [blob(0, .53, -.02, .028), WHITE]] },
   beanie: { name: 'Beanie', on: 'head', hat: true, build: (C) => [[loft([[.38, .235, .226, -.015], [.48, .226, .216, -.022], [.58, .196, .188, -.036], [.65, .145, .14, -.052], [.695, .08, .078, -.064], [.708, .025, .025, -.068]], 18), C.extra], [loft([[.325, .235, .226, -.012], [.338, .254, .245, -.012], [.405, .256, .247, -.014], [.42, .236, .227, -.014]], 18), new THREE.Color(C.extra).multiplyScalar(.72).getHex()]] },
-  glasses: { name: 'Glasses', on: 'head', plain: true, build: () => [[ring(.078, .013, -.087, .235, .222), INK], [ring(.078, .013, .087, .235, .222), INK], [blob(0, .245, .226, .02, .01, .01), INK], ...[-1, 1].map((s) => [new THREE.CylinderGeometry(.01, .01, .24, 5).rotateX(Math.PI / 2).rotateY(s * -.24).translate(s * .19, .245, .11), INK])] },
   headphones: { name: 'Headphones', on: 'head', build: (C) => [[ring(.262, .02, 0, .22, -.01, Math.PI).scale(1, 1.18, 1), C.extra], ...[-1, 1].map((s) => [blob(s * .25, .2, -.01, .05, .09, .08), C.extra])] },
   backpack: { name: 'Backpack', on: 'chest', build: (C) => [[loft([[-.06, .13, .06, -.22], [-.03, .165, .1, -.225], [.22, .16, .1, -.22], [.33, .13, .08, -.2], [.36, .07, .04, -.19]]), C.extra], [loft([[-.01, .09, .03, -.33], [.01, .115, .045, -.325], [.11, .11, .04, -.325], [.13, .09, .025, -.32]]), C.extra],
     ...[-1, 1].map((s) => [new THREE.TorusGeometry(.17, .022, 6, 14, Math.PI * 1.1).rotateY(-Math.PI / 2).rotateX(.3).scale(1, 1, 1.12).translate(s * .135, .24, .0), C.extra])] },
@@ -435,6 +477,7 @@ function build(root, look) {
   const [lx, ly, lz] = place(...LOBE), earrings = wears(true).map((g) => { g.computeBoundingBox(); const s = Math.sign(g.boundingBox.min.x + g.boundingBox.max.x); return [g.translate(s * (lx - LOBE[0] - (style.long ? .038 : 0)), ly - LOBE[1], lz - LOBE[2]), her ? C.earrings : C.metal]; });
   if (earrings.length) head.add(part(earrings));   // moved to where the ears are, but not bent
   for (const a of worn) { const { on, plain, build } = ACCESSORIES[a]; ({ head, chest })[on].add((on === 'head' ? fit : part)(build(C), !plain)); }
+  const frames = of(GLASSES, 'glasses'); if (frames.w) head.add(part(spectacles(frames, C.frames, place(.082, .235, .183), place(.226, .235, -.02)), true, .19, () => .36));
   const eyes = [-1, 1].map((s) => joint(head, ...place(s * .082, .235, .183),
     part([[blob(0, 0, 0, .056 * eye.wide, .072 * eye.tall, .03), WHITE]]),
     part([[blob(-s * .012, -.006, .026, .031, Math.min(.041, .062 * eye.tall), .01), C.eyes], [blob(-s * .012, -.006, .032, .016, Math.min(.024, .042 * eye.tall), .008), INK]], false),
