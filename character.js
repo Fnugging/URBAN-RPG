@@ -258,7 +258,7 @@ export const HAIR = {
   // long: over the ears, so earrings are tucked in under it. This one's all one length, the ends curling in under, with straight bangs
   bob: { name: 'Bob', only: 'female', long: true, build: () => {
     const S = THREE.MathUtils.smoothstep, sides = [-1, 1].map((s) => crease([[s * .83, .312], [s * .81, .37], [s * .74, .425], [s * .58, .472]]));   // a line up each side of the bangs
-    return [bowl(false, (a) => .316 - .314 * S(a, .8, 1), .16, false, .85, 0, .07), ...sides, blob(0, .13, -.1, .2, .15, .13)];
+    return [bowl(false, (a) => .316 - .314 * S(a, .8, 1), .42, false, .45, 0, .11), ...sides, blob(0, .13, -.1, .2, .15, .13)];
   } },
   // long, to the shoulders, falling to either side of the face
   middle: { name: 'Middle Part', only: 'female', long: true, straight: true, build: () => {
