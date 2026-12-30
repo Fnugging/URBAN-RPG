@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { createCharacter } from './character.js';
 import { gone, peek, dark } from './models.js';
 import { TALL } from './solid.js';
+import { PIECES } from './walkup.js';
 
 const WALK = 2.3, RUN = 5.6, SPRINT = 8.6, BREATH = 5, REST = 4,   // seconds of sprinting, and to get his breath back
   BACKING = .65, TURN = Math.PI, RADIUS = .45,   // BACKING: how much slower he goes backwards
@@ -14,6 +15,7 @@ const WALK = 2.3, RUN = 5.6, SPRINT = 8.6, BREATH = 5, REST = 4,   // seconds of
 const NEAREST = 1.4, EYES = 1.5;   // how near the camera comes before it goes in, and how high his eyes are
 const FEEL = [.07, .14, .22, .31, .41, .52, .64, .78, .92];   // how far round to either side of the camera, as angles
 
+const GHOST = .3;   // how much is left of the furniture at home when it's in the way of the camera, 0 to 1
 const LOWEST = -1.5, HIGHEST = 1.2, SKY = .6;   // how far the camera tilts, looking up and down. SKY: how far up it looks before he vanishes, out of the way
 export function createPlayer(scene, camera, solids, keys) {
   const hide = new Float32Array(gone.value.length);
@@ -179,8 +181,9 @@ export function createPlayer(scene, camera, solids, keys) {
       if (home) home.rooms.forEach((b, i) => { peek.lo.value[i].set(b.x0, b.bottom - .02, b.z0); peek.hi.value[i].set(b.x1, b.top + .04, b.z1); });
       for (let i = 0; i < 2; i++) { const v = home && home.room === i ? 1 : 0, was = peek.on.value[i]; peek.on.value[i] = !home ? 0 : Math.abs(v - was) < .02 ? v : was + (v - was) * ease(14); }
       const { x: cx, z: cz } = camera.position, shut = home && (cx < inside.x0 || cx > inside.x1 || cz < inside.z0 || cz > inside.z1) ? 1 : 0; peek.alone.value = !home ? 0 : Math.abs(shut - peek.alone.value) < .01 ? shut : peek.alone.value + (shut - peek.alone.value) * ease(12); dark.visible = peek.alone.value > 0;
-      // furniture between the two of them fades away
-      hide.fill(0); solids.between(eye, camera.position, .2, (n) => { hide[n] = 1; }); if (home) solids.against(inside, camera.position, (n) => { hide[n] = 1; });
+      // furniture between the two of them fades away, but at home only to a ghost of itself
+      const fade = home ? 1 - GHOST : 1;
+      hide.fill(0); solids.between(eye, camera.position, .2, (n) => { hide[n] = n === PIECES.leaves ? 1 : fade; }); if (home) solids.against(inside, camera.position, (n) => { hide[n] = n === PIECES.leaves ? 1 : fade; });
       for (let n = 0; n < hide.length; n++) gone.value[n] += (hide[n] - gone.value[n]) * (1 - Math.exp(-16 * dt));
       const own = Math.max(view.into, THREE.MathUtils.smoothstep(-view.pitch, .1, SKY)), p = view.pitch + view.tilt * (1 - own);   // where to look: at him, or from his eyes or his feet, just the way it's pointed
       camera.lookAt(to.set(-Math.sin(view.yaw) * Math.cos(p), -Math.sin(p), -Math.cos(view.yaw) * Math.cos(p)).multiplyScalar(3).add(camera.position).lerp(eye, 1 - own)); landed = true;
