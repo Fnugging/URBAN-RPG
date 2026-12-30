@@ -67,6 +67,20 @@ export function sidewalkGeometry({ seed = 1, cut = false } = {}) {
   return kit.finish();
 }
 
+// ---- Sidewalk end ----
+// Fills in between the end of a sidewalk and a wall across the street: a narrow piece, with the same curb, that also goes back all along the side of the last house.
+const END = 1.225, END_BACK = -13.2;
+export const sidewalkEndSolid = [[-END, END, END_BACK, 3.65, PAVEMENT]];
+export function sidewalkEndGeometry({ seed = 1 } = {}) {
+  let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647; rand();
+  const kit = shapes(), { box, at } = kit, m = at(0, 0, 0), H = PAVEMENT, EDGE = 3.3, FACE = 3.65, d = 6.95 / 4, gap = .025;
+  box(m, JOINT, -END, END, -1, H - .02, END_BACK, EDGE, 0);
+  for (let z = EDGE; z > END_BACK + .1; z -= d) for (const x of [-END, 0]) box(m, SLATE[Math.floor(rand() * SLATE.length)], x + gap, x + END - gap, H - .1, H - rand() * .008, Math.max(END_BACK, z - d) + gap, z - gap, 0);
+  box(m, CURB_FACE, -END, END, -1, H - .05, EDGE + gap, FACE, 0); box(m, CURB, -END, END, H - .05, H + .015, EDGE + gap, FACE + .02, 0);
+  box(m, INK, -END, END, -.02, .012, FACE - .1, FACE + .03, 0);
+  return kit.finish();
+}
+
 // ---- Sidewalk corner ----
 // Where two sidewalks meet: 6 m along x and as deep as a sidewalk, with its curb along +z, round the corner and along +x.
 export const cornerSolid = [[-3, 1.9, -3.65, 3.65], [1.9, 3, -3.65, 2.55], [1.9, 2.35, 2.55, 3.5], [2.35, 2.7, 2.55, 3.3], [2.7, 2.9, 2.55, 2.95]].map((b) => [...b, PAVEMENT + .022]);   // (the last three fill in the rounded corner)

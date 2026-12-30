@@ -1,5 +1,5 @@
 // ---------- The alley: the brick wall along it and the wooden fences across it ----------
-// The wall comes in 7 m lengths that join end to end along x. The alley itself is a plain road (see roads.js).
+// The wall comes in 7 m lengths that join end to end along x. The ground beside it is a sidewalk end (see street.js).
 import { shapes, INK } from './shapes.js';
 
 const HALF = 3.5, TOP = .07;   // TOP: how high the asphalt is there
