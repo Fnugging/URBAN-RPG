@@ -34,7 +34,7 @@ const FURNITURE = (END) => ({   // (low things stand a little off the walls, whi
   pictures: { chair: [25, 2.75, 3.4, 2.2, 3.9, .8, 1.3], cabinet: [27, 3.79, 4.24, 2.2, 3.7, 1, 1.35], bench: [28, .27, .84, 3.9, 6.1, .5, 1], desk: [24, .4, 1, 1.4, 2.8, 1, 1.4] },
   bowls: { counter: [25, 2.8, 3.4, 1.7, 6, 1.05, 1.4], kitchen: [26, 3.95, END, 1.7, 6, 2.25], stools: [27, 2.22, 2.58, 2.1, 5.6, .66], table: [28, .35, 1.05, 1.7, 2.4, .76, 1] },
   records: { bins: [30, END - 1.05, END - .16, 2.2, 6.2, .95, 1.35], bins2: [26, .27, 1.09, 3.4, 6.2, .95, 1.35], counter: [27, 1.7, 3.3, 1.45, 2, 1, 1.3], speakers: [29, .27, .87, 1, 1.55, 1.9] },
-  barber: { station: [25, END - .5, END - .14, 1.7, 5.9, .95, 1.3], desk: [25, 1.7, 3, 1.45, 1.95, 1, 1.4], ...Object.fromEntries([2.35, 3.8, 5.25].map((z, i) => ['chair' + i, [27, 2.8, 3.6, z - .36, z + .36, .62, 1.5]])), bench: [28, .27, .84, 2.7, 5.7, .5, 1] },
+  barber: { station: [25, END - .5, END - .14, 1.7, 5.9, .95, 1.3], desk: [25, 1.75, 2.95, 1.95, 2.45, 1, 1.4], ...Object.fromEntries([3.8, 5.25].map((z, i) => ['chair' + i, [27, 2.8, 3.6, z - .36, z + .36, .62, 1.5]])), bench: [28, .27, .84, 2.7, 5.7, .5, 1] },
 });
 const STOOLS = [2.28, 3.32, 4.36, 5.4];
 
@@ -199,7 +199,10 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
     const at_ = FURNITURE(END)[shop.goods], use = (p, f) => { kit.piece = p[0]; f(...p.slice(1)); kit.piece = 0; }, mid = (a, c) => (a + c) / 2, INKED = -.02;
     const table = (x0, x1, z0, z1, h) => { const x = mid(x0, x1), z = mid(z0, z1); cup(C.woodDark, x, 0, z, .2, .06, h - .06); cup(C.wood, x, h - .06, z, .38, .38, .06); };
     const counter = (x0, x1, z0, z1, h, along = true) => { b(shop.wood, x0, x1, 0, h - .07, z0, z1, INKED); b(C.wood, x0 - .05, x1 + .05, h - .07, h, z0 - .05, z1 + .05, INKED); const n = Math.round((along ? z1 - z0 : x1 - x0) / .75), w = (along ? z1 - z0 : x1 - x0) / n; for (let i = 0; i < n; i++) along ? b(shop.woodLight, x0 - .02, x0, .16, h - .2, z0 + i * w + .07, z0 + (i + 1) * w - .07, -.012) : b(shop.woodLight, x0 + i * w + .07, x0 + (i + 1) * w - .07, .16, h - .2, z1, z1 + .02, -.012); };
-    const till = (x, y, z) => { b(C.metalDark, x - .17, x + .17, y, y + .2, z - .18, z + .18, INKED); b(C.sash, x - .05, x + .05, y + .2, y + .4, z - .15, z + .15, INKED); b(C.green, x - .06, x - .05, y + .25, y + .35, z - .1, z + .1); };
+    const till = (x, y, z, dx, dz) => {   // its screen faces whoever's serving: that way, dx or dz
+      const t = (hex, u0, u1, y0, y1, v, line) => { const s = [u0 * (dx + dz), u1 * (dx + dz)].sort((p, q) => p - q); dx ? b(hex, x + s[0], x + s[1], y + y0, y + y1, z - v, z + v, line) : b(hex, x - v, x + v, y + y0, y + y1, z + s[0], z + s[1], line); };
+      t(C.metalDark, -.17, .17, 0, .2, .18, INKED); t(C.sash, -.05, .05, .2, .4, .15, INKED); t(C.green, .05, .06, .25, .35, .1);
+    };
     const flower = (x, y, z, pot, hex, big = 1) => { cup(pot, x, y, z, .1 * big, .15 * big, .22 * big); orb(C.greenDark, x, y + .32 * big, z, .16 * big); for (const [u, v, w] of [[-.1, .4, .06], [.1, .43, -.05], [0, .52, .03]]) orb(hex, x + u * big, y + v * big, z + w * big, .075 * big); };
     // a framed picture on a wall, facing along x (dx) or along z
     const heart = [[0, -.2], [.2, .02], [.17, .15], [.07, .17], [0, .08], [-.07, .17], [-.17, .15], [-.2, .02]], bolt = [[-.02, .2], [.12, .2], [.04, .05], [.14, .05], [-.06, -.22], [0, -.03], [-.12, -.03]];
@@ -233,14 +236,14 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
     });
 
     if (shop.goods === 'jars') {   // a pasta shop: jars up the wall behind the counter, and two tables
-      use(at_.counter, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h); till(mid(x0, x1), h, z1 - .4); for (const z of [2.7, 3.5]) { cup(C.cream, mid(x0, x1), h, z, .12, .27, .16); orb(z < 3 ? C.gold : C.greenDark, mid(x0, x1), h + .14, z, .2); } });
+      use(at_.counter, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h); till(mid(x0, x1), h, z1 - .4, 1, 0); for (const z of [2.7, 3.5]) { cup(C.cream, mid(x0, x1), h, z, .12, .27, .16); orb(z < 3 ? C.gold : C.greenDark, mid(x0, x1), h + .14, z, .2); } });
       use(at_.shelf, (x0, x1, z0, z1, h) => { b(C.woodDark, x1 - .03, x1, 0, h, z0, z1); for (let i = 0; i <= 3; i++) b(C.wood, x0, x1, 0, h, z0 + i * (z1 - z0) / 3 - .03, z0 + i * (z1 - z0) / 3 + .03, -.015); for (const y of [.1, .62, 1.14, 1.66, h]) b(C.wood, x0, x1, y - .05, y, z0, z1, -.015); for (let k = 0; k < 4; k++) for (let i = 0; i < 12; i++) if (i % 4 < 3) cup([C.gold, C.red, C.cream, C.green, 0xf0843a][(i * 2 + k * 3) % 5], mid(x0, x1), .1 + k * .52, z0 + .24 + i * (z1 - z0 - .1) / 12, .11, .11, .3); });
       for (const p of [at_.table, at_.table2]) use(p, (x0, x1, z0, z1, h) => { table(x0, x1, z0, z1, h); cup(C.cream, mid(x0, x1), h, mid(z0, z1), .07, .15, .07); orb(C.gold, mid(x0, x1), h + .08, mid(z0, z1), .1); });
       b(C.sash, 1.3, 3.1, 1.35, 2.45, BACKWALL, BACKWALL + .05, -.03); for (let i = 0; i < 4; i++) { b(C.cream, 2.25 + (i % 2) * .25, 2.95, 2.22 - i * .23, 2.28 - i * .23, BACKWALL + .05, BACKWALL + .06); b(C.gold, 1.45, 1.7, 2.22 - i * .23, 2.28 - i * .23, BACKWALL + .05, BACKWALL + .06); }   // the menu
       frame(IN, 1.8, 3.4, 1, heart, C.red, C.cream, 1.25);
     } else if (shop.goods === 'flowers') {   // a florist: a stepped stand of flowers, a wall of pots, and plants hung from the ceiling
       use(at_.stand, (x0, x1, z0, z1) => { for (const [x, h] of [[x0, .4], [x0 + .32, .72], [x0 + .64, 1.05]]) b(C.wood, x, x1, 0, h, z0, z1, -.015); for (let k = 0; k < 3; k++) for (let i = 0; i < 7; i++) flower(x0 + .16 + k * .32, [.4, .72, 1.05][k], z0 + .32 + i * .6, [C.blue, C.cream, C.red, C.gold][(i + k) % 4], [C.pink, C.gold, C.red, C.cream, 0xa060f0][(i * 2 + k) % 5], .95); });
-      use(at_.counter, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h, false); till(x1 - .35, h, mid(z0, z1)); flower(x0 + .3, h, mid(z0, z1), C.cream, C.pink, .9); });
+      use(at_.counter, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h, false); till(x1 - .35, h, mid(z0, z1), 0, -1); flower(x0 + .3, h, mid(z0, z1), C.cream, C.pink, .9); });
       use(at_.plant, (x0, x1, z0, z1) => { const x = mid(x0, x1), z = mid(z0, z1); cup(C.red, x, 0, z, .2, .3, .45); cup(C.woodDark, x, .45, z, .05, .04, .6); for (const [u, y, w, r] of [[0, 1.55, 0, .34], [-.12, 1.2, .1, .24], [.16, 1.25, -.05, .24]]) orb(C.greenDark, x + u, y, z + w, r); });
       use(at_.shelf, (x0, x1, z0, z1, h) => { for (const z of [z0, mid(z0, z1), z1]) b(C.wood, x0, x1, 0, h, z - .03, z + .03, -.015); for (const y of [.1, .72, 1.34, h]) b(C.wood, x0, x1, y - .05, y, z0, z1, -.015); for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) { const z = z0 + .35 + i * (z1 - z0 - .7) / 3; cup([C.pink, C.cream, C.blue, C.gold][(i + k) % 4], mid(x0, x1), .1 + k * .62, z, .09, .12, .18); orb(C.green, mid(x0, x1), .38 + k * .62, z, .13); } });
       for (const [x, z] of [[1.1, 6.6], [3, 4.2], [1.2, 2.2]]) { hang(C.greenDark, x, z, 2.6, .22); cup(C.cream, x, 2.32, z, .1, .19, .2); }
@@ -249,23 +252,23 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
       use(at_.chair, (x0, x1, z0, z1, h) => { const m = new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(mid(d * x0, d * x1) + .29, 0, 0); cup(C.metalDark, mid(x0, x1), 0, mid(z0, z1), .3, .12, .42); kind(3); slab(m, C.red, [[z0 + .5, .42], [z1, .42], [z1, .58], [z0 + .62, .6], [z0 + .12, 1.28], [z0 - .04, 1.2]], 0, .58, -.022); kit.light = 0; for (const x of [x0 - .06, x1 - .04]) b(C.sash, x, x + .1, .66, .75, z0 + .55, z0 + 1.15, INKED); });
       use(at_.cabinet, (x0, x1, z0, z1, h) => { b(C.sash, x0, x1, 0, h, z0, z1, INKED); for (let i = 0; i < 2; i++) for (const y of [.12, .42, .72]) { b(shop.woodLight, x0 - .02, x0, y, y + .24, z0 + .06 + i * .74, z0 + .7 + i * .74, -.01); orb(C.gold, x0 - .04, y + .12, z0 + .38 + i * .74, .03); } for (let i = 0; i < 6; i++) cup([C.red, C.blue, C.gold, C.green, C.pink, C.cream][i], mid(x0, x1), h, z0 + .2 + i * .22, .06, .05, .18); });
       use(at_.bench, (x0, x1, z0, z1, h) => { b(C.sash, x0, x1, .1, h - .12, z0, z1, INKED); b(C.red, x0, x1 + .02, h - .12, h, z0, z1, INKED); b(C.red, x0, x0 + .14, h, .98, z0, z1, INKED); });
-      use(at_.desk, (x0, x1, z0, z1, h) => { b(shop.woodLight, x0, x1, 0, h - .07, z0, z1, INKED); b(C.wood, x0 - .05, x1 + .05, h - .07, h, z0 - .05, z1 + .05, INKED); till(mid(x0, x1), h, z0 + .35); b(C.cream, x0 + .12, x1 - .12, h, h + .03, z1 - .75, z1 - .25, -.012); });
+      use(at_.desk, (x0, x1, z0, z1, h) => { b(shop.woodLight, x0, x1, 0, h - .07, z0, z1, INKED); b(C.wood, x0 - .05, x1 + .05, h - .07, h, z0 - .05, z1 + .05, INKED); till(mid(x0, x1), h, z0 + .35, -1, 0); b(C.cream, x0 + .12, x1 - .12, h, h + .03, z1 - .75, z1 - .25, -.012); });
       const art = [[heart, C.red], [star, C.blue], [bolt, C.gold], [star, C.red], [bolt, C.greenDark], [heart, C.pink]], hung = (i, x, y, z, dx, k) => { const [s, hex] = art[i % 6]; frame(x, y, z, dx, s, hex, hex === C.gold ? C.blue : C.cream, k); };
       for (let i = 0; i < 7; i++) for (let k = 0; k < 2; k++) hung(i * 5 + k * 2, END, 1.65 + k * .75, 1.7 + i * .8, -1, 1.05);
       for (let i = 0; i < 6; i++) for (let k = 0; k < 2; k++) hung(i + k * 4 + 1, IN, 1.65 + k * .75, 1.9 + i * .85, 1, 1.05);
       hung(0, 2.25, 2.05, BACKWALL, 0, 2.1); hung(1, 1.15, 2.05, BACKWALL, 0, 1.2); hung(2, 3.35, 2.05, BACKWALL, 0, 1.2);
     } else if (shop.goods === 'records') {   // a record shop: bins to flick through, a turntable on the counter, and sleeves up the walls
       use(at_.bins, (x0, x1, z0, z1, h) => bins(x0, x1, z0, z1, h, -1)); use(at_.bins2, (x0, x1, z0, z1, h) => bins(x0, x1, z0, z1, h, 1));
-      use(at_.counter, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h, false); till(x1 - .3, h, mid(z0, z1)); const x = x0 + .42, z = mid(z0, z1); b(C.woodDark, x - .3, x + .3, h, h + .1, z - .22, z + .22, INKED); cup(INK, x - .04, h + .1, z, .19, .19, .025, 0); cup(C.red, x - .04, h + .125, z, .06, .06, .01, 0); b(C.metal, x + .19, x + .23, h + .1, h + .16, z - .16, z + .12); });
+      use(at_.counter, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h, false); till(x1 - .3, h, mid(z0, z1), 0, -1); const x = x0 + .42, z = mid(z0, z1); b(C.woodDark, x - .3, x + .3, h, h + .1, z - .22, z + .22, INKED); cup(INK, x - .04, h + .1, z, .19, .19, .025, 0); cup(C.red, x - .04, h + .125, z, .06, .06, .01, 0); b(C.metal, x + .19, x + .23, h + .1, h + .16, z - .16, z + .12); });
       use(at_.speakers, (x0, x1, z0, z1, h) => { b(C.sash, x0, x1, 0, h, z0, z1, INKED); for (const [y, r] of [[.45, .22], [1.05, .22], [1.6, .13]]) { kind(3); add(new THREE.CylinderGeometry(r, r, .03, 12).rotateX(Math.PI / 2).translate(d * mid(x0, x1), y, z1 + .015), C.metalDark, null, 0); kit.light = 0; orb(C.metal, mid(x0, x1), y, z1 + .02, r * .4); } });
       const cover = (i, x, y, z, dx, k) => frame(x, y, z, dx, [disc, star, disc, heart, disc, bolt][i % 6], i % 2 ? SLEEVES[(i * 3 + 2) % 8] : INK, SLEEVES[(i * 3 + 5) % 8], k);
       for (let i = 0; i < 6; i++) for (let k = 0; k < 2; k++) { cover(i + k * 5, END, 1.7 + k * .72, 2.1 + i * .8, -1, 1); if (i < 5) cover(i * 2 + k * 3 + 1, IN, 1.7 + k * .72, 2.4 + i * .8, 1, 1); }
       frame(2.5, 2.1, BACKWALL, 0, disc, INK, C.red, 2); cover(3, 1.4, 2.1, BACKWALL, 0, 1.15); cover(5, 3.6, 2.1, BACKWALL, 0, 1.15);
-    } else if (shop.goods === 'barber') {   // a barber shop: three chairs before a wall of mirrors, a bench to wait on, and the till at the back
+    } else if (shop.goods === 'barber') {   // a barber shop: two chairs before a wall of mirrors, a bench to wait on, and a counter at the back with room to stand behind it
       use(at_.station, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h); for (const z of [3.08, 4.52]) for (const [u, hex] of [[-.13, C.gold], [0, C.glass], [.13, C.greenDark]]) { cup(hex, mid(x0, x1), h, z + u, .05, .05, .2); cup(C.cream, mid(x0, x1), h + .2, z + u, .025, .025, .06); } });
-      for (const i of [0, 1, 2]) use(at_['chair' + i], barberChair);
+      for (const i of [0, 1]) use(at_['chair' + i], barberChair);
       use(at_.bench, (x0, x1, z0, z1, h) => { b(C.woodDark, x0, x1, .1, h - .12, z0, z1, INKED); b(C.red, x0, x1 + .02, h - .12, h, z0, z1, INKED); b(C.red, x0, x0 + .14, h, .98, z0, z1, INKED); });
-      use(at_.desk, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h, false); till(x1 - .35, h, mid(z0, z1)); });
+      use(at_.desk, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h, false); till(x1 - .35, h, mid(z0, z1), 0, -1); });
       for (const z of [2.35, 3.8, 5.25]) {   // the mirrors, each with a shine across it
         const m = at(d * END, 1.76, z, -d * Math.PI / 2); kind(3); box(m, INK, -.56, .56, -.62, .62, 0, .03, 0); box(m, C.gold, -.53, .53, -.59, .59, 0, .05, 0); box(m, 0x9fd2dc, -.45, .45, -.51, .51, 0, .06, 0);
         for (const [u, w] of [[-.3, .13], [-.08, .06]]) slab(m, C.shine, [[u, -.4], [u + w, -.4], [u + w + .3, .4], [u + .3, .4]], .06, .066, 0); kit.light = 0;

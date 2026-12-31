@@ -24,7 +24,11 @@ const steps = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 190, 190
 steps.minFilter = steps.magFilter = THREE.NearestFilter; steps.needsUpdate = true;
 const paint = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: steps, shadowSide: THREE.FrontSide });
 // `tuck` is how far in front of its true place a thing is drawn, in metres: all but the legs, so that a raised knee never comes through the shirt.
-const tuck = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tuck;').replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position = projectionMatrix * vec4(mvPosition.xyz * (1. - tuck / length(mvPosition.xyz)), 1.);'); };
+// `gone` is how far he's faded out, from 0 to 1, for when the camera goes right through him: all but what has `stays` set, the hand with the phone.
+const gone = { value: 0 };
+const tuck = (s) => { s.uniforms.gone = gone; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tuck, stays; varying float vStays;').replace('#include <project_vertex>', '#include <project_vertex>\nvStays = stays; gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1. - tuck / length(mvPosition.xyz)), 1.);');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float gone; varying float vStays;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    if (gone > .01 && vStays < .5) { vec2 q = mod(floor(gl_FragCoord.xy), 4.), h = floor(q / 2.), l = mod(q, 2.); if (gone > (4. * mod(2. * l.x + 3. * l.y, 4.) + mod(2. * h.x + 3. * h.y, 4.) + .5) / 16.) discard; }`); };
 paint.onBeforeCompile = tuck;
 const ink = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
 ink.onBeforeCompile = (s) => {
@@ -35,7 +39,7 @@ ink.onBeforeCompile = (s) => {
     float draw = floor(clock * 6.) * 2.4;   // each drawing is held for a sixth of a second
     float rough = sin(dot(position, vec3(37., 23., 31.)) + draw) + sin(dot(position, vec3(-29., 47., 19.)) + draw * 1.7);
     float fine = sin(dot(position, vec3(131., 97., 61.)) + draw) + sin(dot(position, vec3(-89., 149., 53.)) + draw * 1.7);
-    transformed += normal * (line < 0. ? (.017 + .008 * fine) * -line : (.017 + .0055 * rough) * line);   // (below 0: for something tiny, a thin line that squiggles more)`);
+    transformed += normal * (line < 0. ? (.017 + .008 * fine) * -line : (.017 + .0055 * rough * line * (1. - stays)) * line);   // (below 0: for something tiny, a thin line that squiggles more)`);
 };
 
 // ---- soft shapes ----
@@ -97,13 +101,13 @@ const blob = (x, y, z, rx, ry = rx, rz = rx, tilt = 0) => new THREE.SphereGeomet
 function part(list, outlined = true, tuck = .19, line = () => 1) {   // line: how thick the outline is at each height, from 0 to 1 (or below 0: see `fine`)
   const pos = [], nor = [], col = [], back = [], lines = [], c = new THREE.Color();
   for (const [geo, hex] of list) {
-    const g = geo.toNonIndexed(); c.setHex(hex);
+    const g = geo.index ? geo.toNonIndexed() : geo; c.setHex(hex);
     pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
     for (let i = 0; i < g.attributes.position.count; i++) { col.push(c.r, c.g, c.b); back.push(tuck); lines.push(line(g.attributes.position.getY(i))); }
   }
   const g = new THREE.BufferGeometry();
   for (const [name, list] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, 3));
-  g.setAttribute('tuck', new THREE.Float32BufferAttribute(back, 1)); g.setAttribute('line', new THREE.Float32BufferAttribute(lines, 1));
+  g.setAttribute('tuck', new THREE.Float32BufferAttribute(back, 1)); g.setAttribute('stays', new THREE.Float32BufferAttribute(new Float32Array(back.length), 1)); g.setAttribute('line', new THREE.Float32BufferAttribute(lines, 1));
   const mesh = new THREE.Mesh(g, paint); mesh.castShadow = outlined; mesh.receiveShadow = true;
   if (outlined) mesh.add(new THREE.Mesh(g, ink));
   return mesh;
@@ -555,12 +559,86 @@ function runLeg(u, out) {   // a smooth curve through those poses
   }
   return out;
 }
+// The phone, PHONE metres tall, that appears in the right hand. face: the picture on its screen (see phone.js), which is laid out on a front 395 by 760
+export const PHONE = .2, DRAWN = .3;   // DRAWN: how many seconds it takes to get it out and hold it up
+const FACE = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: .5 }); FACE.onBeforeCompile = tuck;
+export const phoneFace = (texture) => { FACE.map = texture; FACE.needsUpdate = true; };
+// draws a mesh this far in front of its true place (see `tuck`)
+// thin: how much of its outline's thickness is left
+function layer(mesh, by, thin = 1) {
+  const was = mesh.userData, { tuck: a, line } = mesh.geometry.attributes;
+  if (was.by !== by) { was.by = by; a.array.fill(by); a.needsUpdate = true; }
+  if (line && (was.thin ?? 1) !== thin) { was.lines ||= line.array.slice(); was.thin = thin; was.lines.forEach((v, i) => { line.array[i] = v * thin; }); line.needsUpdate = true; }
+}
+export const FRONT = .0102;   // how far its screen is from the middle of it
+const EDGE = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }); EDGE.onBeforeCompile = tuck;
+const mergeDiscs = (list) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap((d) => [...d.toNonIndexed().attributes.position.array]), 3)); return g; };
+// The three fingertips on its left edge: how high each is, and how wide, how tall and how far across they are. They lie a little way over the front, ending round
+const TIPS = [.004, -.022, -.048], TIP = [.0079, .0121, -.0567];
+const tip = (y) => { const g = new THREE.SphereGeometry(1, 36, 24), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, TIP[2] + p.getX(i) * TIP[0], y + p.getY(i) * TIP[1], FRONT + .0008 + p.getZ(i) * (p.getZ(i) > 0 ? .006 : .024)); g.computeVertexNormals(); return g; };
+// The ball of the thumb, beside it: [height, how far out it comes], from where it goes in behind the phone's edge at the bottom
+const BALL = new THREE.CatmullRomCurve3([[-.0925, .049], [-.0875, .0548], [-.0765, .0634], [-.0655, .0688], [-.0548, .0722], [-.045, .0733], [-.0365, .0708], [-.029, .0655], [-.0235, .059], [-.021, .052]].map(([y, x]) => new THREE.Vector3(x, y, 0)));
+const ball = () => {
+  const rings = BALL.getPoints(30), g = loft(rings.map(({ x, y }) => { const wide = Math.max(.0008, (x - .0505) / 2); return [y, wide, .0145 * Math.min(1, Math.sqrt(wide / .009)), -.001]; }), 28), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i); let k = 0; rings.forEach((r, n) => { if (Math.abs(r.y - y) < Math.abs(rings[k].y - y)) k = n; }); p.setX(i, p.getX(i) + (rings[k].x + .0505) / 2); }
+  g.computeVertexNormals(); return g;
+};
+function handset() {
+  const u = PHONE / 760, X = (x) => (x - 197.5) * u, Y = (y) => (380 - y) * u;   // u: what a pixel of its front comes to
+  const slab = (x0, x1, y0, y1, r, z0, z1, bevel = 0) => {   // a rounded slab, its edges rounded off too
+    const s = new THREE.Shape(), a = X(x0) + bevel, b = X(x1) - bevel, c = Y(y1) + bevel, d = Y(y0) - bevel, q = r * u - bevel;
+    s.moveTo(a + q, c); s.lineTo(b - q, c); s.absarc(b - q, c + q, q, -Math.PI / 2, 0); s.lineTo(b, d - q); s.absarc(b - q, d - q, q, 0, Math.PI / 2); s.lineTo(a + q, d); s.absarc(a + q, d - q, q, Math.PI / 2, Math.PI); s.lineTo(a, c + q); s.absarc(a + q, c + q, q, Math.PI, Math.PI * 1.5);
+    const g = new THREE.ExtrudeGeometry(s, { depth: z1 - z0 - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 6 }).translate(0, 0, z0 + bevel); g.deleteAttribute('uv'); return g;
+  };
+  const g = new THREE.Group(), body = slab(0, 395, 0, 760, 52, -.009, .009, .004), key = (y0, y1) => new THREE.BoxGeometry(.004, (y1 - y0) * u, .006).translate(X(395) + .001, Y((y0 + y1) / 2), 0);
+  const disc = (r, down, z, hex) => [new THREE.CircleGeometry(r * u, 28).translate(X(197.5), Y(720 + down), z).deleteAttribute('uv'), hex];
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(365 * u, 648 * u).translate(0, Y(357), FRONT), FACE), edge = new THREE.Mesh(body.clone().scale(1 + .0036 / PHONE / .52, 1 + .0036 / PHONE, 1 + .0036 / .018), EDGE);
+  // the button is the very colour of the outline
+  const button = new THREE.Mesh(mergeDiscs([[26, 0, .0093], [20.5, -1, .01]].map(([r, down, z]) => new THREE.CircleGeometry(r * u, 28).rotateY(Math.PI).translate(X(197.5), Y(720 + down), z)).concat(TIPS.map((y) => new THREE.CircleGeometry(1, 36).scale(TIP[0] + .0011, TIP[1] + .0011, 1).rotateY(Math.PI).translate(TIP[2], y, FRONT + .0004)))), EDGE);   // and so is the thin line round each fingertip
+  for (const m of [front, edge, button]) for (const name of ['tuck', 'stays']) m.geometry.setAttribute(name, new THREE.Float32BufferAttribute(new Float32Array(m.geometry.attributes.position.count), 1));
+  g.add(part([[body, 0xf2551d], [slab(9, 386, 27, 687, 19, .007, .0098), 0x8c2a16], [slab(164, 231, 11, 21, 5, .007, .0094), INK],
+    disc(20.5, 1.4, .0096, 0x5a4470),   // the light at the bottom of the round button, which is a hollow
+    [key(170, 235), 0xc83c18], [key(250, 315), 0xc83c18]], true, 0, () => 0), front, edge, button);
+  g.children[0].remove(g.children[0].children[0]); g.visible = false; return g;   // (its outline is steadier than a person's)
+}
+// The fingertips round its left edge and the thumb along its right
+const thumb = () => blob(.0525, -.034, .0115, .0115, .0225, .0085, .32);
+// What the thumb covers of the phone's front, seen from `from` (going by the phone): the points round it, in pixels of the front
+export function covered(from) {
+  const p = thumb().attributes.position, n = thumb().attributes.normal, all = [], u = PHONE / 760, turn = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (let i = 0; i < p.count; i++) { const [x, y, z] = ['X', 'Y', 'Z'].map((k) => p['get' + k](i) + n['get' + k](i) * -.0002); if (z < FRONT) continue; const k = (FRONT - from.z) / (z - from.z); all.push([(from.x + (x - from.x) * k) / u + 197.5, 380 - (from.y + (y - from.y) * k) / u]); }
+  all.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const half = (list) => { const h = []; for (const q of list) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); } h.pop(); return h; };
+  return [...half(all), ...half(all.reverse())];
+}
+const fingers = (skin) => part([...TIPS.map((y) => [tip(y), skin]), [ball(), skin], [thumb(), skin]], true, 0, () => .13);
+// Where the right hand goes, from the middle of the hips, and when: up beside the waist, where the phone appears in it, and then up in front of the face,
+// always out clear of the clothes. The phone goes along in it. hang: where it is from the hand, in its own directions. tilt: how far back it leans
+const DRAW = [{ t: .1, hand: [-.34, .09, .27], hang: [0, .06, .094], tilt: .6 }, { t: .12, hand: [-.34, .09, .27], hang: [0, .06, .094], tilt: .6 }, { t: DRAWN, hand: [-.22, .31, .4], hang: [0, .06, .094], tilt: .6 }];
 export function createCharacter(look = LOOK) {
   const root = new THREE.Group();
   let rig, hips, chest, head, eyes, brows, arms, legs, shirt;
+  const cell = { t: 0, mesh: handset() }, hand = new THREE.Vector3(), hang = new THREE.Vector3(), bent = new THREE.Vector3(), aim = new THREE.Quaternion();   // t: how many seconds into getting the phone out
   function setLook(next) {
     if (rig) { rig.hips.traverse((o) => o.geometry?.dispose()); root.remove(rig.hips); }
-    look = next; rig = build(root, look); ({ hips, chest, head, eyes, brows, arms, legs, shirt } = rig);
+    look = next; rig = build(root, look); ({ hips, chest, head, eyes, brows, arms, legs, shirt } = rig); if (cell.grip) { cell.mesh.remove(cell.grip); cell.grip.geometry.dispose(); }
+    chest.add(cell.mesh); cell.mesh.add(cell.grip = fingers(look.colors?.skin ?? (look.body === 'female' ? HER_LOOK : LOOK).colors.skin)); cell.grip.castShadow = false;
+    for (const m of [arms[0].lower.children[0], ...cell.mesh.children]) m.geometry.attributes.stays.array.fill(1);
+  }
+  function drawPhone() {
+    const S = THREE.MathUtils.smoothstep, t = cell.t, on = S(t, 0, .1), pop = S(t, .04, .1); cell.mesh.visible = pop > 0; cell.mesh.scale.setScalar(Math.max(.01, pop)); if (!on) return;
+    let i = 0; while (i < DRAW.length - 2 && t > DRAW[i + 1].t) i++;
+    const a = DRAW[i], b = DRAW[i + 1], k = S(t, a.t, b.t), { upper, lower } = arms[0];
+    hand.fromArray(a.hand).lerp(bent.fromArray(b.hand), k); hang.fromArray(a.hang).lerp(bent.fromArray(b.hang), k);
+    cell.mesh.rotation.set(-swing(a.tilt, b.tilt, k), Math.PI, 0, 'YXZ'); cell.mesh.position.copy(hang).applyQuaternion(cell.mesh.quaternion).add(hand);
+    // the elbow bends as far as it takes for the hand to be that far from the shoulder, and then the whole arm swings round to it
+    const U = .22, L = .283, to = hand.sub(upper.position), far = Math.min(U + L - .004, to.length()), bend = -Math.acos(THREE.MathUtils.clamp((far * far - U * U - L * L) / (2 * U * L), -1, 1));
+    aim.setFromUnitVectors(bent.set(0, -U - L * Math.cos(bend), -L * Math.sin(bend)).normalize(), to.normalize());
+    upper.quaternion.slerp(aim, on); lower.rotation.x = swing(lower.rotation.x, bend, on);
+    // once the camera's right up to them, they're drawn where they really are
+    const own = .19 * (1 - S(t, .18, .32)); for (const m of cell.mesh.children) layer(m, own);
+    // and their outlines get finer, and so stiller, the nearer it comes
+    const near = S(t, .2, .4); layer(lower.children[0], own, swing(1, .16, near)); layer(upper.children[0], .19, swing(1, .3, near));
+    head.rotation.x += .22 * on; head.rotation.y = swing(head.rotation.y, -.12, on);   // looking down at it
   }
   setLook(look);
   let phase = 0, time = 0, nextBlink = 2;
@@ -572,7 +650,8 @@ export function createCharacter(look = LOOK) {
   // climb: on a ladder, having gone up it by `climbed` since the last frame
   // back: walking backwards. gaze: where to look, as an angle to the left of where the body points. still: no looking about
   function pose(dt, speed, turning = 0, air = false, back = false, rise = 0, crouch = false, gaze = 0, still = false, climb = false, climbed = 0) {
-    time += dt; grip = swing(grip, climb ? 1 : 0, 1 - Math.exp(-14 * dt)); rung += climbed * 4.6; if (climb) speed = 0;
+    if (!cell.t) time += dt; const idle = 1 - THREE.MathUtils.smoothstep(cell.t, 0, .2);   // with the phone out he holds quite still
+    grip = swing(grip, climb ? 1 : 0, 1 - Math.exp(-14 * dt)); rung += climbed * 4.6; if (climb) speed = 0;
     // A jump: a small crouch, off with whichever leg was in front leading and the other hanging nearly straight below, then feet together to land, knees giving
     if (air && lift < .05) leader = Math.sin(phase) > 0 ? -1 : 1;
     if (air) thud = 1; else thud *= Math.exp(-(rush > .5 ? 9 : 6.5) * dt);
@@ -600,10 +679,10 @@ export function createCharacter(look = LOOK) {
       tallest = Math.max(tallest, swing(THIGH * Math.cos(hip) + SHIN * Math.cos(hip + knee) + ANKLE,
         THIGH * Math.cos(ahead) + SHIN * Math.cos(bend - ahead) + ANKLE * Math.cos(toes) + Math.max(.26 * Math.sin(toes), -.09 * Math.sin(toes)), run));
     }
-    const flight = Math.max(0, Math.cos(2 * phase - 8.92)) ** 2, bounce = swing(Math.abs(Math.cos(phase)), .5 + .5 * Math.cos(2 * phase - 8.92), run), breath = Math.sin(time * 2.1);
+    const flight = Math.max(0, Math.cos(2 * phase - 8.92)) ** 2, bounce = swing(Math.abs(Math.cos(phase)), .5 + .5 * Math.cos(2 * phase - 8.92), run), breath = Math.sin(time * 2.1) * idle;
     hips.position.y = tallest + (.05 + .03 * dash) * run * flight - .012 * rest * (1 + breath) * .5;
     hips.position.x = .02 * run * Math.cos(phase);   // over whichever foot is down
-    hips.rotation.set(lean, .16 * stride * Math.sin(phase), .05 * stride * Math.cos(phase) + rest * .03 * Math.sin(time * .8) - THREE.MathUtils.clamp(turning * .03, -.16, .16) * stride);
+    hips.rotation.set(lean, .16 * stride * Math.sin(phase), .05 * stride * Math.cos(phase) + rest * .03 * Math.sin(time * .8) * idle - THREE.MathUtils.clamp(turning * .03, -.16, .16) * stride);
     // whatever the legs are doing, no part of a sole goes into the ground
     let lowest = Infinity; hips.updateMatrix();
     for (const { thigh, shin, foot } of legs) {
@@ -625,11 +704,13 @@ export function createCharacter(look = LOOK) {
     // the head stays level, nods with the step, and looks about when standing
     const look = still ? 0 : rest * .45 * THREE.MathUtils.smoothstep(Math.sin(time * .55), .3, .9) - rest * .4 * THREE.MathUtils.smoothstep(Math.sin(time * .37 + 2), .5, .95);
     head.rotation.set(-.1 * rush - .12 * dash + .05 * stride * Math.cos(phase * 2 + .6), .68 * glance + .14 * stride * Math.sin(phase) + look * (1 - Math.min(1, Math.abs(glance))), -hips.rotation.z * .6);
+    if (cell.t) drawPhone(); else if (cell.used) { cell.mesh.visible = false; for (const m of [arms[0].lower, arms[0].upper]) layer(m.children[0], .19); } cell.used = !!cell.t;
     if (time > nextBlink + .13) nextBlink = time + 1.5 + Math.random() * 3.5;
     const open = time > nextBlink ? .08 : 1;
     for (const e of eyes) e.scale.y = open;
     for (const b of brows) b.position.y = b.userData.y + .012 * rush - (open < 1 ? .012 : 0);
   }
   pose(0, 0);
-  return { root, pose, setLook, get look() { return look; } };
+  return { root, pose, setLook, cell, fade(v) { gone.value = v; },   // see `gone`
+    get look() { return look; } };
 }

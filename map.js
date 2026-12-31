@@ -86,6 +86,7 @@ export default {"format":"urban-map","version":1,"base":"flat-v1","units":"metre
 {"type":"shopflats","seed":3,"x":11.3,"z":60.45,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"sidewalk","seed":75,"x":19.85,"z":59,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"lamp","seed":17,"x":22.45,"z":-36.35,"y":0,"yaw":135,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"signWool","seed":1,"x":22.45,"z":-36.35,"y":0,"yaw":90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"lamp","seed":18,"x":22.45,"z":68.75,"y":0,"yaw":45,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"signMaple","seed":1,"x":22.45,"z":68.75,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"roundBrownstone","seed":17,"x":0,"z":57.6,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},

@@ -1,0 +1,33 @@
+/* What's on the phone's screen, and its button. The phone itself is the one in the player's hand: phone.js lays this over the front of it, 395 by 760. */
+.phone{--ink:#1a1024;--lamp:#ffc24d;--paper:#fff3dc;position:fixed;left:0;top:0;z-index:40;transform-origin:0 0;color:var(--paper);font:700 14px/1.2 "Trebuchet MS",Verdana,sans-serif;-webkit-user-select:none;user-select:none;animation:ph-in .16s}
+.phone[hidden],.phone [hidden]{display:none!important}
+@keyframes ph-in{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.phone{animation:none}}
+.ph-screen{position:absolute;left:3.8%;top:4.34%;width:92.4%;height:85.26%;box-sizing:border-box;overflow:hidden;border:4px solid var(--ink);border-radius:15px 13px 16px 12px;background:#2b1f6b}
+.phone button{font:inherit;color:inherit;cursor:pointer}
+.phone button:focus-visible{outline:3px solid var(--paper);outline-offset:2px}
+.ph-button{position:absolute;left:43.9%;top:91.6%;width:12.2%;height:6.3%;padding:0;border:0;border-radius:50%;background:none}
+.ph-button:hover{background:#fff3}
+.ph-edge{position:absolute;inset:-4px;pointer-events:none}
+.ph-shine{position:absolute;inset:0;pointer-events:none;background:#fff;opacity:.09;clip-path:polygon(59% 0,85% 0,29% 100%,3% 100%)}
+.ph-home,.ph-app{position:absolute;inset:0}
+.ph-wall{position:absolute;inset:0;width:100%;height:100%}
+.ph-icons{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:18px 6px;padding:24px 12px}
+.ph-icon{display:grid;justify-items:center;gap:6px;padding:0;border:0;background:none;text-shadow:0 2px 0 var(--ink),1px 1px 0 var(--ink),-1px 1px 0 var(--ink)}
+.ph-icon span{display:grid;place-items:center;box-sizing:border-box;width:min(68px,100%);aspect-ratio:1;border:4px solid var(--ink);border-radius:19px 17px 20px 16px;box-shadow:inset -4px -4px 0 #0003,3px 3px 0 #1a102490;transition:transform .12s}
+.ph-icon:hover span{transform:scale(1.08) rotate(-2deg)}
+.ph-icon svg{width:80%;overflow:visible;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.ph-icon .line{fill:none}
+.ph-app{display:grid;grid-template-rows:auto 1fr;background:#3a2452}
+.ph-app h1{margin:0;padding:9px 12px 8px;font:900 21px/1 "Cooper Black","Arial Black",sans-serif;color:var(--lamp);text-shadow:2px 2px 0 var(--ink);border-bottom:4px solid var(--ink)}
+.ph-stage{position:relative;min-height:0;overflow:hidden}
+/* contacts */
+.ph-list{box-sizing:border-box;height:100%;overflow:auto;padding:14px}
+.ph-list p{margin:0;padding:12px 4px;border-bottom:3px solid #1a102480;font-size:17px}
+.ph-list .ph-none{padding-top:45%;border:0;text-align:center;opacity:.75}
+/* the map: a sheet bigger than the screen, to be dragged about */
+.street-map{position:relative;width:100%;height:100%;overflow:hidden;touch-action:none}
+.sm-sheet{position:absolute;left:0;top:0}
+.sm-sheet canvas{display:block;width:100%;height:100%}
+.sm-you{position:absolute;left:-15px;top:-15px;width:30px;height:30px;pointer-events:none}
+.sm-you svg{display:block;width:100%;height:100%;overflow:visible;fill:#ffe23d;stroke:var(--ink);stroke-width:3.5;stroke-linejoin:round}

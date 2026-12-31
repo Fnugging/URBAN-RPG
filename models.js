@@ -67,8 +67,9 @@ export const MODELS = {
   manhole: { name: 'Manhole cover', category: 'Street', search: 'sewer drain lid iron hole road', rooted: true, solid: manholeSolid, build: manholeGeometry },
   lamp: { name: 'Street lamp', category: 'Street', search: 'light lamppost lantern', rooted: true, join: { sidewalk: [[-3.5, 2.8], [3.5, 2.8]] }, reach: 1.8, solid: lampSolid, build: lampGeometry },
   // (these two streets were called Acorn Place and Maple Place at first: the signs' own keys stay as they were, so that maps saved before still have them)
-  signAcorn: { name: 'Street signs, Maple Place and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], build: () => signGeometry({ along: 'MAPLE PL', across: 'CARP ST' }) },
-  signMaple: { name: 'Street signs, Mustard Place and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], build: () => signGeometry({ along: 'MUSTARD PL', across: 'CARP ST' }) },
+  signAcorn: { name: 'Street signs, Maple Place and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], names: { along: 'MAPLE PL', across: 'CARP ST' }, build() { return signGeometry(this.names); } },
+  signMaple: { name: 'Street signs, Mustard Street and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], names: { along: 'MUSTARD ST', across: 'CARP ST' }, build() { return signGeometry(this.names); } },
+  signWool: { name: 'Street signs, Wool Street and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], names: { along: 'CARP ST', across: 'WOOL ST' }, build() { return signGeometry(this.names); } },   // (the other way round: it hangs on a corner turned by a quarter)
 };
 
 // category -> its models' keys, as the World Builder lists them

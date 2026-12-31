@@ -1,0 +1,106 @@
+// ---------- Street map ----------
+// The map on the phone (see phone.js): the streets seen from above with their names, and an arrow where the player is. It's drawn from the map being played
+// (roads, sidewalks and buildings from what's solid of them), so it's right whatever is built, and a street's name comes from the signs on its corners.
+// It opens on the player, can be dragged about, and the wheel zooms.
+import { MODELS } from './models.js';
+import { solidOf } from './solid.js';
+import { glyphs } from './shapes.js';
+
+const C = { ink: '#1a1024', ground: '#d8ab7c', road: '#53467c', dash: '#ffc24d', walk: '#a9b4dc', wall: '#a03a3c', plate: '#006446', letters: '#ffe9bd', brick: '#c65a34' };
+const ROOFS = { brownstone: '#b8433a', brownstoneMirrored: '#b8433a', roundBrownstone: '#8a5a40', roundBrownstoneMirrored: '#8a5a40', townhouse: '#d0744c', townhouseMirrored: '#d0744c', rowhouse: '#e0383e',   // much the colour each building looks in the dusk light
+  clapboard: '#4c7296', walkup: '#a33434', tenement: '#c9503c', cornerflats: '#b03a3c', loft: { 1: '#b8443a', 2: '#ead9c0' }, shopflats: { 1: '#c4553c', 2: '#dd9a5c', 3: '#7c3a40' } };
+const ROAD = 4.6, MARGIN = 4, WORDS = { ST: 'STREET', PL: 'PLACE', AVE: 'AVENUE', RD: 'ROAD' };   // ROAD: half how wide a road is drawn
+const fullName = (sign) => sign.replace(/\w+$/, (w) => WORDS[w] || w);
+
+export function createStreetMap({ h }, items, player) {
+  const canvas = h('canvas'), you = h('div', { class: 'sm-you' }), sheet = h('div', { class: 'sm-sheet' }, canvas, you), el = h('div', { class: 'street-map' }, sheet), mid = { x: 0, z: 0 };   // mid: what's in the middle of the screen
+  let zoom = 2.2, held = null, plan = null;   // zoom: 1 shows all of it
+  you.innerHTML = '<svg viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0-12 9.500 9.500 0 4.500-9.500 9.500z"/></svg>';
+  const view = { x: 0, z: 0, w: 1, d: 1, k: 1 };   // the world's corner at the top left, how much of it is shown, and pixels to the metre
+
+  // the four corners of a box in the world, from the shape a model is solid in
+  const corners = (o, [x0, x1, z0, z1, , , , frame]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => {
+    for (const f of [frame, { x: o.x, z: o.z, turn: o.yaw * Math.PI / 180 }]) if (f) { const c = Math.cos(f.turn), s = Math.sin(f.turn); [x, z] = [f.x + x * c + z * s, f.z - x * s + z * c]; }
+    return [x, z];
+  });
+  const part = (o, enough) => solidOf(MODELS[o.type], o.seed).filter(enough).map((b) => corners(o, b));
+  function survey() {
+    const things = items().filter((o) => !o.points && MODELS[o.type]), roads = items().filter((o) => o.type === 'road').map((o) => ({ points: o.points, plain: o.plain }));
+    const buildings = things.filter((o) => MODELS[o.type].category === 'Buildings').map((o) => ({ at: part(o, ([x0, x1, z0, z1, top]) => top > 3 && Math.min(x1 - x0, z1 - z0) > 1.5), color: (typeof ROOFS[o.type] === 'object' ? ROOFS[o.type][o.seed] : ROOFS[o.type]) || C.brick }));
+    const walks = things.filter((o) => /^sidewalk/.test(o.type)).flatMap((o) => part(o, () => true)), walls = things.filter((o) => o.type === 'alleyWall').flatMap((o) => part(o, () => true));
+    // where roads cross. Each is cut there, so that its name can go on its longest stretch
+    const legs = roads.map((r) => r.points.slice(1).map((p, i) => [r.points[i], p])), cross = [];
+    legs.forEach((a, i) => legs.forEach((b, j) => { if (i !== j) for (const [p, q] of a) for (const [r, s] of b) {
+      const dx = q[0] - p[0], dz = q[1] - p[1], ex = s[0] - r[0], ez = s[1] - r[1], n = dx * ez - dz * ex; if (Math.abs(n) < 1e-6) continue;
+      const t = ((r[0] - p[0]) * ez - (r[1] - p[1]) * ex) / n, u = ((r[0] - p[0]) * dz - (r[1] - p[1]) * dx) / n; if (t >= 0 && t < 1 && u >= 0 && u < 1) cross.push({ road: i, x: p[0] + dx * t, z: p[1] + dz * t });
+    } }));
+    const all = [...buildings.flatMap((b) => b.at), ...walks, ...walls].flat(); for (const c of cross) all.push([c.x - 9, c.z - 9], [c.x + 9, c.z + 9]);
+    if (!all.length) for (const r of roads) all.push(...r.points); if (!all.length) all.push([-40, -40], [40, 40]);
+    const xs = all.map((p) => p[0]), zs = all.map((p) => p[1]), x = Math.min(...xs) - MARGIN, z = Math.min(...zs) - MARGIN;
+    Object.assign(view, { x, z, w: Math.max(...xs) + MARGIN - x, d: Math.max(...zs) + MARGIN - z });
+    // a sign's plates point along the streets they name: each names the nearest road that runs that way
+    const names = new Map();
+    for (const o of things) for (const [name, turn] of Object.entries(MODELS[o.type].names || {}).map(([k, v]) => [v, k === 'along' ? 0 : Math.PI / 2])) {
+      const a = o.yaw * Math.PI / 180 + turn, ux = Math.cos(a), uz = -Math.sin(a); let best = -1, near = 20;
+      legs.forEach((l, i) => { for (const [p, q] of l) { const dx = q[0] - p[0], dz = q[1] - p[1], n = Math.hypot(dx, dz); if (Math.abs(dx * ux + dz * uz) / n < .8) continue; const t = Math.max(0, Math.min(1, ((o.x - p[0]) * dx + (o.z - p[1]) * dz) / n / n)), d = Math.hypot(p[0] + dx * t - o.x, p[1] + dz * t - o.z); if (d < near) { near = d; best = i; } } });
+      if (best >= 0) names.set(best, fullName(name));
+    }
+    const labels = [...names].map(([i, name]) => {
+      const line = roads[i].points, a = line[0], b = line[line.length - 1], n = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / n, uz = (b[1] - a[1]) / n;   // (streets run straight)
+      let from = 0, to = n;   // only what's on the map
+      for (const [p, u, lo, hi] of [[a[0], ux, x, x + view.w], [a[1], uz, z, z + view.d]]) if (Math.abs(u) > 1e-6) { const s = [(lo - p) / u, (hi - p) / u].sort((v, w) => v - w); from = Math.max(from, s[0]); to = Math.min(to, s[1]); }
+      const cuts = [from, ...cross.filter((c) => c.road === i).map((c) => (c.x - a[0]) * ux + (c.z - a[1]) * uz).filter((t) => t > from && t < to).sort((v, w) => v - w), to]; let best = [from, to], long = 0;
+      cuts.slice(1).forEach((t, k) => { const s = [cuts[k] + (k ? 7 : 1), t - (k < cuts.length - 2 ? 7 : 1)]; if (s[1] - s[0] > long) { long = s[1] - s[0]; best = s; } });
+      const mid = (best[0] + best[1]) / 2; let turn = Math.atan2(uz, ux); if (turn >= Math.PI / 2 - .01) turn -= Math.PI; if (turn < -Math.PI / 2 - .01) turn += Math.PI;
+      return { name, x: a[0] + ux * mid, z: a[1] + uz * mid, turn, long };
+    });
+    return { roads, buildings, walks, walls, labels };
+  }
+
+  function settle() {   // puts `mid` in the middle of the screen, or as near as it can without going off the edge
+    const w = el.clientWidth / view.k / 2, d = el.clientHeight / view.k / 2, within = (v, lo, hi) => Math.max(lo, Math.min(Math.max(lo, hi), v));
+    mid.x = within(mid.x, view.x + w, view.x + view.w - w); mid.z = within(mid.z, view.z + d, view.z + view.d - d);
+    sheet.style.transform = `translate(${((view.x + w - mid.x) * view.k).toFixed(1)}px,${((view.z + d - mid.z) * view.k).toFixed(1)}px)`;
+  }
+  el.addEventListener('pointerdown', (e) => { if (held || e.button) return; held = { id: e.pointerId, x: e.clientX, y: e.clientY }; el.setPointerCapture?.(e.pointerId); e.preventDefault(); });
+  el.addEventListener('pointermove', (e) => { if (held?.id !== e.pointerId) return; mid.x -= (e.clientX - held.x) / view.k; mid.z -= (e.clientY - held.y) / view.k; Object.assign(held, { x: e.clientX, y: e.clientY }); settle(); });
+  for (const over of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(over, (e) => { if (held?.id === e.pointerId) held = null; });
+  el.addEventListener('wheel', (e) => {   // what's under the cursor stays there
+    e.preventDefault(); const r = el.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, x = mid.x + dx / view.k, z = mid.z + dy / view.k;
+    zoom = Math.max(1, Math.min(4, zoom * Math.exp(-e.deltaY * .0015))); draw(); mid.x = x - dx / view.k; mid.z = z - dy / view.k; settle();
+  }, { passive: false });
+  function draw() {
+    if (!plan) { plan = survey(); plan.all = { ...view }; }
+    const s = plan, a = s.all, wide = Math.max(1, el.clientWidth), tall = Math.max(1, el.clientHeight), k = view.k = Math.min(wide / a.w, tall / a.d) * zoom;
+    view.w = Math.max(a.w, wide / k); view.d = Math.max(a.d, tall / k); view.x = a.x - (view.w - a.w) / 2; view.z = a.z - (view.d - a.d) / 2;   // (it fills the screen, with the streets in the middle)
+    const W = view.w * k, H = view.d * k, sharp = Math.min(devicePixelRatio || 1, 2, Math.sqrt(9e6 / W / H));
+    canvas.width = W * sharp; canvas.height = H * sharp; sheet.style.width = W + 'px'; sheet.style.height = H + 'px'; settle();
+    const g = canvas.getContext('2d'), ink = Math.max(1.5, k * .5); g.scale(sharp, sharp); g.lineJoin = 'round';
+    const X = (x) => (x - view.x) * k, Z = (z) => (z - view.z) * k, trace = (p, shut = true) => { g.beginPath(); p.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Z(z))); if (shut) g.closePath(); };
+    const shape = (list, color) => { g.strokeStyle = C.ink; g.lineWidth = ink * 2; for (const p of list) { trace(p); g.stroke(); } g.fillStyle = color; for (const p of list) { trace(p); g.fill(); } };
+    g.fillStyle = C.ground; g.fillRect(0, 0, W, H);
+    for (const [wide, color] of [[ROAD * 2 * k + ink * 2, C.ink], [ROAD * 2 * k, C.road]]) for (const r of s.roads) { g.strokeStyle = color; g.lineWidth = wide; trace(r.points, false); g.stroke(); }
+    shape(s.walks, C.walk); shape(s.walls, C.wall);
+    // the roads' lines, and the crossings clear of them
+    g.setLineDash([k * 2.2, k * 2.2]); g.strokeStyle = C.dash; g.lineWidth = Math.max(1, k * .3); for (const r of s.roads) if (!r.plain) { trace(r.points, false); g.stroke(); } g.setLineDash([]);
+    for (const b of s.buildings) shape(b.at, b.color);
+    // the names, on plates like the street signs', all of one size
+    const words = s.labels.map((l) => { const rows = glyphs(l.name); return { ...l, rows, wide: rows.reduce((n, r) => n + r[0].length + 1, -1) }; }), u = Math.min(ROAD * 1.6 * k / 8, ...words.map((l) => l.long * k * .92 / (l.wide + 4)));
+    for (const { x, z, turn, rows, wide } of words) {
+      const w = (wide + 4) * u, tall = 8 * u;
+      g.save(); g.translate(X(x), Z(z)); g.rotate(turn);
+      for (const [out, color] of [[ink, C.ink], [0, C.letters], [-u * .45, C.plate]]) { g.fillStyle = color; g.beginPath(); g.roundRect(-w / 2 - out, -tall / 2 - out, w + out * 2, tall + out * 2, u); g.fill(); }
+      g.fillStyle = C.letters; let at = -wide / 2; for (const r of rows) { r.forEach((row, j) => { for (const run of row.matchAll(/1+/g)) g.fillRect((at + run.index) * u, (j - 2.5) * u, run[0].length * u + .3, u + .3); }); at += r[0].length + 1; }
+      g.restore();
+    }
+  }
+
+  return {
+    el, resize: draw,
+    open() { plan = null; const p = player.root.position; mid.x = p.x; mid.z = p.z; draw(); },
+    frame() {   // moves the arrow. Off the map, it waits at the edge
+      const p = player.root.position, inside = (v, most) => Math.max(10, Math.min(most - 10, v)), x = inside((p.x - view.x) * view.k, view.w * view.k), y = inside((p.z - view.z) * view.k, view.d * view.k);
+      you.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(Math.PI - player.root.rotation.y).toFixed(3)}rad)`;
+    },
+  };
+}

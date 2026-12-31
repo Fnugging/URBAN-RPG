@@ -17,6 +17,9 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `roads.js`, `furrows.js`: drawn roads and ploughed fields
 - `character.js`: the player's character, male or female, how it's drawn and how it moves
 - `creator.js`, `creator.css`: the character creation menu. It lists whatever hairstyles, faces and so on `character.js` has
+- `phone.js`, `phone.css`: the player's phone, on P, with an icon for each app. How to add one is at the top of the file
+- `cursor.js`: the mouse pointer, a pink triangle
+- `streetmap.js`: the phone's map. It draws itself from the map being played, and takes each street's name from the signs on its corners (`names` in `models.js`)
 - `player.js`: the controls and the camera that follows
 - `clapboard.js`: the small, worn blue house at the wall end of Maple Place, the main character's home, with two floors to walk round
 - `walkup.js`: the corner walkup: the bodega, the hall and stairs, and a furnished flat at the top, locked for now (`FLAT_OPEN`)

@@ -8,7 +8,7 @@ import { roadSurface } from './roads.js';
 
 export const STEP = .36, TALL = 1.85, SWING = 1.72, FOOT = .15;   // FOOT: how far past an edge he can still stand. SWING: how far doors open
 
-const solidOf = ({ solid = [] }, seed) => typeof solid === 'function' ? solid(seed) : solid;   // (some models are built differently inside, by seed)
+export const solidOf = ({ solid = [] }, seed) => typeof solid === 'function' ? solid(seed) : solid;   // (some models are built differently inside, by seed)
 
 export function createSolids(surfaceY, bounds) {
   let homes = [], boxes = [], ladders = [], doors = [], tight = [], asphalt = () => 0;

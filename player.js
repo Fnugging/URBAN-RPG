@@ -3,7 +3,7 @@
 // held; Q and E strafe, his body turning to run that way. Right-drag turns him with the camera behind; left-drag swings the camera round him, and it
 // stays where it was put, however he runs, until the right button (or both) turns him on the spot to go the way it looks. Both buttons run ahead, Num Lock keeps him running, Shift sprints until he's out of breath, / switches walking on and off, Space jumps and the wheel zooms, all the way in to look out of his eyes.
 import * as THREE from 'three';
-import { createCharacter } from './character.js';
+import { createCharacter, covered, PHONE, FRONT, DRAWN } from './character.js';
 import { gone, peek, dark, darkWell } from './models.js';
 import { TALL } from './solid.js';
 import { PIECES } from './walkup.js';
@@ -23,7 +23,7 @@ const GROUND = 3;   // a room with its floor lower than this is on the ground fl
 const LOWEST = -1.5, HIGHEST = 1.2, SKY = .6;   // how far the camera tilts, looking up and down. SKY: how far up it looks before he vanishes, out of the way
 export function createPlayer(scene, camera, solids, keys) {
   const hide = new Float32Array(gone.value.length);
-  const { root, pose, setLook } = createCharacter(), at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3(), slide = new THREE.Vector3(), jolt = new THREE.Vector3(), rel = new THREE.Vector3(), aside = { x: 0, z: 0 }, pivot = { x: 0, z: 0 };
+  const body = createCharacter(), { root, pose, setLook, cell } = body, at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3(), slide = new THREE.Vector3(), jolt = new THREE.Vector3(), rel = new THREE.Vector3(), aside = { x: 0, z: 0 }, pivot = { x: 0, z: 0 };
   let foot = 0, y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, vx = 0, vz = 0, landed = false, side0 = 0, climbing = false, high0 = 1;
   const view = { yaw: 0, pitch: .16, far: 5, now: 5, first: false, into: 0, follow: true, snug: 0, goal: 5, wait: 0, open: 0 };   // snug: how far it's changed to suit tight places, 0 to 1. goal: how far back it's heading. wait: how long there's been room to go further
       // follow: keeping behind him. first: looking out of his eyes. into: how far the camera has got to there, 0 to 1
@@ -48,15 +48,47 @@ export function createPlayer(scene, camera, solids, keys) {
     const s = well.steps, dx = THREE.MathUtils.clamp(at.x, s.x0, s.x1) - at.x, dz = THREE.MathUtils.clamp(at.z, s.z0, s.z1) - at.z;
     return -(dx * Math.sin(view.yaw) + dz * Math.cos(view.yaw)) > Math.hypot(dx, dz) * (view.walls ? .6 : .7);   // (a little further round before it changes back, so that it can't waver)
   };
+  // Getting the phone out: while he lifts it, the camera goes from wherever it is straight to the phone, in one move, until it's face on
+  // and nearly fills the screen. What's on it is laid over its own screen there (see phone.js). He's in the way, so he fades out as it goes through him, all but the hand. Putting it away is the same move backwards.
+  const CLOSE = .55, call = { on: false }, screen = new THREE.Vector3(), flat = new THREE.Quaternion();   // CLOSE: how many seconds it takes, there or back
+  const hangUp = () => { call.on = false; cell.t = 0; body.fade(0); };
+  const size = () => PHONE / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * innerHeight / tall();   // and how far from it the camera is for that
+  const tall = () => Math.min(760, innerHeight - 64, (innerWidth - 60) * 760 / 395);   // how tall it ends up, in pixels
+  // One steady speed all the way, but for the first and last moment. Steady to look at, that is: the phone gets bigger at an even rate, so the nearer it is, the less ground is covered
+  const pace = (x, a = .1) => x < a ? x * x / (2 * a * (1 - a)) : x > 1 - a ? 1 - (1 - x) ** 2 / (2 * a * (1 - a)) : (x - a / 2) / (1 - a);
+  const watch = () => {
+    const c = camera.position, dx = c.x - at.x, dz = c.z - at.z, away = Math.hypot(dx, dz);
+    const round = away > .4 ? turnTo(Math.atan2(dx, dz), heading + Math.PI) * THREE.MathUtils.smoothstep(cell.t, 0, CLOSE * .7) : 0;   // (from in front of him, it comes round behind on the way)
+    c.set(at.x + dx * Math.cos(round) + dz * Math.sin(round), c.y, at.z + dz * Math.cos(round) - dx * Math.sin(round));
+    root.updateMatrixWorld(true); cell.mesh.getWorldPosition(screen); cell.mesh.getWorldQuaternion(flat);
+    to.set(0, 0, size() + FRONT).applyQuaternion(flat).add(screen);
+    const near = size(), far = near + c.distanceTo(to); c.lerp(to, 1 - (far * (near / far) ** pace(cell.t / CLOSE) - near) / Math.max(.001, far - near));
+    body.fade(1 - THREE.MathUtils.smoothstep(Math.hypot(c.x - at.x, c.z - at.z), .75, 1.7));
+  };
+  const aimAtPhone = () => {   // (it turns from what it was looking at, which is still in `to`, to the phone, and never loses sight of it)
+    const e = THREE.MathUtils.smoothstep(cell.t, 0, CLOSE * .8);
+    camera.up.lerp(eyeB.set(0, 1, 0).applyQuaternion(flat), e).normalize(); camera.lookAt(to.lerp(screen, e)); camera.up.set(0, 1, 0);
+  };
   const turnBy = (a) => { facing += a; heading += a; view.yaw += a; };
   const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
   return {
     root, setLook,
+    get phoning() { return call.on; }, get reading() { return call.on && cell.t >= CLOSE; },   // reading: the camera has got to the phone
+    front() {   // where the phone's front is on the screen: its corners from the top left clockwise, how tall it is there, and what his thumb hides of it
+      camera.updateMatrixWorld(); const w = PHONE * .5 * 395 / 760, h = PHONE / 2;
+      return { tall: tall(), thumb: () => covered(to.set(0, 0, size() + FRONT)), corners: [[-w, h], [w, h], [w, -h], [-w, -h]].map(([x, y]) => { to.set(x, y, FRONT).applyMatrix4(cell.mesh.matrixWorld).project(camera); return [(to.x + 1) / 2 * innerWidth, (1 - to.y) / 2 * innerHeight]; }) };
+    },
+    phone(v) {   // gets it out, if he has his feet on the ground and his hands free, or puts it away
+      if (!v || call.on) return call.on = v;
+      if (air || climbing) return false;
+      call.on = true; auto = false; vx = vz = 0;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) cell.t = CLOSE; return true;
+    },
     show(v) { root.visible = v; unpeek(); },
     get y() { return y; },
     place(x, z, height = 0, way = Math.PI) {   // way: which way he faces
-      view.follow = true; gone.value.fill(0); Object.assign(at, { x, z }); high0 = height + 1; climbing = false; vx = vz = speed = rise = wind = 0; facing = heading = was = way; off = 0; back = auto = air = stroll = spent = false; breath = BREATH; Object.assign(view, { yaw: way - Math.PI, pitch: .16, now: view.far }); landed = false; },
+      hangUp(); view.follow = true; gone.value.fill(0); Object.assign(at, { x, z }); high0 = height + 1; climbing = false; vx = vz = speed = rise = wind = 0; facing = heading = was = way; off = 0; back = auto = air = stroll = spent = false; breath = BREATH; Object.assign(view, { yaw: way - Math.PI, pitch: .16, now: view.far }); landed = false; },
     mouse(l, r) {   // which buttons are down. The right one turns him to face the way the camera looks
       if (r && !right) {
         const by = turnTo(facing, view.yaw + Math.PI), c = Math.cos(by), s = Math.sin(by);
@@ -67,15 +99,16 @@ export function createPlayer(scene, camera, solids, keys) {
       if (l && r) auto = false;
       left = l; right = r;
     },
-    look(dx, dy) { if (right || view.first) turnBy(-dx * .005); else { view.yaw -= dx * .005; view.follow = false; } view.pitch = view.first ? THREE.MathUtils.clamp(view.pitch + dy * .004, -1.35, 1.35) : THREE.MathUtils.clamp(view.pitch + dy * .004, LOWEST, HIGHEST); },
+    look(dx, dy) { if (call.on) return; if (right || view.first) turnBy(-dx * .005); else { view.yaw -= dx * .005; view.follow = false; } view.pitch = view.first ? THREE.MathUtils.clamp(view.pitch + dy * .004, -1.35, 1.35) : THREE.MathUtils.clamp(view.pitch + dy * .004, LOWEST, HIGHEST); },
     zoom(by) {
+      if (call.on) return;
       if (view.first) { if (by > 0) { view.first = false; view.pitch = THREE.MathUtils.clamp(view.pitch, LOWEST, HIGHEST); } return; }
       view.far = Math.min(12, view.far * (1 + by * .001));
       if (view.far < NEAREST) { view.far = NEAREST; view.first = view.follow = true; facing = view.yaw + Math.PI; }   // he turns to face the way it was looking
     },
     // stands still to be looked at in the character creator, and goes back to how he was after
     sit(v) {
-      root.visible = true; unpeek();
+      hangUp(); root.visible = true; unpeek();
       vx = vz = speed = rise = wind = off = 0; gone.value.fill(0); air = auto = false; y = solids.floor(at.x, at.z, y);
       if (!v) { camera.clearViewOffset(); heading = was = facing; view.yaw = facing + Math.PI; view.follow = true; view.now = Math.min(view.far, 2.4); return; }
       // the camera goes on whichever side of him is clear, from the street if it can
@@ -91,11 +124,12 @@ export function createPlayer(scene, camera, solids, keys) {
       return at;
     },
     frame(dt) {
-      const k = (...codes) => codes.some((c) => keys.has(c)) ? 1 : 0;
+      const k = (...codes) => !call.on && codes.some((c) => keys.has(c)) ? 1 : 0;   // (he stands still with the phone out)
+      cell.t = call.on ? Math.min(CLOSE, cell.t + dt) : Math.max(0, cell.t - dt);
       const w = k('KeyW', 'ArrowUp'), s = k('KeyS', 'ArrowDown'), turn = k('KeyA', 'ArrowLeft') - k('KeyD', 'ArrowRight');
       if (k('NumLock') && !lock) auto = !auto; else if (w || s) auto = false;
       lock = !!k('NumLock');
-      const ahead = (w || auto || left && right ? 1 : 0) - s, side = THREE.MathUtils.clamp(k('KeyE') - k('KeyQ') - (right ? turn : 0), -1, 1), any = Math.hypot(ahead, side);
+      const ahead = (w || auto || left && right && !call.on ? 1 : 0) - s, side = THREE.MathUtils.clamp(k('KeyE') - k('KeyQ') - (right ? turn : 0), -1, 1), any = Math.hypot(ahead, side);
       if (!right) turnBy(turn * TURN * dt);
       const slow = k('Slash', 'NumpadDivide'), shift = k('ShiftLeft', 'ShiftRight');
       if (slow && !slash) stroll = !stroll;
@@ -127,7 +161,7 @@ export function createPlayer(scene, camera, solids, keys) {
       if (!climbing && solids.clear(eyeA.set(x0, y + 1, z0), eyeB.set(at.x, y + 1, at.z), .02, true) < 1) { at.x = x0; at.z = z0; vx = vz = 0; }
       const went = dt > 0 ? Math.hypot(at.x - x0, at.z - z0) / dt : 0;   // against a wall, the legs only go as fast as the body
       speed += (went - speed) * (1 - Math.exp(-14 * dt));
-      const jump = keys.has('Space'), ground = climbing ? y : solids.floor(at.x, at.z, air ? y : on);
+      const jump = keys.has('Space') && !call.on, ground = climbing ? y : solids.floor(at.x, at.z, air ? y : on);
       foot = ground;
       if (!air && y > ground + .4) { air = true; rise = wind = 0; flung = true; }   // off an edge
       if (!air && !climbing && jump && !held && !wind) wind = CROUCH;
@@ -225,8 +259,9 @@ export function createPlayer(scene, camera, solids, keys) {
       jolt.multiplyScalar(Math.exp(-4 * dt)); camera.position.add(jolt);
       view.into = view.first && view.into > .99 ? 1 : view.into + ((view.first ? 1 : 0) - view.into) * (1 - Math.exp(-12 * dt));
       if (view.into > .001) camera.position.lerp(to.set(at.x, eye.y + EYES - high, at.z), view.into);
+      if (cell.t) watch(); else body.fade(0);
       view.sky = !view.first && -view.pitch > (view.sky ? SKY - .06 : SKY);
-      root.visible = camera.position.distanceTo(eye) > .7 && !view.sky;   // (or it'd be inside his head)
+      root.visible = cell.t > 0 || camera.position.distanceTo(eye) > .7 && !view.sky;   // (or it'd be inside his head)
       if (home) (well ? [inside] : home.rooms).forEach((b, i) => { peek.lo.value[i].set(b.x0, b.bottom - .02, b.z0); peek.hi.value[i].set(b.x1, b.top + .04, b.z1); });
       for (let i = 0; i < 2; i++) { const v = home && (well ? 0 : home.room) === i ? 1 : 0, was = peek.on.value[i]; peek.on.value[i] = !home ? 0 : Math.abs(v - was) < .02 ? v : was + (v - was) * ease(14); }
       // the upper floor itself is only there while it isn't between the two of them: not with him still under it and the camera over it, out in the room
@@ -244,6 +279,7 @@ export function createPlayer(scene, camera, solids, keys) {
       for (let n = 0; n < hide.length; n++) gone.value[n] += (hide[n] - gone.value[n]) * (1 - Math.exp(-16 * dt));
       const own = Math.max(view.into, THREE.MathUtils.smoothstep(-view.pitch, .1, SKY)), p = view.pitch + view.tilt * (1 - own);   // where to look: at him, or from his eyes or his feet, just the way it's pointed
       camera.lookAt(to.set(-Math.sin(view.yaw) * Math.cos(p), -Math.sin(p), -Math.cos(view.yaw) * Math.cos(p)).multiplyScalar(3).add(camera.position).lerp(eye, 1 - own)); landed = true;
+      if (cell.t) aimAtPhone();
       return at;
     },
   };

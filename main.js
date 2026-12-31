@@ -13,6 +13,8 @@ import { createSolids } from './solid.js';
 import { createPlayer } from './player.js';
 import { createDoors } from './doors.js';
 import { createCreator } from './creator.js';
+import { createPhone } from './phone.js';
+import './cursor.js';
 import startMap from './map.js';
 
 // ---------- Renderer, sky and sun ----------
@@ -66,12 +68,13 @@ function resetEnvironment() { clearMap(); hooks.beforeMapReset?.(); hooks.reload
 // ---------- Keys, and the flying camera ----------
 const TUNE = { paused: false, freeCam: false }, hooks = {}, keys = new Set();
 const typing = (e) => e.target.closest?.('input:not([type=range]):not([type=checkbox]), select, textarea');
-addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if (e.code === 'KeyC' && !e.repeat && !typing(e) && !e.ctrlKey && !e.metaKey && !TUNE.freeCam) creator.open(); if (e.code === 'KeyF' && !e.repeat && playing() && !typing(e) && !e.ctrlKey && !e.metaKey) doors.use(); if ((e.code === 'Space' || e.code === 'Slash') && playing() && !typing(e)) e.preventDefault(); });
+addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if (e.code === 'KeyC' && !e.repeat && !typing(e) && !e.ctrlKey && !e.metaKey && !TUNE.freeCam) creator.open(); if (phone.on && !e.repeat && /^(Key[WASDQE]|Arrow\w+)$/.test(e.code)) phone.set(false); if (e.code === 'KeyF' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey) doors.use(); if (e.code === 'KeyP' && !e.repeat && playing() && !typing(e) && !e.ctrlKey && !e.metaKey) phone.set(!phone.on); if (e.code === 'Escape' && !e.repeat) phone.back(); if ((e.code === 'Space' || e.code === 'Slash') && playing() && !typing(e)) e.preventDefault(); });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); player.mouse(false, false); });
 addEventListener('contextmenu', (e) => { if (e.target === renderer.domElement) e.preventDefault(); });
 const fly = { yaw: 0, pitch: 0, look: false, x: 0, y: 0 }, focus = new THREE.Vector3();
 const player = createPlayer(scene, camera, solids, keys), creator = createCreator(player, renderer.domElement, keys, { h, btn });
+const phone = createPhone({ h, btn }, { items: () => placed.map((m) => m.userData.item), player });
 const playing = () => !TUNE.freeCam && !creator.on;
 const freeCam = {
   set(v) {
@@ -122,7 +125,7 @@ const G = {
   map: { scene, land, BOUNDS, things: none, stands: none, crags: none, mapModel, playMap, roadMat, furrowMat, joinRoads: junctions, start() {}, disarm() {}, started: () => true },
 };
 const editor = createEditor(G, { h, btn, slider, freeCam, setPaused: (v) => { TUNE.paused = v; }, close: () => editor.leave() });
-document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · F door · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom, all the way in for his eyes')));
+document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), btn('Phone (P)', () => { if (playing()) phone.set(!phone.on); }), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · F door · P phone · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom, all the way in for his eyes')));
 if (startMap) editor.ship(startMap);   // straight into play; with no map to start on, the World Builder opens instead
 else editor.open();
 
@@ -132,6 +135,7 @@ renderer.setAnimationLoop(() => {
   if (TUNE.freeCam) flyCamera(dt);
   else { if (creator.fresh) creator.open(); const p = creator.on ? creator.frame(dt) : player.frame(dt); focus.set(p.x, land.surfaceY(p.x, p.z), p.z); }
   doors.frame(dt, player.root.position, player.y, playing());
+  if (playing()) phone.frame(); else phone.set(false);
   hooks.mapFrame?.();
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 220);
   clock.value = now / 1000; dusk.frame(clock.value, camera); lamplight.frame(clock.value, camera, TUNE.freeCam ? camera.position : player.root.position);
