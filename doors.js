@@ -7,7 +7,7 @@ import { shapes, INK } from './shapes.js';
 import { objMat } from './models.js';
 import { SWING } from './solid.js';
 
-const REACH = 1.7, DARK = .22, HOLD = .12, CLEAR = .35;   // DARK, HOLD, CLEAR: seconds to fade out, stay dark and fade back in
+const REACH = 3, DARK = .22, HOLD = .12, CLEAR = .35;   // REACH: how far from a doorway he can open and close it, on either side. DARK, HOLD, CLEAR: seconds to fade out, stay dark and fade back in
 
 export function createDoors(scene, solids, { h, btn }, go) {   // go: puts him at a place: { x, z, y, turn }
   let doors = [], near = null, side = 1, trip = null;   // trip: on his way through a door that leads somewhere
@@ -54,13 +54,13 @@ export function createDoors(scene, solids, { h, btn }, go) {   // go: puts him a
         trip.t += Math.min(dt, .05); if (!on) trip = null; else if (!trip.there && trip.t >= DARK) { trip.there = true; go(trip.to); at = trip.to; y = trip.to.y; }
         dark.style.opacity = !trip ? 0 : trip.t < DARK ? trip.t / DARK : Math.min(1, 1 - (trip.t - DARK - HOLD) / CLEAR); if (trip?.t >= DARK + HOLD + CLEAR) trip = null;
       }
-      near = null; let best = REACH;
+      near = null; let best = REACH, within = false;
       for (const d of doors) {
         d.swing += (d.open - d.swing) * (1 - Math.exp(-9 * dt)); d.hinge.rotation.y = d.turn + (d.wide || SWING) * d.swing;
-        const far = Math.hypot(at.x - d.x, at.z - d.z); if (on && !d.locked && far < best && Math.abs(y - d.y) < 1) { best = far; near = d; side = (at.x - d.x) * Math.sin(d.turn) + (at.z - d.z) * Math.cos(d.turn) > 0 ? 1 : -1; }
+        const dx = at.x - d.x, dz = at.z - d.z, c = Math.cos(d.turn), s = Math.sin(d.turn), u = Math.abs(dx * c - dz * s), v = dx * s + dz * c, far = Math.hypot(Math.max(0, u - d.w / 2), v); if (on && !d.locked && far < best && Math.abs(y - d.y) < 1) { best = far; near = d; side = v > 0 ? 1 : -1; within = u < d.w / 2 + .2 && Math.abs(v) < .45; }
       }
       // nobody gets shut in the doorway: it stays open till they're out of it
-      prompt.hidden = !near || !!trip || near.open && best < .75; if (prompt.hidden) near = null; else { const text = near.leads ? 'F  ' + near.says : near.open ? 'F  Close door' : 'F  Open door'; if (prompt.textContent !== text) prompt.textContent = text; }
+      prompt.hidden = !near || !!trip || near.open && within; if (prompt.hidden) near = null; else { const text = near.leads ? 'F  ' + near.says : near.open ? 'F  Close door' : 'F  Open door'; if (prompt.textContent !== text) prompt.textContent = text; }
     },
   };
 }

@@ -14,7 +14,7 @@ export function createSolids(surfaceY, bounds) {
   let homes = [], boxes = [], ladders = [], doors = [], tight = [], asphalt = () => 0;
   const toLocal = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return [dx * b.c - dz * b.s, dx * b.s + dz * b.c]; };
   // eye: for the camera, which goes through furniture, small props, and thin things like banisters, fences and doors that stand open
-  const near = (x, z, r, eye = false) => boxes.filter((b) => (eye ? !b.small && (b.wall || Math.min(b.hx, b.hz) > .12) : b.wall !== 'air') && Math.abs(b.x - x) < b.r + r && Math.abs(b.z - z) < b.r + r);
+  const around = (x, z, r, eye = false) => boxes.filter((b) => (eye ? !b.small && (b.wall || Math.min(b.hx, b.hz) > .12) : b.wall !== 'air') && Math.abs(b.x - x) < b.r + r && Math.abs(b.z - z) < b.r + r);
   const topAt = (b, v) => b.top + b.slope * (Math.max(-b.hz, Math.min(b.hz, v)) + b.hz);
   const off = (b, u, v) => Math.hypot(Math.max(0, Math.abs(u) - b.hx), Math.max(0, Math.abs(v) - b.hz));   // how far outside it
   const place = (x, z, turn, from) => { const c = Math.cos(from.turn), s = Math.sin(from.turn); return { x: from.x + x * c + z * s, z: from.z - x * s + z * c, turn: from.turn + turn }; };
@@ -32,9 +32,11 @@ export function createSolids(surfaceY, bounds) {
        const list = o.points ? [] : solidOf(models[o.type], o.seed), whole = { x: o.x, z: o.z, turn: o.yaw * Math.PI / 180 };
        for (const l of list.ladders || []) { const p = place(l.x, l.z, l.turn, whole); ladders.push({ ...p, c: Math.cos(p.turn), s: Math.sin(p.turn), bottom: o.y + l.bottom, top: o.y + l.top }); }
        for (const [x0, x1, z0, z1, bottom, top] of list.tight || []) { const p = place((x0 + x1) / 2, (z0 + z1) / 2, 0, whole); tight.push({ ...p, c: Math.cos(p.turn), s: Math.sin(p.turn), hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, bottom: o.y + bottom, top: o.y + top }); }
-       if (list.home) {   // (in the world's own directions: for a building turned by quarters)
+       for (const set of [list.home, list.shop]) if (set) {   // (in the world's own directions: for a building turned by quarters)
         const world = ([x0, x1, z0, z1, bottom = 0, top = 0]) => { const p = place((x0 + x1) / 2, (z0 + z1) / 2, 0, whole), c = Math.abs(Math.cos(p.turn)), s = Math.abs(Math.sin(p.turn)), hx = ((x1 - x0) * c + (z1 - z0) * s) / 2, hz = ((x1 - x0) * s + (z1 - z0) * c) / 2; return { x0: p.x - hx, x1: p.x + hx, z0: p.z - hz, z1: p.z + hz, bottom: o.y + bottom, top: o.y + top }; };
-        homes.push(Object.assign(list.home.map(world), { well: list.well && world(list.well) }));
+        // joined: its two rooms are one, open to each other. corner: a wall across the corner of it, [x, z, the way it faces]; everything past that is outside
+        const cut = set.corner && place(...set.corner, whole), nx = cut && Math.sin(cut.turn), nz = cut && Math.cos(cut.turn);
+        homes.push(Object.assign(set.map(world), { well: set === list.home && list.well && world(list.well), joined: !!set.joined, corner: cut && { x: nx, z: nz, far: nx * cut.x + nz * cut.z } }));
        }
        for (const d of list.doors || []) { const p = place(d.x, d.z, d.turn, whole), box = { x: p.x, z: p.z, c: Math.cos(p.turn), s: Math.sin(p.turn), hx: d.w / 2, hz: .06, r: d.w, top: o.y + d.y + d.h, bottom: o.y + d.y, slope: 0, wall: true }; boxes.push(box); doors.push({ ...d, ...p, y: o.y + d.y, box, open: 0, leads: d.leads && { ...place(d.leads[0], d.leads[1], d.leads[3], whole), y: o.y + d.leads[2] } }); }
        for (const [x0, x1, z0, z1, top, bottom = -Infinity, end = top, frame, wall, piece, drawn] of list) {
@@ -45,17 +47,19 @@ export function createSolids(surfaceY, bounds) {
        }
       }
     },
+    // someone standing at (x, z), in the way of everyone but the camera
+    block(x, z, r, bottom, top) { boxes.push({ x, z, c: 1, s: 0, hx: r, hz: r, r: r * 1.42, top, bottom, slope: 0, small: true, drawn: top }); },
     // the ground under (x, z) for someone whose feet are at y
     floor(x, z, y, step = STEP, eye = false) {
       let h = surfaceY(x, z) + asphalt(x, z);
-      for (const b of near(x, z, FOOT, eye)) { const [u, v] = toLocal(b, x, z), top = topAt(b, v); if (top <= y + step && top > h && off(b, u, v) <= FOOT) h = top; }
+      for (const b of around(x, z, FOOT, eye)) { const [u, v] = toLocal(b, x, z), top = topAt(b, v); if (top <= y + step && top > h && off(b, u, v) <= FOOT) h = top; }
       return h;
     },
     // whether (x, z) at height y is somewhere with little room for the camera
     tight(x, z, y) { return tight.some((b) => { const [u, v] = toLocal(b, x, z); return off(b, u, v) <= 0 && y > b.bottom - .3 && y < b.top; }); },
     // the home (x, z) at height y is in, if it is: { rooms, room }, with the number of the one it's in
     home(x, z, y) {
-      for (const rooms of homes) { const room = rooms.findIndex((b) => x > b.x0 - .15 && x < b.x1 + .15 && z > b.z0 - .15 && z < b.z1 + .15 && y > b.bottom - .5 && y < b.top); if (room >= 0) return { rooms, room }; }
+      for (const rooms of homes) { const cut = rooms.corner; if (cut && x * cut.x + z * cut.z > cut.far + .15) continue; const room = rooms.findIndex((b) => x > b.x0 - .15 && x < b.x1 + .15 && z > b.z0 - .15 && z < b.z1 + .15 && y > b.bottom - .5 && y < b.top); if (room >= 0) return { rooms, room }; }
       return null;
     },
     // the ladder in reach of (x, z) at height y: how far it is, along and out from it
@@ -66,20 +70,21 @@ export function createSolids(surfaceY, bounds) {
     // the lowest thing over the head of someone whose feet are at y
     ceiling(x, z, y) {
       let h = Infinity;
-      for (const b of near(x, z, .2)) { const [u, v] = toLocal(b, x, z); if (b.bottom < h && b.bottom >= y + 1 && off(b, u, v) < .2) h = b.bottom; }
+      for (const b of around(x, z, .2)) { const [u, v] = toLocal(b, x, z); if (b.bottom < h && b.bottom >= y + 1 && off(b, u, v) < .2) h = b.bottom; }
       return h;
     },
     // moves p = { x, z } out of any wall it is within r of
     push(p, y, r, step = STEP, tall = TALL, eye = false) {
-      for (let pass = 0; pass < 3; pass++) for (const b of near(p.x, p.z, r, eye)) {
+      for (let pass = 0; pass < 3; pass++) for (const b of around(p.x, p.z, r, eye)) {
         if (b.bottom >= y + tall - .02) continue;
         let [u, v] = toLocal(b, p.x, p.z);
         const top = topAt(b, v); if (top <= y + step) continue;
         const qu = Math.max(-b.hx, Math.min(b.hx, u)), qv = Math.max(-b.hz, Math.min(b.hz, v)), d = Math.hypot(u - qu, v - qv);
-        if (d >= r || top <= y + step + (d - FOOT) * 2) continue;   // (or it's the next stair but one)
+        const near = Math.min(r, FOOT + (top - y - step) / 2);   // how near it he can come: nearer if it's low, or the next stair but one would be in the way
+        if (d >= near - 1e-9) continue;
         if (d < 1e-6 && b.bottom >= y + 1) continue;   // a ceiling: it stops his head, not his sides
-        if (d > 1e-6) { u = qu + (u - qu) / d * r; v = qv + (v - qv) / d * r; }
-        else if (b.hx - Math.abs(u) < b.hz - Math.abs(v)) u = (u < 0 ? -1 : 1) * (b.hx + r); else v = (v < 0 ? -1 : 1) * (b.hz + r);
+        if (d > 1e-6) { u = qu + (u - qu) / d * near; v = qv + (v - qv) / d * near; }
+        else if (b.hx - Math.abs(u) < b.hz - Math.abs(v)) u = (u < 0 ? -1 : 1) * (b.hx + near); else v = (v < 0 ? -1 : 1) * (b.hz + near);
         p.x = b.x + u * b.c + v * b.s; p.z = b.z - u * b.s + v * b.c;
       }
       p.x = Math.max(bounds.x0 + 1, Math.min(bounds.x1 - 1, p.x)); p.z = Math.max(bounds.z0 + 1, Math.min(bounds.z1 - 1, p.z));
@@ -107,7 +112,7 @@ export function createSolids(surfaceY, bounds) {
     // how much of the way from a to b (vectors) is clear, 0 to 1, keeping r away. Thin things like fences, posts and lamps don't count
     clear(a, b, r = .25, body = false, only = 0) {   // body: for him, not the camera. only: the one kind of furniture that counts, by number
       let far = 1;
-      for (const o of near((a.x + b.x) / 2, (a.z + b.z) / 2, Math.hypot(b.x - a.x, b.z - a.z) / 2 + r, !body && !only)) {
+      for (const o of around((a.x + b.x) / 2, (a.z + b.z) / 2, Math.hypot(b.x - a.x, b.z - a.z) / 2 + r, !body && !only)) {
         if (only ? o.piece !== only : !o.wall && Math.min(o.hx, o.hz) < .35) continue;
         const [u0, v0] = toLocal(o, a.x, a.z), [u1, v1] = toLocal(o, b.x, b.z); let from = 0, to = 1;
         for (const [p, q, lo, hi] of [[u0, u1, -o.hx - r, o.hx + r], [v0, v1, -o.hz - r, o.hz + r], [a.y, b.y, o.bottom - r, Math.max(o.top, topAt(o, o.hz)) + r]]) {

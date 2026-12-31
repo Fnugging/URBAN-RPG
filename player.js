@@ -263,18 +263,19 @@ export function createPlayer(scene, camera, solids, keys) {
       view.sky = !view.first && -view.pitch > (view.sky ? SKY - .06 : SKY);
       root.visible = cell.t > 0 || camera.position.distanceTo(eye) > .7 && !view.sky;   // (or it'd be inside his head)
       if (home) (well ? [inside] : home.rooms).forEach((b, i) => { peek.lo.value[i].set(b.x0, b.bottom - .02, b.z0); peek.hi.value[i].set(b.x1, b.top + .04, b.z1); });
-      for (let i = 0; i < 2; i++) { const v = home && (well ? 0 : home.room) === i ? 1 : 0, was = peek.on.value[i]; peek.on.value[i] = !home ? 0 : Math.abs(v - was) < .02 ? v : was + (v - was) * ease(14); }
+      if (home) { const cut = home.rooms.corner; peek.joined.value = home.rooms.joined ? 1 : 0; if (cut) peek.corner.value.set(cut.x, cut.z, cut.far); else peek.corner.value.set(0, 0, 1e6); }
+      for (let i = 0; i < 2; i++) { const v = home && (home.rooms.joined || (well ? 0 : home.room) === i) ? 1 : 0, was = peek.on.value[i]; peek.on.value[i] = !home ? 0 : Math.abs(v - was) < .02 ? v : was + (v - was) * ease(14); }
       // the upper floor itself is only there while it isn't between the two of them: not with him still under it and the camera over it, out in the room
       if (well) { const c = camera.position, beside = Math.max(well.x0 - c.x, c.x - well.x1, well.z0 - c.z, c.z - well.z1) > 0, there = opened > 0 && !(eye.y < middle && beside && c.y > low.top - .5) ? 1 : 0; view.slab = !landed ? there : THREE.MathUtils.clamp((view.slab || 0) + (there ? 1 : -1) * dt / .3, 0, 1); }
       peek.above.value = well ? peek.on.value[0] : 0; if (well) { peek.wellLo.value.set(Math.max(low.x0, well.x0 - .5), inside.top + .04, Math.max(low.z0, well.z0 - .5)); peek.wellHi.value.set(Math.min(low.x1, well.x1 + .5), Math.max(inside.top + .05, over.bottom + 1.6), Math.min(low.z1, well.z1 + .5)); peek.slab.value.set(low.top + .005, over.bottom + .03, view.slab); }
       if (well) { const there = (view.open > 0 || facesStairs(well, low, over)) && camera.position.y > low.top ? 1 : 0; peek.top.value = over.top; view.walls = !landed ? there : THREE.MathUtils.clamp((view.walls || 0) + (there ? 1 : -1) * dt / .3, 0, 1); }
       peek.walls.value = well ? view.walls * peek.above.value : 0;
       darkWell.visible = peek.above.value > .01;
-      const { x: cx, y: cy, z: cz } = camera.position, shut = home && (cy > inside.top || cx < inside.x0 || cx > inside.x1 || cz < inside.z0 || cz > inside.z1) ? 1 : 0; peek.alone.value = !home ? 0 : Math.abs(shut - peek.alone.value) < .01 ? shut : peek.alone.value + (shut - peek.alone.value) * ease(12); dark.visible = peek.alone.value > 0;
+      const { x: cx, y: cy, z: cz } = camera.position, cut = home && home.rooms.corner, shut = home && (cut && cx * cut.x + cz * cut.z > cut.far || (home.rooms.joined ? home.rooms : [inside]).every((b) => cy > b.top || cx < b.x0 || cx > b.x1 || cz < b.z0 || cz > b.z1)) ? 1 : 0; peek.alone.value = !home ? 0 : Math.abs(shut - peek.alone.value) < .01 ? shut : peek.alone.value + (shut - peek.alone.value) * ease(12); dark.visible = peek.alone.value > 0;
       // furniture between the two of them fades away, but at home only to a ghost of itself
       // (most of it is too low to be in the way, unless the camera is right down there with it)
       const storey = home && home.rooms[home.room], up = home ? camera.position.y - storey.bottom : 0, fades = (n) => { hide[n] = n === PIECES.leaves || !home ? 1 : up > SOLID[n] ? 0 : 1 - GHOST; };
-      hide.fill(0); solids.between(eye, camera.position, .2, fades); if (home) solids.against(storey, camera.position, (n) => { if (!KITCHEN.includes(n)) fades(n); });
+      hide.fill(0); solids.between(eye, camera.position, .2, fades); if (home) for (const b of home.rooms.joined ? home.rooms : [storey]) solids.against(b, camera.position, (n) => { if (!KITCHEN.includes(n)) fades(n); });
       if (well) { hide[PIECES.crate] = 0; hide[PIECES.awning] = 1; }   // (the stairs in a house never do, and the awning over its door always does)
       for (let n = 0; n < hide.length; n++) gone.value[n] += (hide[n] - gone.value[n]) * (1 - Math.exp(-16 * dt));
       const own = Math.max(view.into, THREE.MathUtils.smoothstep(-view.pitch, .1, SKY)), p = view.pitch + view.tilt * (1 - own);   // where to look: at him, or from his eyes or his feet, just the way it's pointed

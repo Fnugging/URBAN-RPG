@@ -1,36 +1,48 @@
 // ---------- The character creator ----------
 // Opens by itself the first time someone plays, and from then on with C. The player stands where they are, close up, while each choice goes straight
 // onto them; the look is kept in the browser. New hairstyles, faces and piercings in character.js show up here on their own.
+// With N it opens as the NPC Designer instead: the same choices and more, for any number of named designs, which are kept in the browser too.
+// Copy puts the design on the clipboard, as an entry's name and look for PEOPLE in npcs.js.
+// At the barber's (barber.js) it opens with only what's being paid for: see `job`.
 import * as THREE from 'three';
-import { LOOK, HER_LOOK, HEADS, HAIR, EYES, NOSES, BROWS, BEARDS, FACES, GLASSES, PIERCINGS, createCharacter } from './character.js';
+import { inked } from './inked.js';
+import { PEOPLE } from './npcs.js';
+import { LOOK, HER_LOOK, HEADS, HAIR, EYES, NOSES, BROWS, BEARDS, FACES, GLASSES, PIERCINGS, TOPS, BOTTOMS, SHOES, LOGOS, fastened, undone, shaded, lacesFor, HATS, EXTRAS, createCharacter } from './character.js';
 
-const KEY = 'urban.look.v1', OTHER = 'urban.look.other.v1';   // the look being worn, and the one last made for the other body
+const KEY = 'urban.look.v1', OTHER = 'urban.look.other.v1', CREW = 'urban.npcs.v1';   // the look being worn, and the one last made for the other body, and the NPCs designed
 const BODIES = { male: ['Male', LOOK], female: ['Female', HER_LOOK] };
 const HAIRS = [0x2a1a1f, 0x5b3322, 0x43265c, 0xa8431f, 0xf0b53c, 0xf7ead0, 0xf2551d, 0xff6fae, 0x2fa8a0, 0x3d5cc9];
 const CLOTH = [0xfff3dc, 0x35304a, 0xf23a3a, 0xf2551d, 0xffd42e, 0x3fd65a, 0x2fa8a0, 0x3d5cc9, 0x7d4bc4, 0xff6fae];
 const RINGS = [0xffd24a, 0xdfe4f2, 0xe59a7f, 0xf23a3a, 0xf2551d, 0xff6fae, 0x7d4bc4, 0x3d5cc9, 0x2fa8a0, 0x3fd65a, 0xfff3dc, 0x35304a];
 const COLORS = {   // each colour of a look: what it's called, and what to offer. Each has a wheel for any other colour too
-  skin: ['Skin', [0xf9d3ae, 0xecb383, 0xd6955f, 0xc07a45, 0x9c5c36, 0x7a452b, 0x573122]], hair: ['Hair', HAIRS],
+  skin: ['Skin', [0xf9d3ae, 0xecb383, 0xd6955f, 0xc07a45, 0x9c5c36, 0x7a452b, 0x573122]], hair: ['Hair', HAIRS], band: ['Hair Tie', CLOTH],
   eyes: ['Eyes', [0x6b3f1d, 0x2b1a16, 0xb8792a, 0x3f8f4a, 0x2fa8a0, 0x3f7fd6, 0x8d93a6, 0x7d4bc4, 0xd8343a]],
   frames: ['Frames', [0x35304a, 0x7a3f22, 0xffd24a, 0xdfe4f2, 0xfff3dc, 0xf23a3a, 0xf2551d, 0xff6fae, 0x7d4bc4, 0x3d5cc9, 0x2fa8a0, 0x3fd65a]],
+  lens: ['Lens Color', [0x241d33, 0x7a3f22, 0xf23a3a, 0xf2551d, 0xffb52e, 0xffe45c, 0x3fd65a, 0x2fa8a0, 0x3d5cc9, 0x7d4bc4, 0xff6fae, 0xdfe4f2]],
   metal: ['Piercings', RINGS],
   earrings: ['Earrings', RINGS],
-  shirt: ['T-Shirt', CLOTH], stripe: ['Stripe', CLOTH], pants: ['Pants', CLOTH], shoes: ['Shoes', CLOTH],
+  shirt: ['T-Shirt', CLOTH], stripe: ['Stripe', CLOTH], pants: ['Pants', CLOTH], extra: ['Hat', CLOTH], tie: ['Tie', CLOTH], spikes: ['Bracelets', CLOTH], under: ['Shirt Underneath', CLOTH], print: ['Design', CLOTH], lines: ['Crossing Lines', CLOTH], buttons: ['Buttons', CLOTH], dress: ['Dress', CLOTH], side: ['Side Stripe', CLOTH], socks: ['Socks', CLOTH], hatband: ['Hat Trim', CLOTH], shoes: ['Shoes', CLOTH], laces: ['Laces', CLOTH],
 };
 // The menu's tabs, in order. key: the part of the look a list is for. many: any number at once. view: how its pictures are taken (how far he's turned, how near).
+// npc: only for NPCs (or, if false, only for the player), as with `extra` on the choices themselves. A view's third number is how high up it looks. wear: what else to put on for the pictures. views: the views for some of the choices
 // seldom: at random, it's half the time none. only: for one body, like the same mark on the choices themselves. hers: what's different on the female one's menu
 const MENU = {
   head: { name: 'Head Shape', key: 'head', list: HEADS, view: [0, 1.8] },
-  hair: { name: 'Hair Style', key: 'hair', list: HAIR, view: [.42, 2], colors: ['hair'] },
+  hair: { name: 'Hair Style', key: 'hair', list: HAIR, view: [.42, 2], colors: ['hair', 'band'] },
   nose: { name: 'Nose Shape', key: 'nose', list: NOSES, view: [.62, 1.2] },
   eyes: { name: 'Eyes', key: 'eyes', list: EYES, view: [0, 1.15], colors: ['eyes'] },
   brows: { name: 'Eyebrows', only: 'female', key: 'brows', list: BROWS, view: [0, 1.15] },
-  glasses: { name: 'Glasses', key: 'glasses', seldom: true, list: GLASSES, view: [.42, 1.4], colors: ['frames'] },
+  glasses: { name: 'Glasses', key: 'glasses', seldom: true, list: GLASSES, view: [.42, 1.4], colors: ['frames', 'lens'] },
   skin: { name: 'Skin Color', colors: ['skin'] },
   piercings: { name: 'Piercings', key: 'piercings', many: true, list: PIERCINGS, view: [.3, 1.4], colors: ['metal'], hers: { colors: ['earrings', 'metal'], names: { metal: 'Other Piercings' } } },
   beard: { name: 'Facial Hair', only: 'male', key: 'beard', list: BEARDS, view: [.3, 1.41] },
   face: { name: 'Expression', key: 'face', list: FACES, view: [0, 1.4] },
-  clothes: { name: 'Clothes', body: true, colors: ['shirt', 'stripe', 'pants', 'shoes'], hers: { names: { stripe: 'Star And Hair Ties', pants: 'Jeans' } } },
+  hat: { name: 'Hats', npc: true, key: 'hat', seldom: true, list: HATS, view: [.42, 2.1], colors: ['extra', 'hatband'] },
+  top: { name: 'Tops', npc: true, body: true, key: 'top', list: TOPS, view: [.35, 2.1, 1.08], colors: ['shirt', 'dress', 'stripe', 'lines', 'buttons', 'under', 'print', 'tie'] },
+  bottom: { name: 'Bottoms', npc: true, body: true, key: 'bottom', list: BOTTOMS, view: [.55, 2.15, .47], wear: { top: 'tee' }, colors: ['pants', 'side'] },
+  footwear: { name: 'Shoes', npc: true, body: true, key: 'footwear', list: SHOES, view: [.75, 1.15, .13], colors: ['shoes', 'laces', 'socks'], wear: { bottom: 'shorts' } },
+  extras: { name: 'Accessories', npc: true, body: true, key: 'accessories', many: true, list: EXTRAS, view: [.25, 2, 1.12], views: { bracelets: [.6, 1.7, .78] }, colors: ['tie', 'spikes'] },
+  clothes: { name: 'Clothes', npc: false, body: true, colors: ['shirt', 'stripe', 'pants', 'shoes'], hers: { names: { stripe: 'Star', pants: 'Jeans' } } },
 };
 // The tabs' icons, 32 by 32. The ones for colours show the colour he has: --hair and so on are set in mark()
 const ICONS = {
@@ -44,36 +56,53 @@ const ICONS = {
   piercings: '<circle class="ring" cx="16" cy="17" r="9"/><circle class="gold" cx="16" cy="17" r="9"/><circle style="fill:var(--metal)" cx="16" cy="26" r="4"/>',
   beard: '<path class="dark" d="M16 13c-3-4-8-2-9 3-1 3-3 3-5 1 0 8 10 9 14 3 4 6 14 5 14-3-2 2-4 2-5-1-1-5-6-7-9-3z"/>',
   face: '<circle cx="16" cy="16" r="12.500"/><path class="line" d="M11.500 11.500v2.500M20.500 11.500v2.500M9.500 19c3 5 10 5 13 0"/>',
+  hat: '<path style="fill:var(--extra)" d="M5 20C5 4 25 3 26 18l-2 3z"/><path style="fill:var(--extra)" d="M4 19c8-3 17-2 26 4-3 4-9 1-13 0-5-1-9 0-13 1z"/>',
+  top: '<path style="fill:var(--shirt)" d="M11 4 5 7 1 23l5 2 3-9v13h14V16l3 9 5-2-4-16-6-3c-2 4-8 4-10 0z"/>',
+  bottom: '<path style="fill:var(--pants)" d="M8 3h16l3 26h-9l-2-15-2 15H5z"/>',
+  footwear: '<path style="fill:var(--shoes)" d="M4 7h9c1 6 5 9 12 10 4 1 5 3 5 6H3C2 18 5 13 4 7z"/><path class="line" d="M3 26h27"/>',
+  extras: '<path style="fill:var(--tie)" d="M15 16 4 9v15zM17 16l11-7v15z"/><circle style="fill:var(--tie)" cx="16" cy="16" r="4"/>',
   clothes: '<path style="fill:var(--shirt)" d="M11 4 2 9l3 7 4-2v14h14V14l4 2 3-7-9-5c-2 4-8 4-10 0z"/>',
 };
 const LISTS = Object.values(MENU).filter((m) => m.list);
 const suits = (thing, body) => !thing.only || thing.only === body, offered = (list, body) => Object.keys(list).filter((id) => suits(list[id], body));
 // She wears one kind of earring at a time: of these piercings, only the last kind.
-const oneEarring = (ids, body) => body === 'female' ? ids.filter((a, i) => !PIERCINGS[a].ear || !ids.slice(i + 1).some((b) => PIERCINGS[b].ear)) : ids;
+// And a tie or a bow tie, not both.
+const last = (ids, is) => ids.filter((a, i) => !is(a) || !ids.slice(i + 1).some(is)), oneEach = (ids, body) => last(body === 'female' ? last(ids, (a) => PIERCINGS[a]?.ear) : ids, (a) => EXTRAS[a]?.neck);
 const css = (hex) => '#' + hex.toString(16).padStart(6, '0'), any = (list) => list[Math.floor(Math.random() * list.length)];
 
+const WAS = { band: 'stripe', side: 'stripe', hatband: 'stripe', dress: 'shirt', buttons: 'stripe' };   // colours that used to be shared, for looks saved back then
 // A look with anything missing or unknown put right.
 function tidy(look) {
   const from = look && typeof look === 'object' ? look : {}, body = from.body === 'female' ? 'female' : 'male', base = BODIES[body][1], out = { body };
   for (const { key, many, list } of LISTS) {
     const v = from[key], ids = offered(list, body);
-    if (many) out[key] = oneEarring((Array.isArray(v) ? v : base[key]).filter((a, i, all) => ids.includes(a) && all.indexOf(a) === i), body);
+    if (many) out[key] = oneEach((Array.isArray(v) ? v : base[key]).filter((a, i, all) => ids.includes(a) && all.indexOf(a) === i), body);
     else out[key] = ids.includes(v) ? v : base[key];
   }
-  out.accessories = [];
-  out.colors = Object.fromEntries(Object.entries(base.colors).map(([k, d]) => { const c = from.colors?.[k]; return [k, Number.isInteger(c) && c >= 0 && c <= 0xffffff ? c : d]; }));
+  out.logo = LOGOS[from.logo] ? from.logo : base.logo;   // what's on a t-shirt
+  if (from.unbuttoned === true || from.unbuttoned === 'all') out.unbuttoned = from.unbuttoned;   // a shirt's top button, or a jacket, or all of a shirt
+  if (from.tinted === true) out.tinted = true;   // the glasses' lenses, which are clear otherwise
+  out.inside = LOGOS[from.inside] ? from.inside : 'plain';   // what's on the t-shirt under those
+  out.colors = Object.fromEntries(Object.entries(base.colors).map(([k, d]) => { const c = from.colors?.[k] ?? from.colors?.[WAS[k]] ?? (k === 'laces' ? lacesFor(from, base) : undefined); return [k, Number.isInteger(c) && c >= 0 && c <= 0xffffff ? c : d]; }));
   return out;
 }
-function saved(key) { try { const s = localStorage.getItem(key); return s ? tidy(JSON.parse(s)) : null; } catch { return null; } }
+// Tinted glasses are only for NPCs, until the player can buy some in the game: until then, the player's always have clear lenses.
+const clear = (look) => ({ ...look, tinted: false });
+function saved(key) { try { const s = localStorage.getItem(key); return s ? clear(tidy(JSON.parse(s))) : null; } catch { return null; } }
+
+const bare = (look) => ({ ...tidy(look), piercings: [] });   // as NPCs are, until they're given piercings by hand
+function savedCrew() { try { const s = JSON.parse(localStorage.getItem(CREW)); return Array.isArray(s) ? s.map((n) => ({ name: String(n?.name ?? '').slice(0, 24), look: tidy(n?.look) })) : []; } catch { return []; } }
 
 export function createCreator(player, canvas, keys, { h, btn }) {
   const kept = saved(KEY);
-  let look = kept || tidy(LOOK), fresh = !kept, on = false, tab = 'head', close = false, spin = 0, aim = 0, time = 0, drag = null, timer = 0;
+  let look = kept || clear(tidy(LOOK)), fresh = !kept, on = false, tab = 'head', close = false, spin = 0, aim = 0, time = 0, drag = null, timer = 0;
   if (kept) player.setLook(look);
+  let casting = false, job = null, before = null; const choices = (list) => offered(list, look.body).filter((id) => casting || !list[id].extra), shows = (m) => suits(m, look.body) && (!job || job.tabs.some((id) => MENU[id] === m)) && (m.npc === undefined || m.npc === casting);   // casting: designing NPCs. What there is to choose from, then. job: what's being done at the barber's, { title, tabs, dye: whether the hair's colour can change, pay }, and before: the look he came in with
+  let crew = [], npc = null, mine = null, sure = 0;   // the NPCs designed; the one being designed, if it's that, and the player's own look meanwhile
 
   // ---- little portraits for the choices, drawn with their own small renderer ----
   let studio;
-  function portrait(image, wearing, [turn, away]) {
+  function portrait(image, wearing, [turn, away, high]) {
     if (!studio) {
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, .1, 20), who = createCharacter(wearing);
       renderer.setSize(176, 176, false);
@@ -82,7 +111,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     }
     const { renderer, scene, camera, who } = studio;
     who.setLook(wearing); who.pose(0, 0, 0, false, false, 0, false, 0, true); who.root.rotation.y = turn;
-    camera.position.set(0, 1.51, away); camera.lookAt(0, away < 1.3 ? 1.47 : away === 1.41 ? 1.43 : away < 2 ? 1.49 : 1.55, 0);
+    camera.position.set(0, high === undefined ? 1.51 : high + .12, away); camera.lookAt(0, high !== undefined ? high : away < 1.3 ? 1.47 : away === 1.41 ? 1.43 : away < 2 ? 1.49 : 1.55, 0);
     renderer.render(scene, camera);
     const g = image.getContext('2d'); g.clearRect(0, 0, image.width, image.height); g.drawImage(renderer.domElement, 0, 0);
   }
@@ -95,36 +124,81 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     e.preventDefault(); const next = all[(all.findIndex((b) => b.id === 'cc-' + tab) + step + all.length) % all.length]; next.click(); next.focus();
   } });
   const title = h('div', { class: 'cc-name', 'aria-hidden': 'true' }), body = h('div', { class: 'cc-body', role: 'tabpanel' });
+  const heading = h('h1'), who = h('select', { 'aria-label': 'NPC', onchange: () => meet(crew[who.selectedIndex]) }), copy = btn('Copy', copyOut, { title: 'Copy this design, to paste to Claude' });
+  const called = h('input', { type: 'text', maxLength: 24, placeholder: 'Name', 'aria-label': 'Name', spellcheck: false, autocomplete: 'off', oninput: () => { npc.name = called.value; keepCrew(); roll(); }, onkeydown: (e) => { if (e.key === 'Enter') called.blur(); } });
+  const drop = btn('Delete', () => {   // (it asks first)
+    if (!sure) { drop.textContent = 'Sure?'; sure = setTimeout(calm, 3000); return; }
+    calm(); const i = crew.indexOf(npc); crew.splice(i, 1); keepCrew(); if (crew.length) meet(crew[Math.min(i, crew.length - 1)]); else leave();
+  });
+  const cast = h('div', { class: 'cc-cast' }, who, btn('New', () => meet(stranger())), called, drop);
+  const sexes = h('div', { class: 'cc-bodies', role: 'group', 'aria-label': 'Body' }, bodies), roulette = btn('Randomize', randomize), back = btn('Cancel', () => leave()), done = btn('Done', () => leave(true), { class: 'cc-done' });
   const panel = h('section', { class: 'creator', hidden: true, 'aria-label': 'Create Your Character' },
-    h('h1', {}, 'Who Are You?'), h('div', { class: 'cc-bodies', role: 'group', 'aria-label': 'Body' }, bodies), tabs, title, body,
-    h('div', { class: 'cc-foot' }, btn('Randomize', randomize), btn('Done', leave, { class: 'cc-done' })));
+    heading, cast, sexes, tabs, title, body,
+    h('div', { class: 'cc-foot' }, roulette, copy, back, done));
+  inked(panel);
   for (const [id, m] of Object.entries(MENU)) {
     const b = btn('', () => { tab = id; aim = 0; close = !m.body; fill(); }, { role: 'tab', id: 'cc-' + id, 'aria-label': m.name, title: m.name });
     b.innerHTML = `<svg viewBox="0 0 32 32" aria-hidden="true">${ICONS[id]}</svg>`; tabs.append(b);
     b.addEventListener('pointerenter', () => { title.textContent = m.name; }); b.addEventListener('pointerleave', () => { title.textContent = MENU[tab].name; });
   }
 
-  const tiles = new Map(), dots = new Map();   // on the open tab: each choice's button and picture, and each colour's buttons
+  // ---- the NPC Designer ----
+  const keepCrew = () => { try { localStorage.setItem(CREW, JSON.stringify(crew)); } catch {} };
+  const calm = () => { clearTimeout(sure); sure = 0; drop.textContent = 'Delete'; };
+  function roll() { who.replaceChildren(...crew.map((n) => h('option', { selected: n === npc }, n.name || 'No Name'))); }   // the list of them
+  function stranger() {   // someone new, at random, with a hairstyle nobody else has if there's one left
+    const next = chance(Math.random() < .5 ? 'male' : 'female'), used = [...crew, ...Object.values(PEOPLE)].map((n) => n.look.hair), left = offered(HAIR, next.body).filter((id) => !used.includes(id));
+    let n = 1; while (crew.some((c) => c.name === 'NPC ' + n)) n++;
+    crew.push({ name: 'NPC ' + n, look: bare({ ...next, hair: left.length ? any(left) : next.hair }) }); keepCrew(); return crew[crew.length - 1];
+  }
+  function meet(n) { npc = n; calm(); copy.textContent = 'Copy'; called.value = n.name; roll(); change(n.look); if (!shows(MENU[tab])) tab = 'head'; clearTimeout(timer); fill(); }
+  async function copyOut() {
+    const text = JSON.stringify({ name: npc.name, look: npc.look }); let done = false;
+    try { await navigator.clipboard.writeText(text); done = true; } catch { const t = h('textarea', { value: text }); panel.append(t); t.select(); done = document.execCommand('copy'); t.remove(); copy.focus(); }   // (the old way, where the new one isn't allowed)
+    copy.textContent = done ? 'Copied!' : "Can't Copy";
+    setTimeout(() => { copy.textContent = 'Copy'; }, 1800);
+  }
+
+  let flaps = [], lenses = [];   // the buttons for a shirt's top button, or a jacket: closed, open
+  const tiles = new Map(), prints = new Map(), insides = new Map(), dots = new Map();   // on the open tab: each choice's button and picture, the same for a t-shirt's designs and for the one under an open top, and each colour's buttons
+  const tile = (into, id, name, choose) => { const image = h('canvas', { width: 176, height: 176, 'aria-hidden': 'true' }), button = h('button', { type: 'button', onclick: () => choose(id) }, image, h('span', {}, name)); into.set(id, { button, image }); return button; };
   function fill() {
-    const m = menu(); tiles.clear(); dots.clear(); body.replaceChildren(); body.scrollTop = 0; title.textContent = m.name; body.setAttribute('aria-labelledby', 'cc-' + tab);
-    for (const b of tabs.children) { const now = b.id === 'cc-' + tab; b.setAttribute('aria-selected', now); b.tabIndex = now ? 0 : -1; b.hidden = !suits(MENU[b.id.slice(3)], look.body); }
+    const m = menu(); tiles.clear(); prints.clear(); insides.clear(); dots.clear(); body.replaceChildren(); body.scrollTop = 0; title.textContent = m.name; body.setAttribute('aria-labelledby', 'cc-' + tab);
+    for (const b of tabs.children) { const now = b.id === 'cc-' + tab; b.setAttribute('aria-selected', now); b.tabIndex = now ? 0 : -1; b.hidden = !shows(MENU[b.id.slice(3)]); }
     for (const b of bodies) b.setAttribute('aria-pressed', b.dataset.body === look.body);
-    if (m.many) body.append(h('p', {}, look.body === 'female' ? 'One Pair Of Earrings, And As Many Others As You Like.' : 'Wear As Many As You Like.'));
-    if (m.list) body.append(h('div', { class: 'cc-grid' }, offered(m.list, look.body).map((id) => {
-      const image = h('canvas', { width: 176, height: 176, 'aria-hidden': 'true' }), button = h('button', { type: 'button', onclick: () => pick(id) }, image, h('span', {}, m.list[id].name));
-      tiles.set(id, { button, image }); return button;
-    })));
-    for (const c of m.colors || []) {
-      const [plain, list] = COLORS[c], name = m.names?.[c] || plain, row = list.map((hex) => [hex, h('button', { type: 'button', class: 'cc-dot', style: 'background:' + css(hex), title: css(hex), 'aria-label': `${name} ${css(hex)}`, onclick: () => dye(c, hex) })]);
+    if (m.many) body.append(h('p', {}, look.body === 'female' && m.key === 'piercings' ? 'One Pair Of Earrings, And As Many Others As You Like.' : 'Wear As Many As You Like.'));
+    if (m.list) body.append(h('div', { class: 'cc-grid' }, choices(m.list).map((id) => tile(tiles, id, look.body === 'female' && m.list[id].hers || m.list[id].name, pick))));
+    if (m.key === 'top' && wearing(TOPS, 'top').logos) body.append(h('h2', {}, 'Design'), h('div', { class: 'cc-grid', role: 'group', 'aria-label': 'Design' }, Object.keys(LOGOS).map((id) => tile(prints, id, LOGOS[id].name, print))));
+    flaps = m.key === 'top' && wearing(TOPS, 'top').opens ? Object.entries(wearing(TOPS, 'top').opens).map(([name, how]) => [how, h('button', { type: 'button', onclick: () => { change({ ...look, unbuttoned: how }); again(); flaps.find(([w]) => w === how)[1].focus({ preventScroll: true }); } }, name)]) : [];
+    if (flaps.length) body.append(h('h2', {}, 'Front'), h('div', { class: 'cc-bodies cc-flaps', role: 'group', 'aria-label': 'Front' }, flaps.map(([, b]) => b)));
+    if (m.key === 'top' && ajar()) body.append(h('h2', {}, 'T-Shirt Underneath'), h('div', { class: 'cc-grid', role: 'group', 'aria-label': 'T-Shirt Underneath' }, ['plain', ...Object.keys(LOGOS)].map((id) => tile(insides, id, LOGOS[id]?.name || 'Plain', line))));
+    lenses = casting && m.key === 'glasses' && look.glasses !== 'none' ? [['Clear', false], ['Tinted', true]].map(([name, how]) => [how, h('button', { type: 'button', onclick: () => { change({ ...look, tinted: how }); again(); lenses.find(([w]) => w === how)[1].focus({ preventScroll: true }); } }, name)]) : [];
+    if (lenses.length) body.append(h('h2', {}, 'Lenses'), h('div', { class: 'cc-bodies cc-flaps', role: 'group', 'aria-label': 'Lenses' }, lenses.map(([, b]) => b)));
+    const dyes = colors(m);
+    for (const c of dyes) {
+      const [, base] = COLORS[c], list = casting && c === 'hair' ? [...base, 0x9a96a8, 0xd9d6e2] : base, name = titled(m, c), row = list.map((hex) => [hex, h('button', { type: 'button', class: 'cc-dot', style: 'background:' + css(hex), title: css(hex), 'aria-label': `${name} ${css(hex)}`, onclick: () => dye(c, hex) })]);
       const own = h('input', { type: 'color', title: 'Pick Any Color', 'aria-label': name + ': pick any color', oninput: () => dye(c, parseInt(own.value.slice(1), 16)) });
-      dots.set(c, { row, own }); if (m.list || m.colors.length > 1) body.append(h('h2', {}, m.list && m.colors.length < 2 ? 'Color' : name));
+      dots.set(c, { row, own }); if (m.list || dyes.length > 1) body.append(h('h2', {}, m.list && dyes.length < 2 ? 'Color' : name));
       body.append(h('div', { class: 'cc-dots' }, row.map(([, b]) => b), h('label', { class: 'cc-any' }, own)));
     }
     mark(); draw();
   }
+  const wearing = (list, key) => list[look[key]], named = (thing) => look.body === 'female' && thing.hers || thing.name;
+  const ajar = () => undone(wearing(TOPS, 'top'), look.unbuttoned);   // whether a t-shirt shows under the top
+  const SHOWN = {   // colours that are only offered for what's being worn
+    band: () => wearing(HAIR, 'hair').band, extra: () => look.hat !== 'none', hatband: () => wearing(HATS, 'hat').trim, dress: () => wearing(TOPS, 'top').dress, shirt: () => !wearing(TOPS, 'top').dress, stripe: () => wearing(TOPS, 'top').trim, under: () => wearing(TOPS, 'top').under || ajar(), lens: () => look.glasses !== 'none' && shaded(look), print: () => ajar() && look.inside !== 'plain', lines: () => wearing(TOPS, 'top').argyle, buttons: () => wearing(TOPS, 'top').buttons, socks: () => !wearing(SHOES, 'footwear').bare, laces: () => wearing(SHOES, 'footwear').laces,
+    tie: (m) => m.key !== 'top' && look.accessories.some((a) => EXTRAS[a].neck), side: () => wearing(BOTTOMS, 'bottom').side, spikes: () => look.accessories.includes('bracelets'),
+  };
+  const colors = (m) => (m.colors || []).filter((c) => (!job || job.dye || c !== 'hair') && (!SHOWN[c] || SHOWN[c](m)));
+  const titled = (m, c) => m.names?.[c] || casting && { shirt: () => named(wearing(TOPS, 'top')), stripe: () => wearing(TOPS, 'top').logos ? LOGOS[look.logo].name : wearing(TOPS, 'top').trim, print: () => LOGOS[look.inside]?.name, hatband: () => wearing(HATS, 'hat').trim, extra: () => wearing(HATS, 'hat').name, pants: () => named(wearing(BOTTOMS, 'bottom')), shoes: () => wearing(SHOES, 'footwear').name }[c]?.() || COLORS[c][0];   // what a colour is called
+  const offer = (m) => colors(m).map((c) => titled(m, c)).join() + (m.key === 'top' ? [Object.keys(wearing(TOPS, 'top').opens || {}), ajar(), !!wearing(TOPS, 'top').logos].join() : m.key === 'glasses' ? look.glasses !== 'none' : '');
   function mark() {   // shows which choices he has on now
     const m = menu(); for (const c in COLORS) panel.style.setProperty('--' + c, css(look.colors[look.body === 'female' && c === 'metal' ? 'earrings' : c]));
     for (const [id, { button }] of tiles) button.setAttribute('aria-pressed', m.many ? look[m.key].includes(id) : look[m.key] === id);
+    for (const [id, { button }] of prints) button.setAttribute('aria-pressed', look.logo === id);
+    for (const [id, { button }] of insides) button.setAttribute('aria-pressed', look.inside === id);
+    for (const [how, b] of lenses) b.setAttribute('aria-pressed', shaded(look) === how);
+    for (const [how, b] of flaps) b.setAttribute('aria-pressed', fastened(wearing(TOPS, 'top'), look.unbuttoned) === how);
     for (const [c, { row, own }] of dots) {
       const now = look.colors[c]; let found = false;
       for (const [hex, b] of row) { b.setAttribute('aria-pressed', hex === now); found ||= hex === now; }
@@ -133,39 +207,59 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   }
   function draw() {   // each choice as it would look on this character, with nothing in the way
     const m = menu();
-    for (const [id, { image }] of tiles) portrait(image, { ...look, ...(['nose', 'eyes', 'brows'].includes(m.key) && { glasses: 'none' }), ...(m.key === 'nose' && { piercings: [] }), ...(m.key === 'brows' && { piercings: [], hair: 'ponytail' }), [m.key]: m.many ? [id] : id }, m.view);
+    for (const [id, { image }] of tiles) portrait(image, { ...look, ...m.wear, ...(['nose', 'eyes', 'brows'].includes(m.key) && { glasses: 'none' }), ...(m.key === 'nose' && { piercings: [] }), ...(m.key === 'brows' && { piercings: [], hair: 'ponytail' }), [m.key]: m.many ? [id] : id }, m.views?.[id] || m.view);
+    for (const [id, { image }] of prints) portrait(image, { ...look, logo: id, accessories: [] }, [0, 1.5, 1.04]);
+    for (const [id, { image }] of insides) portrait(image, { ...look, inside: id, accessories: [] }, [0, 1.5, 1.04]);
   }
   function change(next) {
     look = next; player.setLook(look); mark(); clearTimeout(timer); timer = setTimeout(draw, 90);
+    if (job) return;   // (it isn't his yet)
+    if (npc) { npc.look = look; keepCrew(); return; }
     try { localStorage.setItem(KEY, JSON.stringify(look)); } catch {}
   }
   const dye = (c, hex) => change({ ...look, colors: { ...look.colors, [c]: hex } });
   function pick(id) {
-    const { key, many } = MENU[tab]; close = true;
-    if (!many) { change({ ...look, [key]: id }); return; }
-    change({ ...look, [key]: look[key].includes(id) ? look[key].filter((a) => a !== id) : oneEarring([...look[key], id], look.body) });
+    const { key, many, body: low, list } = MENU[tab]; close = !low || list[id].on === 'head';   // near for the face and head, and back for the rest of them
+    const before = offer(menu());
+    if (many) change({ ...look, [key]: look[key].includes(id) ? look[key].filter((a) => a !== id) : oneEach([...look[key], id], look.body) });
+    else change({ ...look, ...(key === 'bottom' && TOPS[look.top].dress && { top: 'tee' }), [key]: id });   // (a dress has no other bottom)
+    if (offer(menu()) !== before) { const at = body.scrollTop; fill(); body.scrollTop = at; tiles.get(id).button.focus({ preventScroll: true }); }   // other colours to offer
   }
+  function again() { const at = body.scrollTop; fill(); body.scrollTop = at; }   // the menu, with whatever it now has on it
+  function line(id) { close = false; change({ ...look, inside: id }); again(); insides.get(id).button.focus({ preventScroll: true }); }   // the t-shirt under an open top
+  function print(id) { close = false; change({ ...look, logo: id }); again(); prints.get(id).button.focus({ preventScroll: true }); }   // a t-shirt's design (whose colour is named after it)
   function become(body) {   // the other body, as it was last left
     if (body === look.body) return;
-    const before = look, last = saved(OTHER), next = last?.body === body ? last : tidy(BODIES[body][1]);
+    if (npc) { if (!suits(MENU[tab], body)) tab = 'head'; change(bare({ ...BODIES[body][1], colors: look.colors })); clearTimeout(timer); fill(); return; }
+    const before = look, last = saved(OTHER), next = last?.body === body ? last : clear(tidy(BODIES[body][1]));
     try { localStorage.setItem(OTHER, JSON.stringify(before)); } catch {}
     if (!suits(MENU[tab], body)) tab = 'head';
     change(next); clearTimeout(timer); fill();
   }
-  function randomize() {
-    const next = { body: look.body, colors: Object.fromEntries(Object.keys(COLORS).map((c) => [c, any(COLORS[c][1])])) };
-    for (const { key, many, seldom, list } of LISTS) { const ids = offered(list, look.body); next[key] = seldom && Math.random() < .5 ? 'none' : many ? [any(ids), any(ids)].slice(0, Math.floor(Math.random() * 3)) : any(ids); }
-    change(tidy(next));
+  function chance(body) {
+    const next = { body, colors: Object.fromEntries(Object.keys(COLORS).map((c) => [c, any(COLORS[c][1])])) };
+    for (const { key, many, seldom, list } of LISTS) { const ids = offered(list, body).filter((id) => casting || !list[id].extra); next[key] = seldom && Math.random() < .5 ? 'none' : many ? [any(ids), any(ids)].slice(0, Math.floor(Math.random() * 3)) : any(ids); }
+    if (!['shirt', 'pinstripe', 'jacket', 'suit'].includes(next.top)) next.accessories = next.accessories.filter((a) => !EXTRAS[a].neck);   // by chance, a tie or a bow tie only comes with these (it can still be put on with any top)
+    if (casting && Math.random() < .3) next.tinted = true;
+    if (casting) { next.unbuttoned = Math.random() < .5 && any([true, 'all']); next.logo = any(Object.keys(LOGOS)); next.inside = any(['plain', ...Object.keys(LOGOS)]); }
+    return tidy(next);
   }
-  function open() {
+  function randomize() { const next = chance(look.body); change(npc ? bare(next) : { ...next, top: look.top, logo: look.logo, bottom: look.bottom, footwear: look.footwear, hat: look.hat, accessories: look.accessories }); if (npc || tab === 'hair') fill(); }
+  function open(designing = false, work = null) {   // designing: NPCs, and not the player. work: a job at the barber's
     if (on) return;
-    on = true; fresh = false; spin = aim = time = 0; tab = 'head'; close = false; keys.clear(); player.mouse(false, false); player.sit(true);
-    document.body.classList.add('creating'); panel.hidden = false; fill(); tabs.firstChild.focus({ preventScroll: true });
+    job = work; before = look; panel.classList.toggle('barber', !!job); sexes.hidden = roulette.hidden = !!job; back.hidden = !job; done.textContent = job ? 'Finished' : 'Done';
+    on = true; fresh = false; casting = designing; spin = aim = time = 0; tab = job ? job.tabs[0] : 'head'; close = !!job; keys.clear(); player.mouse(false, false); player.sit(true);
+    heading.textContent = job ? job.title : designing ? 'NPC Designer' : 'Who Are You?'; panel.setAttribute('aria-label', job ? job.title : designing ? 'NPC Designer' : 'Create Your Character'); cast.hidden = copy.hidden = !designing;
+    document.body.classList.add('creating'); panel.hidden = false;
+    if (designing) { mine = look; crew = savedCrew(); meet(crew[crew.length - 1] || stranger()); } else fill();
+    [...tabs.children].find((b) => !b.hidden).focus({ preventScroll: true });
   }
-  function leave() {
+  function leave(finished = false) {
     if (!on) return;
+    if (job) { const same = JSON.stringify(look) === JSON.stringify(before); if (!finished || !same && !job.pay()) look = before; job = null; }   // (nothing's charged for nothing)
     on = false; drag = null; keys.clear(); clearTimeout(timer); document.activeElement?.blur(); player.sit(false);
-    document.body.classList.remove('creating'); panel.hidden = true; change(look); clearTimeout(timer);
+    document.body.classList.remove('creating'); panel.hidden = true; calm(); if (npc) { npc = null; look = mine; casting = false; }
+    change(look); clearTimeout(timer);
   }
 
   addEventListener('keydown', (e) => { if (on && e.code === 'Escape') { e.preventDefault(); leave(); } });

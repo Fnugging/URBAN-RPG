@@ -32,7 +32,7 @@ const COLUMNS = [-3.55, -1.2, 1.2, 3.55], OPEN = -1.2;   // the front windows, a
 const FLAT_OPEN = false;
 const SIDE = [[-7.1, 1], [-5.35, 0], [-3.6, 1], [-.7, 1], [1.3, 0], [3.5, 1]];   // the side's, along it towards the back; 0 is bricked up
 const DOOR = { x: -3.3, w: 1.2, h: 2.25 }, FLAT = { x: -2.35, w: 1.3, h: 2.15 };   // the front door and the flat's
-const SHOP = { left: [-2.1, -1.75, 2.95, 7.6, 1.9], aisle: [.1, .75, 3.7, 6.6, 1.45], counter: [2.65, 3.2, 3.2, 5.5, 1.0], chest: [3.55, 4.3, .1, 1.7, .9], coolers: [-.1, 3.3, -1.2, -.5, 2.3], island: [1, 2.3, .8, 1.4, 1.2] };   // the shop's shelves and so on: [x0, x1, z0, z1, height]
+const SHOP = { left: [-2.07, -1.75, 2.95, 7.6, 1.9], aisle: [.1, .75, 3.7, 6.6, 1.45], counter: [2.65, 3.2, 3.2, 5.5, 1.0], chest: [3.55, 4.27, .1, 1.7, .9], coolers: [-.1, 3.3, -1.17, -.5, 2.3], island: [1, 2.3, .8, 1.4, 1.2] };   // the shop's shelves and so on: [x0, x1, z0, z1, height] (a little off the walls, so that they keep their backs when those are cut away)
 // inside: the hall and stairs run up the left. T: the thickness of a wall. WELL: the stairs' right side; from their foot (Z0) to the half landing (Z1) and its back (Z2). MID: the banisters between the flights
 const T = .2, IN = HALF - T, HALL = -2.3, WELL = -.4, MID = (WELL - IN) / 2, Z0 = 1, Z1 = -2.6, Z2 = -4.3, LAND = 2.6, CEIL = 13.2, BED_BACK = -1.2, ARCH = [-.1, 1.2];
 const FLIGHTS = [[0, 3.7, 8], [3.7, 3.3, 7], [7, 3.3, 7]].flatMap(([y, rise, n]) => [0, 1].map((k) => ({ y: y + k * rise / 2, step: rise / 2 / n, n, second: k, ground: !y, x0: k ? MID + .1 : -IN, x1: k ? WELL : MID - .1 })));
@@ -103,6 +103,8 @@ export const walkupSolid = (() => {
   // the hall and the stairs, where the camera has little room: [x0, x1, z0, z1, bottom, top]
   list.tight = [[-IN, HALL, LAND, F - T, lift(0), lift(G2)], [-IN, WELL, Z2, LAND, lift(0), lift(CEIL)]];
   // the main character's flat, where the camera goes through the walls: its rooms, like the above
+  // the bodega, the same: two rooms that overlap, for the shape it is, with its corner cut off
+  list.shop = Object.assign([[HALL + T, IN, LAND + .1, F - T, lift(.03), lift(LOW)], [WELL + T, IN, BED_BACK, F - T, lift(.03), lift(LOW)]], { joined: true, corner: [SLANT.x - T / Math.SQRT2, SLANT.z - T / Math.SQRT2, SLANT.turn] });
   list.home = [[-IN, IN, LAND + .1, F - T, lift(G4), lift(CEIL)], [WELL + .1, IN, BED_BACK, LAND - .1, lift(G4), lift(CEIL)]];
   // doors, hung on their left side as you go in: where the middle is, the way you go in (turn 0: towards -z), width and height. way: 1 if it only opens inwards. wide: how far it opens, if not as far as most
   // leads: a door that takes him somewhere else instead of opening, [x, z, height, the way he then faces]; says: the word for it. The building's front door and his flat's lead to each other

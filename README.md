@@ -15,17 +15,21 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `dusk.js`: the sky and the light, always dusk
 - `world.js`, `sculpt.js`: the ground, and what the terrain, paint and water brushes do to it
 - `roads.js`, `furrows.js`: drawn roads and ploughed fields
-- `character.js`: the player's character, male or female, how it's drawn and how it moves
-- `creator.js`, `creator.css`: the character creation menu. It lists whatever hairstyles, faces and so on `character.js` has
+- `character.js`: the characters, male or female, how they're drawn and how they move, and every hairstyle, face, hat and piece of clothing there is (what's only for NPCs so far has `extra`, or its tab in `creator.js` has `npc`)
+- `npcs.js`: everyone else in the city: what they look like, and where they stand. So far, the barber
+- `creator.js`, `creator.css`: the character creation menu. It lists whatever hairstyles, faces and so on `character.js` has. With N it's the NPC Designer: designs are kept in the browser, and Copy gives one's name and look for `PEOPLE` in `npcs.js`
 - `phone.js`, `phone.css`: the player's phone, on P, with an icon for each app. How to add one is at the top of the file
+- `money.js`: how much money the player has, in the top left. A game starts with $20.00, and it isn't saved yet
+- `barber.js`, `shop.css`: the barber's price list, which opens the character menu with only what's being paid for. Money is taken on Finished
+- `inked.js`: the wobbly ink outlines round both
 - `cursor.js`: the mouse pointer, a pink triangle
 - `streetmap.js`: the phone's map. It draws itself from the map being played, and takes each street's name from the signs on its corners (`names` in `models.js`)
 - `player.js`: the controls and the camera that follows
 - `clapboard.js`: the small, worn blue house at the wall end of Maple Place, the main character's home, with two floors to walk round
 - `walkup.js`: the corner walkup: the bodega, the hall and stairs, and a furnished flat at the top, locked for now (`FLAT_OPEN`)
-- `tenement.js`: the corner tenement across the street from it, with a corner shop that hasn't been given a business yet
-- `shopflats.js`: the brick apartment buildings round the corner from that, each with two small shops to walk into: pasta, flowers, tattoos, noodles, records and a barber. Three looks, by `seed`
-- `cornerflats.js`: the corner building next to those, with a tower on the corner and an empty deli to walk into
+- `tenement.js`: the corner tenement across the street from it, with a coffee shop to walk into
+- `shopflats.js`: the brick apartment buildings round the corner from that, each with two small shops to walk into: pizza, flowers, tattoos, noodles, records and a barber. Three looks, by `seed`
+- `cornerflats.js`: the corner building next to those, with a tower on the corner and a butcher shop to walk into
 - `escape.js`: the fire escapes of the lofts and the corner building
 - `lofts.js`: the old warehouses next to the bodega, one in red brick and one painted white, each with an empty shop to walk into. Two looks, by `seed`
 - `rowhouse.js`: the narrow, two-storey red house between the corner building and the townhouses

@@ -1,9 +1,9 @@
 // ---------- Corner flats ----------
 // A six-storey New York apartment building on a corner: red brick with thin pale stripes, a tower on the corner that stands out from the rest, with pairs of windows
-// under carved stone, a green cornice on brackets, a black fire escape down the side street, and a deli under a maroon awning that goes round the corner. It isn't as deep as its neighbours.
+// under carved stone, a green cornice on brackets, a black fire escape down the side street, and a butcher's under a maroon awning that goes round the corner. It isn't as deep as its neighbours.
 //
 // It stands on y = 0 with its front facing +z. Its -x side is flat, to join a row; the side street is along its +x side.
-// The deli can be walked into, and is one big room, empty for now. The fire escape can be climbed up to the roof.
+// The butcher's can be walked into: a long case of meat with room to stand behind it, and hams and sausages hung along the back. The fire escape can be climbed up to the roof.
 import * as THREE from 'three';
 import { shapes, lettering, INK, PAVEMENT } from './shapes.js';
 import { escapeSolid, escapeShape } from './escape.js';
@@ -11,16 +11,20 @@ import { escapeSolid, escapeShape } from './escape.js';
 const HALF = 4.95, FRONT = 8.2, BACK = -3.4, DEEP = -1;
 const FLOORS = [3.95, 6.85, 9.75, 12.65, 15.55], RISE = 2.9, LOW = 3.85, TOP = 19.2, OVER = .7;
 const IN = .4, TX = 1.05, TZ = 4.3;                 // the tower: how far it stands out from the walls, and where it starts along the front and along the side
-const FROM = -2.95, END = 4.75, BACKWALL = .9, G = .04, CEIL = 3.4, HEAD = 2.75, ROOM = .2;   // the deli: its walls, floor, ceiling and the top of its windows
+const FROM = -2.95, END = 4.75, BACKWALL = .9, G = .04, CEIL = 3.4, HEAD = 2.75, ROOM = .2;   // the shop: its walls, floor, ceiling and the top of its windows
 const PANE = [4.5, 7.7], DOOR = { x: -.1, w: 1.3, h: 2.2 }, OUT = .95, DROP = 2.62;           // its window on the side street, its door, and how far its awning stands out and hangs down
 const ESCAPE = { middle: -1.3, floors: FLOORS, rise: RISE, top: TOP, over: OVER, colors: [0x2c2450, 0x4b4278], bowed: true };
 
+// what's in the shop, as in shopflats.js: [piece, x0, x1, z0, z1, height, how high it's drawn, and how high up it starts]
+const STOCK = { case: [25, -1.7, 4.6, 3, 3.75, 1.3, 1.7], bench: [27, -.6, 4.55, 1.06, 1.66, .92, 1.35], rail: [29, -.6, 4.55, .95, 1.4, 2.75, 2.75, 1.7] };
+
 const C = {
+  meat: 0xd8343a, pink: 0xf08a80, fat: 0xffe9d0, sausage: 0xa8452e, tray: 0xf2f4ff, wood: 0xb0683c, woodDark: 0x74402f, sprig: 0x18a85a,
   brick: 0xb8403a, light: 0xd25c4c, dark: 0x8c2e36, stripe: 0xd99c86, stone: 0xdc9f84, stoneDark: 0xa86a60, sash: 0x3a2a48, glass: 0x35b8f0, shine: 0xd6f6ff, metal: 0xb9c3dc, metalDark: 0x6f7aa3,
   green: 0x6cc060, greenLight: 0xa4e07c, greenDark: 0x35804a, roof: 0x43365f, frame: 0xa4a9c4, frameDark: 0x6d7196, maroon: 0xa82044, maroonDark: 0x641030, cream: 0xffe9bd, gold: 0xffd021, wall: 0xe6cf9c, low: 0x9c3a48, floor: [0xe8dcc4, 0x7c8ca8], door: 0x4a2438,
 };
 
-// The outline of the building above the deli, [[x, z], ...], o further out all round
+// The outline of the building above the shop, [[x, z], ...], o further out all round
 const plan = (o) => { const e = o * .41; return [[-HALF, BACK], [-HALF, FRONT - IN + o], [TX - IN - e, FRONT - IN + o], [TX - e, FRONT + o], [HALF + o, FRONT + o], [HALF + o, TZ - e], [HALF - IN + o, TZ - IN - e], [HALF - IN + o, BACK]]; };
 
 // What can be stood on and what's in the way (see solid.js)
@@ -31,6 +35,7 @@ export const cornerflatsSolid = (() => {
   wall(-HALF, HALF - IN, BACK, F - IN, TOP, CEIL); wall(TX - .2, HALF, TZ - .2, F, TOP, CEIL); wall(-HALF, HALF, BACK, F, LOW, CEIL); add(-HALF, HALF, BACK, F, G);
   wall(-HALF, HALF, BACK, BACKWALL); wall(-HALF, FROM, BACK, F); wall(END, HALF, BACK, F);
   wall(FROM, DOOR.x - DOOR.w / 2, F - ROOM, F); wall(DOOR.x + DOOR.w / 2, END, F - ROOM, F); wall(DOOR.x - DOOR.w / 2, DOOR.x + DOOR.w / 2, F - ROOM, F, LOW, G + DOOR.h);
+  for (const [piece, x0, x1, z0, z1, h, drawn, low] of Object.values(STOCK)) { wall(x0, x1, z0, z1, h, low); const p = list[list.length - 1]; p[9] = piece; p[10] = lift(drawn); }
   add(-4.65, -3.35, F, F + .4, .12);   // the step of the flats' front door
   add(FROM, HALF + OUT, F, F + OUT, 3.6, DROP); add(HALF, HALF + OUT, 4, F, 3.6, DROP);   // the awning
   add(-HALF, TX, F - IN, F - IN + OVER, TOP, TOP - .8); add(TX - IN, HALF + OVER, F, F + OVER, TOP, TOP - .8); add(HALF, HALF + OVER, TZ - IN, F, TOP, TOP - .8); add(HALF - IN, HALF - IN + OVER, BACK, TZ, TOP, TOP - .8);
@@ -131,7 +136,7 @@ export function cornerflatsGeometry({ seed = 1 } = {}) {
     box(m, C.sash, -.025, .025, .95, 2, .185, .2, 0); box(m, C.sash, -.36, .36, .3, .75, .17, .18, .012); ball(m, C.gold, .44, 1.05, .2, .05);
     slab(m, C.stone, [[-1, 2.95], [1, 2.95], [1, 3.08], [0, 3.42], [-1, 3.08]], 0, .3, .03); ball(m, C.stripe, 0, 3.12, .3, .1, -.015); box(m, C.stoneDark, -.65, .65, -.5, .12, 0, .4, .02);
   }
-  // a front of the deli: a metal frame round glass, from u0 to u1, over a maroon panel
+  // a front of the shop: a metal frame round glass, from u0 to u1, over a maroon panel
   const glazed = (m, u0, u1, n) => {
     box(m, C.maroonDark, u0, u1, DEEP, .55, R, .04, 0); box(m, C.maroon, u0 + .12, u1 - .12, .14, .44, .04, .065, .012); box(m, C.frame, u0, u1, .5, .6, R, .1, .02);
     box(m, C.frame, u0, u1, 2.12, 2.2, -.1, .05, .015); for (let i = 1; i < n; i++) { const x = u0 + (u1 - u0) * i / n; box(m, C.frame, x - .035, x + .035, .6, HEAD, -.1, .05, .015); }
@@ -157,12 +162,12 @@ export function cornerflatsGeometry({ seed = 1 } = {}) {
     for (let i = 1; i < side_.length - 1; i++) { quads.push([first[0], first[i + 1], first[i], first[0]]); quads.push([last[0], last[i], last[i + 1], last[0]]); }
     add(mesh(quads), C.maroon, null, -.035);
     add(mesh([...strip([OUT, DROP + .1], [OUT, DROP + .04], .012), ...strip([OUT, 3.13], [OUT, 3.09], .012)]), C.cream, null, 0);
-    const size = .33; lettering(kit, at(1, 0, F + OUT), 'CORNER DELI', size, C.cream, DROP + .15, .004, null); lettering(kit, at(HALF + OUT, 0, 6.05, Math.PI / 2), 'DELI', size, C.cream, DROP + .15, .004, null);
+    const size = .33; lettering(kit, at(1, 0, F + OUT), 'CORNER BUTCHER', size, C.cream, DROP + .15, .004, null); lettering(kit, at(HALF + OUT, 0, 6.05, Math.PI / 2), 'BUTCHER', size, C.cream, DROP + .15, .004, null);
   }
 
-  // ---- inside the deli: one big empty room ----
+  // ---- inside the shop: one big room ----
   {
-    const Z = F - ROOM, b = (hex, x0, x1, y0, y1, z0, z1, ink = 0) => lit(3.5, () => box(null, hex, x0, x1, y0, y1, z0, z1, ink)), n = 10, k = 9, w = (END - FROM) / n, l = (Z - BACKWALL) / k;
+    const tone = () => 3 + (kit.piece ? .6 + kit.piece * .01 : .5), Z = F - ROOM, b = (hex, x0, x1, y0, y1, z0, z1, ink = 0) => lit(tone(), () => box(null, hex, x0, x1, y0, y1, z0, z1, ink)), n = 10, k = 9, w = (END - FROM) / n, l = (Z - BACKWALL) / k;
     b(C.floor[0], FROM, END, -.2, G, BACKWALL, F - .02); for (let i = 0; i < n; i++) for (let j = i % 2; j < k; j += 2) b(C.floor[1], FROM + i * w, FROM + (i + 1) * w, G - .01, G + .006, BACKWALL + j * l, BACKWALL + (j + 1) * l);
     b(C.cream, FROM - .02, END + .02, CEIL, CEIL + .03, BACKWALL, F - .02);
     for (const [x0, x1, z0, z1, dx, dz] of [[FROM - .02, END + .02, BACKWALL - .02, BACKWALL, 0, 1], [END, END + .02, BACKWALL, PANE[0], -1, 0], [FROM - .02, FROM, BACKWALL, Z, 1, 0]]) {
@@ -171,6 +176,42 @@ export function cornerflatsGeometry({ seed = 1 } = {}) {
     }
     b(C.wall, END, END + .02, HEAD, CEIL, ...PANE); b(C.low, END, END + .02, G, .52, ...PANE); b(C.wall, END, END + .02, G, CEIL, PANE[1], F); b(C.wall, FROM, END, HEAD, CEIL, Z - .012, Z);
     for (const [u0, u1] of [[FROM, d0 - .1], [d1 + .1, END]]) b(C.low, u0, u1, G, .52, Z - .012, Z);
+    // the meat. Each lies on y, about s across
+    const lump = (hex, x, y, z, rx, ry, rz, ink = -.014) => lit(tone(), () => add(new THREE.SphereGeometry(1, 9, 6).scale(rx, ry, rz).translate(x, y, z), hex, null, ink));
+    const cup = (hex, x, y, z, r0, r1, h, ink = -.014) => lit(tone(), () => add(new THREE.CylinderGeometry(r1, r0, h, 10).translate(x, y + h / 2, z), hex, null, ink));
+    const steak = (x, y, z, s) => { const plan_ = (k) => [[-.5, -.1], [-.3, .36], [.1, .4], [.5, .16], [.46, -.2], [.1, -.4], [-.3, -.36]].map(([u, v]) => [x + u * s * k, z + v * s * k]); lit(tone(), () => { storey(C.fat, plan_(1), y, y + .05, -.012); storey(C.meat, plan_(.8), y + .05, y + .06); storey(C.fat, plan_(.18), y + .06, y + .066); }); };
+    const links = (x, y, z, n, dx, dy) => { for (let i = 0; i < n; i++) lump(C.sausage, x + dx * i, y + dy * i, z, dx ? .075 : .045, dx ? .045 : .075, .045, -.012); };
+    const ham = (x, y, z) => { b(INK, x - .01, x + .01, y + .3, 2.72, z - .01, z + .01); cup(C.fat, x, y + .2, z, .045, .035, .16); lump(C.pink, x, y, z, .15, .24, .13); lump(C.fat, x, y - .16, z + .02, .1, .09, .1, 0); };
+    const chicken = (x, y, z) => { lump(C.fat, x, y + .08, z, .15, .1, .12); for (const d of [-1, 1]) lump(C.fat, x + .1, y + .09, z + d * .08, .1, .04, .04, -.01); };
+    const use = (k, f) => { kit.piece = STOCK[k][0]; f(...STOCK[k].slice(1)); kit.piece = 0; };
+    use('case', (x0, x1, z0, z1, h) => {   // open at the front, on two levels, with a price by everything
+      b(C.maroon, x0, x1, 0, .5, z0, z1, -.02); b(C.tray, x0, x1, .5, h, z0, z0 + .04); b(C.tray, x0, x1, .5, .55, z0, z1 + .02, -.014); b(C.tray, x0, x1, .88, .92, z0, z0 + .38, -.012); b(C.frame, x0 - .03, x1 + .03, h - .05, h, z0 - .03, z1 + .05, -.02);
+      const bays = 6, w = (x1 - x0) / bays; for (let i = 0; i <= bays; i++) { const x = x0 + i * w; b(C.frame, x - .02, x + .02, .5, h - .05, z1 - .03, z1 + .01, -.01); if (i < bays) b(C.maroonDark, x + .1, x + w - .1, .1, .4, z1, z1 + .02, -.012); }
+      for (let i = 0; i < bays; i++) {
+        const x = x0 + (i + .5) * w, y = .55, z = z1 - .22;
+        if (i % 3 === 0) for (const u of [-.3, 0, .3]) steak(x + u, y, z, .27); else if (i % 3 === 1) for (const v of [-.1, .06]) links(x - .32, y + .05, z + v, 5, .16, 0); else for (const u of [-.25, .2]) chicken(x + u, y, z);
+        for (const u of [-.42, .42]) lump(C.sprig, x + u, y + .03, z, .05, .05, .07, 0);
+        if (i % 2) for (const u of [-.28, 0, .28]) lump(C.pink, x + u, .98, z0 + .2, .13, .08, .12); else for (const u of [-.27, .02, .3]) steak(x + u, .92, z0 + .22, .25);
+        b(C.cream, x - .1, x + .1, .56, .68, z1 - .02, z1 + .005, -.008); b(C.maroon, x - .06, x + .06, .6, .63, z1 + .005, z1 + .012);
+      }
+      cup(C.frameDark, .6, h, z0 + .34, .2, .16, .12); cup(C.frame, .6, h + .12, z0 + .34, .22, .24, .03); lit(tone(), () => add(new THREE.CylinderGeometry(.16, .16, .06, 14).rotateX(Math.PI / 2).translate(.6, h + .36, z0 + .22), C.cream, null, -.018)); b(C.meat, .59, .61, h + .34, h + .47, z0 + .25, z0 + .262);   // the scales
+      b(C.frameDark, 3.7, 4.06, h, h + .2, z0 + .14, z0 + .5, -.02); b(C.sash, 3.7, 4.06, h + .2, h + .42, z0 + .3, z0 + .4, -.02); b(C.green, 3.75, 4.01, h + .25, h + .37, z0 + .29, z0 + .3);   // the till
+    });
+    use('bench', (x0, x1, z0, z1, h) => {
+      b(C.frame, x0, x1, 0, h - .14, z0, z1, -.02); b(C.wood, x0 - .04, x1 + .04, h - .14, h, z0 - .04, z1 + .04, -.02); for (let i = 0; i < 5; i++) b(C.frameDark, x0 + .08 + i * 1.02, x0 + .98 + i * 1.02, .14, h - .24, z1, z1 + .015, -.01);
+      steak(.35, h, 1.36, .4); b(C.frame, .75, 1.05, h, h + .2, 1.34, 1.36, -.012); b(C.woodDark, 1.05, 1.3, h + .11, h + .17, 1.33, 1.37, -.012);   // a cleaver, stuck in the wood
+      links(2, h + .05, 1.36, 5, .16, 0); b(C.cream, 3.4, 4.1, h, h + .24, 1.24, 1.48, -.014);   // and a roll of paper
+    });
+    use('rail', (x0, x1, z0) => {
+      b(C.frame, x0, x1, 2.72, 2.77, 1.17, 1.22, -.014); for (const x of [x0 + .1, x1 - .14]) b(C.frame, x, x + .05, 2.72, 2.77, BACKWALL, 1.2, -.01);
+      for (const x of [-.2, 1.4, 3, 4.3]) ham(x, 2.15, 1.2); for (const x of [.3, .8, 1.95, 2.5, 3.5, 3.85]) { b(INK, x - .008, x + .008, 2.6, 2.74, 1.19, 1.2); links(x, 2.56, 1.2, 5, 0, -.15); }
+    });
+    // the cold room's door, and a chart of a pig on the wall
+    { const x = -1.75, z = BACKWALL; b(C.frameDark, x - .62, x + .62, G, 2.3, z, z + .05, -.02); b(C.frame, x - .53, x + .53, .1, 2.2, z + .05, z + .1, -.014); b(C.frameDark, x + .3, x + .44, .95, 1.25, z + .1, z + .17, -.014); for (const y of [.4, 1.8]) b(C.frameDark, x - .55, x - .3, y, y + .1, z + .1, z + .13, -.01); }
+    { const m = at(FROM, 1.95, 5.2, Math.PI / 2), oval = (rx, ry, u, v) => Array.from({ length: 16 }, (_, i) => [u + Math.cos(i / 8 * Math.PI) * rx, v + Math.sin(i / 8 * Math.PI) * ry]);
+      lit(3.5, () => { box(m, INK, -.86, .86, -.5, .5, 0, .03, 0); box(m, C.cream, -.8, .8, -.44, .44, 0, .045, 0);
+        for (const [x, w] of [[-.34, .07], [-.18, .07], [.16, .07], [.3, .07]]) box(m, C.pink, x, x + w, -.32, -.1, .045, .055, .012); slab(m, C.pink, oval(.46, .25, 0, 0), .045, .06, .014); slab(m, C.pink, oval(.19, .18, .47, .04), .06, .075, .014); slab(m, C.pink, [[.38, .18], [.5, .18], [.42, .33]], .06, .075, .012); slab(m, C.meat, oval(.05, .07, .63, 0), .075, .085, .01); box(m, INK, .5, .53, .07, .11, .075, .085, 0);
+        for (const u of [-.2, .02, .22]) box(m, C.maroon, u - .008, u + .008, -.23, .23, .06, .068, 0); }); }
     for (const [x, z] of [[-1, 2.7], [2.8, 2.7], [-1, 6], [2.8, 6]]) {
       b(INK, x - .012, x + .012, 2.76, CEIL, z - .012, z + .012); lit(3.5, () => add(new THREE.CylinderGeometry(.08, .3, .2, 10).translate(x, 2.79, z), C.maroon, null, -.018)); lit(4.55, () => ball(null, C.gold, x, 2.69, z, .11, -.018));
     }

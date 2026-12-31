@@ -11,9 +11,12 @@ import { createLamplight } from './lamplight.js';
 import { createDusk, cloudShadows, SUN_DIR } from './dusk.js';
 import { createSolids } from './solid.js';
 import { createPlayer } from './player.js';
+import { createPeople } from './npcs.js';
 import { createDoors } from './doors.js';
 import { createCreator } from './creator.js';
 import { createPhone } from './phone.js';
+import { createMoney } from './money.js';
+import { createBarber } from './barber.js';
 import './cursor.js';
 import startMap from './map.js';
 
@@ -52,7 +55,8 @@ function mapModel(item) {
 }
 const placed = [];   // what the map put in the world, for play: meshes, each with its map item in userData.item
 const solids = createSolids(land.surfaceY, BOUNDS), doors = createDoors(scene, solids, { h, btn }, (to) => player.place(to.x, to.z, to.y, to.turn));
-function clearMap() { for (const m of placed.splice(0)) { scene.remove(m); m.geometry.dispose(); } }
+const people = createPeople(scene, solids);
+function clearMap() { people.set([]); for (const m of placed.splice(0)) { scene.remove(m); m.geometry.dispose(); } }
 function playMap(items) {
   clearMap();
   for (const item of items) {
@@ -61,20 +65,21 @@ function playMap(items) {
     if (!item.points) { const r = Math.PI / 180; mesh.position.set(item.x, item.y, item.z); mesh.rotation.set(item.pitch * r, item.yaw * r, item.roll * r, 'YXZ'); }
     scene.add(mesh); placed.push(mesh);
   }
-  junctions(placed.filter((m) => m.userData.item.type === 'road')); solids.set(items, MODELS); doors.set();
+  junctions(placed.filter((m) => m.userData.item.type === 'road')); solids.set(items, MODELS); doors.set(); people.set(items);
 }
 function resetEnvironment() { clearMap(); hooks.beforeMapReset?.(); hooks.reloadMap?.(); }
 
 // ---------- Keys, and the flying camera ----------
 const TUNE = { paused: false, freeCam: false }, hooks = {}, keys = new Set();
 const typing = (e) => e.target.closest?.('input:not([type=range]):not([type=checkbox]), select, textarea');
-addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if (e.code === 'KeyC' && !e.repeat && !typing(e) && !e.ctrlKey && !e.metaKey && !TUNE.freeCam) creator.open(); if (phone.on && !e.repeat && /^(Key[WASDQE]|Arrow\w+)$/.test(e.code)) phone.set(false); if (e.code === 'KeyF' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey) doors.use(); if (e.code === 'KeyP' && !e.repeat && playing() && !typing(e) && !e.ctrlKey && !e.metaKey) phone.set(!phone.on); if (e.code === 'Escape' && !e.repeat) phone.back(); if ((e.code === 'Space' || e.code === 'Slash') && playing() && !typing(e)) e.preventDefault(); });
+addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if (e.code === 'KeyC' && !e.repeat && !typing(e) && !e.ctrlKey && !e.metaKey && !TUNE.freeCam) creator.open(); if (e.code === 'KeyN' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); creator.open(true); } if (phone.on && !e.repeat && /^(Key[WASDQE]|Arrow\w+)$/.test(e.code)) phone.set(false); if (e.code === 'KeyF' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey) doors.use(); if (e.code === 'KeyP' && !e.repeat && playing() && !typing(e) && !e.ctrlKey && !e.metaKey) phone.set(!phone.on); if (e.code === 'Escape' && !e.repeat) phone.back(); if ((e.code === 'Space' || e.code === 'Slash') && playing() && !typing(e)) e.preventDefault(); });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); player.mouse(false, false); });
 addEventListener('contextmenu', (e) => { if (e.target === renderer.domElement) e.preventDefault(); });
 const fly = { yaw: 0, pitch: 0, look: false, x: 0, y: 0 }, focus = new THREE.Vector3();
 const player = createPlayer(scene, camera, solids, keys), creator = createCreator(player, renderer.domElement, keys, { h, btn });
 const phone = createPhone({ h, btn }, { items: () => placed.map((m) => m.userData.item), player });
+const money = createMoney({ h }), barber = createBarber({ h, btn }, { creator, money });
 const playing = () => !TUNE.freeCam && !creator.on;
 const freeCam = {
   set(v) {
@@ -125,7 +130,7 @@ const G = {
   map: { scene, land, BOUNDS, things: none, stands: none, crags: none, mapModel, playMap, roadMat, furrowMat, joinRoads: junctions, start() {}, disarm() {}, started: () => true },
 };
 const editor = createEditor(G, { h, btn, slider, freeCam, setPaused: (v) => { TUNE.paused = v; }, close: () => editor.leave() });
-document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), btn('Phone (P)', () => { if (playing()) phone.set(!phone.on); }), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · F door · P phone · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom, all the way in for his eyes')));
+document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), btn('Design NPCs (N)', () => { if (playing()) { phone.set(false); creator.open(true); } }), btn('Phone (P)', () => { if (playing()) phone.set(!phone.on); }), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · F door · P phone · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom, all the way in for his eyes')));
 if (startMap) editor.ship(startMap);   // straight into play; with no map to start on, the World Builder opens instead
 else editor.open();
 
@@ -134,7 +139,9 @@ renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
   if (TUNE.freeCam) flyCamera(dt);
   else { if (creator.fresh) creator.open(); const p = creator.on ? creator.frame(dt) : player.frame(dt); focus.set(p.x, land.surfaceY(p.x, p.z), p.z); }
+  people.frame(dt, player.root.position, player.y, camera, playing());
   doors.frame(dt, player.root.position, player.y, playing());
+  money.show(!TUNE.freeCam); barber.frame(playing() && !phone.on && people.met('barber'));
   if (playing()) phone.frame(); else phone.set(false);
   hooks.mapFrame?.();
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 220);

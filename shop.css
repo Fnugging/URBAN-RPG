@@ -1,0 +1,33 @@
+/* The player's money, the barber's price list, and the character menu as it looks at the barber's. Their inky outlines come from inked.js. */
+.boil>g{opacity:0;animation:boil .54s steps(1) infinite}
+.boil>g:nth-child(2){animation-delay:-.18s}
+.boil>g:nth-child(3){animation-delay:-.36s}
+@keyframes boil{0%{opacity:1}33.4%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.boil>g{animation:none}.boil>g:first-child{opacity:1}}
+.inked{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;pointer-events:none}
+
+.money{position:fixed;left:16px;top:14px;z-index:6;pointer-events:none}
+.money[hidden]{display:none}
+.money svg{display:block;height:49.6px;overflow:visible}
+
+.shop-menu{--red:#c4162a;position:fixed;right:18px;top:max(290px,38%);width:min(326px,80vw);box-sizing:border-box;z-index:7;isolation:isolate;display:grid;gap:9px;padding:32px 32px 34px;color:var(--red);font:700 18px/1.2 "Trebuchet MS",Verdana,sans-serif;-webkit-user-select:none;user-select:none}
+.shop-menu[hidden]{display:none}
+.shop-menu h1{margin:0 0 4px;font:900 29px/1 "Cooper Black","Arial Black",sans-serif}
+.shop-menu p{margin:2px 0 0;font-size:14px}
+.shop-menu button{font:inherit;color:inherit;text-align:left;padding:10px 12px;cursor:pointer;background:#dbe8fb;border:3px solid #1c1030;border-radius:12px 10px 13px 9px}
+.shop-menu button:hover:not(:disabled),.shop-menu button:focus-visible{background:#ffd021;outline:0}
+.shop-menu button:disabled{opacity:.45;cursor:default}
+
+.creator.barber{--ink:#1c1030;--lamp:#ffd021;--red:#c4162a;background:none;border:0;border-radius:0;box-shadow:none;padding:22px;overflow:visible;isolation:isolate;color:var(--red)}
+.creator:not(.barber)>.inked{display:none}
+.creator.barber h1{color:var(--red);text-shadow:none;font-size:22px;padding:12px 10px 12px}
+.creator.barber .cc-bodies button,.creator.barber .cc-tabs button,.creator.barber .cc-grid button,.creator.barber .cc-foot button{background:#dbe8fb;color:var(--red)}
+.creator.barber .cc-tabs button:hover,.creator.barber .cc-grid button:hover,.creator.barber .cc-foot button:hover{background:#b9d2f7}
+.creator.barber .cc-tabs button[aria-selected=true],.creator.barber .cc-grid button[aria-pressed=true]{background:var(--lamp);color:var(--red)}
+.creator.barber .cc-foot{background:none;padding:12px 10px 8px}
+.creator.barber .cc-foot .cc-done{background:#3fd65a;color:var(--ink)}
+.creator.barber .cc-foot .cc-done:hover{background:#72ea86}
+.creator.barber .cc-body{scrollbar-color:#2f6fd0 transparent;padding:12px 10px}
+.creator.barber .cc-dot[aria-pressed=true],.creator.barber .cc-any.on{box-shadow:0 0 0 3px #2f6fd0}
+.creator.barber button:focus-visible,.creator.barber .cc-any:focus-within{outline-color:#2f6fd0}
+@media(max-width:640px){.money svg{height:35.2px}.shop-menu{top:auto;bottom:16px}}

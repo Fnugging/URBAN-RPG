@@ -1,12 +1,12 @@
 // ---------- Corner tenement ----------
 // A five-storey New York corner building in dusty pink brick, across the street from the corner walkup: the same size on the ground, and one
 // floor taller. Sandstone corners, sills and arches, a dark red cornice, and red fire escapes on both sides. At street level there's a
-// corner shop under a black awning, which can be walked into. What it sells isn't decided yet: its sign is blank and its shelves are empty.
+// coffee shop under a black awning, which can be walked into: a bar with room to stand behind it, tables by the windows, and a couch at the back.
 //
 // Its front faces +z and is 9 m wide; its other finished side faces -x, for the corner. The flats are solid, but both fire escapes can be
 // stood on and climbed from floor to floor, up to a ladder over the cornice to the roof.
 import * as THREE from 'three';
-import { shapes, INK, PAVEMENT } from './shapes.js';
+import { shapes, lettering, INK, PAVEMENT } from './shapes.js';
 
 export const TENEMENT_WIDTH = 9;
 const HALF = TENEMENT_WIDTH / 2, FRONT = 8.25, BACK = -5, DEEP = -1;   // the same as the walkup's
@@ -23,8 +23,10 @@ const C = {
 };
 const COLUMNS = [-2.98, -1.2, 1.2, 3.3], SIDE = [6.75, 4.8, 2.85, .9, -1.69, -3.8];   // the windows' middles along the front, and along the side. A window's trim reaches .84 either way, which has to clear the corner stones and the fire escapes
 const SHOP = { x: 1.35, z: 1.2, right: 2.1, back: -1, top: 3.1 }, DOOR = { x: 3.1, w: 1.2, h: 2.25 }, ENTRY = { x: -3.42, w: 1.3, h: 2.25 }, T = .2, OUT = 1.08;   // the shop: how far its windows run from the corner along each wall, and its room. OUT: how far its awning stands out
-// what's in it, for both its shape and what's in the way: [x0, x1, z0, z1, height], each with its number (see PIECES in walkup.js)
-const STOCK = { counter: [20, .75, 1.3, .5, 3.1, 1.0], shelf: [21, -3.0, -.1, -1, -.55, 2.1], rack: [22, 1.65, 2.1, 4.5, 7.3, 1.9], boxes: [23, -4.2, -3.35, -.9, -.1, .62] };
+// what's in it, for both its shape and what's in the way: [piece, x0, x1, z0, z1, height, how high it's drawn, and how high up it starts], as in shopflats.js
+const SEAT = .36, SETS = { a: [22, -3.65, -2.95, 1.9, 2.6], b: [23, -3.65, -2.95, 4.1, 4.8], c: [24, -.9, -.2, 6.3, 7, true] };   // the tables, each between two chairs. true: they're to its left and right
+const chairs = ([, x0, x1, z0, z1, wide]) => { const x = (x0 + x1) / 2, z = (z0 + z1) / 2, h = SEAT / 2, o = .68; return [-1, 1].map((d) => wide ? [x + d * o - h, x + d * o + h, z - h, z + h, d, 0] : [x - h, x + h, z + d * o - h, z + d * o + h, 0, d]); };
+const STOCK = { counter: [20, .2, .8, .4, 4.4, 1.0, 1.5], bar: [21, 1.5, 1.96, .4, 4.2, .95, 1.55], mugs: [29, 1.78, 2.1, .6, 4, 2, 2, 1.62], couch: [25, -3.95, -1.95, -.86, -.04, .48, 1], low: [26, -3.4, -2.5, .42, .92, .42, .6], plant: [28, 1.35, 1.95, 6.6, 7.2, 1.7] };
 
 export const tenementSolid = (() => {
   const list = [], F = FRONT, lift = (y) => y === undefined ? undefined : y + PAVEMENT;
@@ -33,7 +35,9 @@ export const tenementSolid = (() => {
   wall(-HALF, HALF, BACK, F, ROOF, SHOP.top); add(-HALF, HALF, BACK, F, .035);
   // the ground floor, round the shop, and what's in it
   wall(-HALF, HALF, BACK, SHOP.back); wall(SHOP.right, HALF, BACK, F); wall(-HALF, T - HALF, BACK, F); wall(-HALF, a, F - T, F); wall(b, HALF, F - T, F); wall(a, b, F - T, F, LOW, ENTRY.h);
-  for (const [n, x0, x1, z0, z1, h] of Object.values(STOCK)) { const p = wall(x0, x1, z0, z1, h); p[9] = n; p[10] = lift(h + (n === 23 ? .45 : 0)); }
+  const piece = (n, x0, x1, z0, z1, h, drawn = h, low) => { const p = wall(x0, x1, z0, z1, h, low); p[9] = n; p[10] = lift(drawn); };
+  for (const it of Object.values(STOCK)) piece(...it); for (const it of Object.values(SETS)) { piece(...it.slice(0, 5), .76, 1); for (const c of chairs(it)) piece(it[0], ...c.slice(0, 4), .48, .95); }
+  list.home = [[T - HALF, SHOP.right, SHOP.back, F - T, lift(0), lift(SHOP.top)]];   // the camera goes through its walls
   add(-HALF - OUT, SHOP.x + .1, F, F + OUT, 2.78, 2.1, 2.34); add(SHOP.z - .1, F, 0, OUT, 2.78, 2.1, 2.34, { x: -HALF, z: 0, turn: -Math.PI / 2 });   // the awning
   add(-HALF - OVER, HALF, F - .5, F + OVER, TOP, TOP - 1); add(-HALF - OVER, -HALF + .5, BACK, F, TOP, TOP - 1); add(HALF - .3, HALF, BACK, F, TOP, ROOF); add(-HALF, HALF, BACK, BACK + .3, TOP, ROOF);
   add(-1, 1.4, -3.4, -.9, ROOF + 2.3, ROOF); add(2.6, 3.8, 2.2, 3.4, ROOF + 1.6, ROOF); add(-1.6, .8, 2.6, 4.8, ROOF + .75, ROOF);
@@ -164,8 +168,8 @@ export function tenementGeometry({ seed = 1 } = {}) {
     bay(front, edge + .22, W, 3); for (const x of [edge + .13, W]) post(front, x);
     bay(side, SHOP.z, 4.45, 3); bay(side, 4.67, F - .36, 3); for (const x of [SHOP.z, 4.56]) post(side, x);
     box(front, C.shop, L + .36, edge + .02, ENTRY.h, H, -T, .06, .02); lit(4.5, () => box(front, C.cream, ENTRY.x - .52, ENTRY.x + .52, ENTRY.h + .12, H - .08, .06, .075, .015)); box(front, C.stoneDark, L + .36, edge + .02, -.4, .04, -T, .3, .02);
-    // the sign, left blank: a black board in a stone frame along both sides
-    for (const [m, a, b] of [[front, L - .12, W + .14], [side, SHOP.z - .14, F + .12]]) { box(m, C.stone, a, b, 2.82, 3.62, 0, .2, -.05); box(m, C.shop, a + .1, b - .1, 2.92, 3.52, .2, .235, .012); }
+    // the sign: a black board in a stone frame along both sides
+    for (const [m, a, b] of [[front, L - .12, W + .14], [side, SHOP.z - .14, F + .12]]) { box(m, C.stone, a, b, 2.82, 3.62, 0, .2, -.05); box(m, C.shop, a + .1, b - .1, 2.92, 3.52, .2, .235, .012); lettering(kit, put(m, (a + b) / 2 - (m === front ? .55 : 0), 0, 0), 'COFFEE', .38, C.cream, 3.03, .235); }
 
     // the awning: black cloth down one side, round the corner and along the front. line: [x, z, and which way is out]
     const line = [[L, SHOP.z - .1, -1, 0], [L, F, -1, 1], [W + .1, F, 0, 1]];
@@ -182,9 +186,9 @@ export function tenementGeometry({ seed = 1 } = {}) {
     }
     for (const [x, z, a, b] of [line[0], line[2]]) { const p = [[x, 2.75, z], [x + a * OUT, 2.31, z + b * OUT], [x + a * OUT, 2.1, z + b * OUT], [x, 2.6, z]]; quad(C.clothLight, ...p); quad(C.clothLight, ...p.reverse()); }
 
-    // ---- inside: a plain room, lit, with nothing in it yet but a counter, empty shelves and some boxes ----
+    // ---- inside ----
     const tone = (kind) => kind + (kit.piece ? .6 + kit.piece * .01 : .5), inside = (hex, x0, x1, y0, y1, z0, z1, ink = 0) => { kit.light = tone(3); box(null, hex, x0, x1, y0, y1, z0, z1, ink); kit.light = 0; };
-    const plaster = 0xf3d9a4, low = 0x8a7bc0, dark = 0x3a2450, wood = 0xd0935a, X0 = L + T, X1 = SHOP.right, Z0 = SHOP.back, Z1 = F - T, Y = SHOP.top;
+    const plaster = 0xf3d9a4, low = 0x2f7f78, dark = 0x3a2450, wood = 0xd0935a, X0 = L + T, X1 = SHOP.right, Z0 = SHOP.back, Z1 = F - T, Y = SHOP.top;
     inside(wood, L + .02, X1, -.2, .035, Z0, F - .02); for (let x = X0 + .42; x < X1; x += .42) inside(0xb0733f, x - .012, x + .012, 0, .04, Z0, Z1);   // (just over the slabs of the sidewalk corner, which run in under it)
     inside(plaster, X0 - .02, X1 + .02, Y, Y + .03, Z0, Z1 + .02);
     // its walls, each with a painted lower part: [x0, x1, z0, z1] and which way it faces
@@ -193,12 +197,36 @@ export function tenementGeometry({ seed = 1 } = {}) {
       e(plaster, 0, Y, 0); e(low, 0, 1.05, .012); e(dark, 1.05, 1.1, .03); e(0xfff0cf, 0, .14, .03);
     }
     inside(plaster, X0, X1, H, Y, Z1 - .012, Z1); inside(plaster, X0, X0 + .012, H, Y, SHOP.z - .11, Z1);
-    { const [n, a, b, c, d, h] = STOCK.counter; kit.piece = n; inside(C.shopLight, a, b, 0, h - .07, c, d, -.02); inside(wood, a - .06, b + .04, h - .07, h, c - .04, d + .04, -.02); for (let z = c + .1; z < d - .5; z += .82) inside(low, a - .015, a, .16, h - .2, z, z + .7, -.012); }
-    { const [n, a, b, c, d, h] = STOCK.shelf; kit.piece = n; inside(C.woodDark, a, b, 0, h, c, c + .03); for (const x of [a, (a + b) / 2, b]) inside(C.wood, x - .03, x + .03, 0, h, c, d, -.015); for (let y = .1; y < h; y += .5) inside(C.wood, a, b, y - .05, y, c, d, -.015); inside(C.wood, a - .04, b + .04, h - .05, h, c, d + .03, -.015); }
-    { const [n, a, b, c, d, h] = STOCK.rack; kit.piece = n; inside(C.woodDark, b - .03, b, 0, h, c, d); for (const z of [c, (c + d) / 2, d]) inside(C.wood, a, b, 0, h, z - .03, z + .03, -.015); for (let y = .1; y < h; y += .45) inside(C.wood, a, b, y - .05, y, c, d, -.015); inside(C.wood, a - .03, b, h - .05, h, c - .04, d + .04, -.015); }
-    { const [n, a, b, c, d, h] = STOCK.boxes, card = 0xc98a50, tape = 0xf0cf96; kit.piece = n; inside(card, a, b, 0, h, c, d, -.022); inside(tape, a - .004, b + .004, h - .2, h + .004, (c + d) / 2 - .05, (c + d) / 2 + .05); inside(0xb87842, a + .12, a + .66, h, h + .42, c + .1, c + .6, -.022); inside(tape, a + .34, a + .44, h + .2, h + .424, c + .096, c + .604); }
+    const cup = (hex, x, y, z, r0, r1, h, ink = -.014, kind = 3) => { kit.light = tone(kind); add(new THREE.CylinderGeometry(r1, r0, h, 10).translate(x, y + h / 2, z), hex, null, ink); kit.light = 0; }, orb = (hex, x, y, z, r, ink = -.014) => { kit.light = tone(3); ball(null, hex, x, y, z, r, ink); kit.light = 0; };
+    const mug = (hex, x, y, z) => { cup(hex, x, y, z, .05, .06, .1, -.01); cup(C.woodDark, x, y + .1, z, .048, .048, .006, 0); inside(hex, x - .014, x + .014, y + .025, y + .075, z + .055, z + .09, -.008); };
+    const croissant = (x, y, z) => { for (const [u, v, r] of [[-.1, .03, .04], [-.05, -.01, .055], [0, -.02, .065], [.05, -.01, .055], [.1, .03, .04]]) orb(0xe09a3c, x + v, y + r * .8, z + u, r, -.01); };
+    const use = (it, f) => { kit.piece = it[0]; f(...it.slice(1)); kit.piece = 0; };
+    use(STOCK.counter, (a, b, c, d, h) => {   // the counter, with pastries under a lid and the till
+      inside(C.shopLight, a, b, 0, h - .07, c, d, -.02); inside(wood, a - .06, b + .04, h - .07, h, c - .04, d + .04, -.02); for (let i = 0; i < 5; i++) inside(low, a - .015, a, .16, h - .2, c + .06 + i * .79, c + .75 + i * .79, -.012);
+      inside(C.metal, a + .04, b - .06, h, h + .04, 1.9, 3.3, -.012); inside(C.metal, a + .04, b - .06, h + .4, h + .44, 1.9, 3.3, -.012); for (const x of [a + .04, b - .1]) for (const z of [1.9, 3.26]) inside(C.metal, x, x + .04, h, h + .42, z, z + .04, -.008);
+      for (const z of [2.12, 2.45]) croissant(a + .27, h + .04, z); for (const [z, hex] of [[2.75, 0x5b3322], [2.95, C.red], [3.13, 0xff6fae]]) { cup(0xe8b468, a + .27, h + .04, z, .06, .08, .09, -.01); orb(hex, a + .27, h + .15, z, .08, -.01); }
+      inside(C.metalDark, a + .14, b - .14, h, h + .2, .85, 1.2, -.02); inside(C.sash, a + .28, a + .38, h + .2, h + .42, .85, 1.2, -.02); inside(C.green, a + .38, a + .39, h + .25, h + .37, .9, 1.15);
+      mug(C.cream, a + .25, h, 3.7); mug(C.blue, a + .4, h, 4.05);
+    });
+    use(STOCK.bar, (a, b, c, d, h) => {   // behind it: the espresso machine, two grinders and a drip pot
+      inside(C.shopLight, a, b, 0, h - .06, c, d, -.02); inside(wood, a - .04, b, h - .06, h, c - .04, d + .04, -.02); for (let i = 0; i < 4; i++) inside(low, a - .015, a, .16, h - .18, c + .06 + i * .94, c + .9 + i * .94, -.012);
+      inside(C.red, a + .06, b, h + .08, h + .5, 1.6, 2.7, -.02); inside(C.metal, a + .02, b, h + .5, h + .55, 1.56, 2.74, -.016); inside(C.metalDark, a, b, h, h + .08, 1.62, 2.68, -.014);
+      for (const z of [1.88, 2.42]) { cup(C.metal, a + .04, h + .3, z, .05, .06, .08); inside(C.woodDark, a - .1, a + .04, h + .31, h + .35, z - .02, z + .02, -.01); mug(C.cream, a + .06, h + .08, z); } orb(C.cream, a + .06, h + .43, 2.15, .045);
+      for (const z of [1.05, 1.32]) { inside(C.metalDark, a + .12, a + .34, h, h + .26, z - .1, z + .1, -.016); cup(0x5b3322, a + .23, h + .26, z, .05, .11, .2); }
+      cup(C.metalDark, a + .22, h, 3.3, .15, .15, .05); cup(0x5b3322, a + .22, h + .05, 3.3, .13, .1, .2); inside(C.metalDark, a + .16, a + .28, h + .25, h + .3, 3.24, 3.36, -.012); for (let i = 0; i < 4; i++) cup(C.cream, a + .22, h + i * .07, 3.75, .06, .075, .1, -.01);
+    });
+    use(STOCK.mugs, (a, b, c, d, h, drawn, y) => { inside(wood, a, b, y, y + .06, c, d, -.015); for (let i = 0; i < 9; i++) if (i % 4 === 3) { inside(C.woodDark, a + .06, b - .04, y + .06, y + .36, c + .08 + i * .37, c + .32 + i * .37, -.012); inside(C.yellow, a + .05, a + .06, y + .14, y + .26, c + .12 + i * .37, c + .28 + i * .37); } else mug([C.red, C.cream, C.blue, C.yellow, C.green][i % 5], a + .16, y + .06, c + .2 + i * .37); });
+    use(STOCK.couch, (a, b, c, d, h) => { const m = (a + b) / 2, hex = 0xd8622e; for (const x of [a + .08, b - .16]) for (const z of [c + .06, d - .14]) inside(C.woodDark, x, x + .08, 0, .14, z, z + .08); inside(hex, a, b, .12, .3, c, d, -.02); inside(hex, a, b, .3, 1, c, c + .24, -.02); for (const x of [a, b - .2]) inside(hex, x, x + .2, .3, .68, c, d + .02, -.02); for (const [x0, x1] of [[a + .2, m], [m, b - .2]]) inside(0xf0843a, x0 + .01, x1 - .01, .3, h, c + .24, d + .03, -.018); });
+    use(STOCK.low, (a, b, c, d, h) => { inside(wood, a, b, h - .07, h, c, d, -.018); for (const x of [a + .05, b - .12]) for (const z of [c + .05, d - .12]) inside(C.woodDark, x, x + .07, 0, h - .07, z, z + .07, -.01); mug(C.yellow, a + .25, h, (c + d) / 2); inside(C.blue, b - .4, b - .12, h, h + .05, c + .12, c + .38, -.01); });
+    use(STOCK.plant, (a, b, c, d) => { const x = (a + b) / 2, z = (c + d) / 2; cup(C.red, x, 0, z, .17, .25, .4); cup(C.woodDark, x, .4, z, .04, .03, .6); for (const [u, y, w, r] of [[0, 1.4, 0, .3], [-.13, 1.08, .08, .21], [.13, 1.12, -.06, .21]]) orb(C.greenDark, x + u, y, z + w, r, -.02); });
+    for (const it of Object.values(SETS)) use(it, (a, b, c, d) => {
+      const x = (a + b) / 2, z = (c + d) / 2; cup(C.shop, x, 0, z, .2, .05, .7); cup(wood, x, .7, z, .37, .37, .06, -.018); mug(it[0] % 2 ? C.red : C.cream, x - .1, .76, z + .06);
+      for (const [x0, x1, z0, z1, dx, dz] of chairs(it)) { for (const u of [x0 + .02, x1 - .07]) for (const v of [z0 + .02, z1 - .07]) inside(C.woodDark, u, u + .05, 0, .42, v, v + .05); inside(C.wood, x0, x1, .42, .48, z0, z1, -.016); inside(C.wood, dx > 0 ? x1 - .05 : x0, dx < 0 ? x0 + .05 : x1, .48, .95, dz > 0 ? z1 - .05 : z0, dz < 0 ? z0 + .05 : z1, -.016); }
+    });
+    // the menu, in chalk above the mugs
+    inside(C.woodDark, X1 - .05, X1, 2.2, 2.96, .6, 4, -.02); inside(0x1d3a34, X1 - .06, X1 - .05, 2.25, 2.91, .66, 3.94); for (let k = 0; k < 2; k++) for (let i = 0; i < 3; i++) { const z = .85 + k * 1.6, y = 2.74 - i * .19; inside(C.cream, X1 - .07, X1 - .06, y, y + .05, z, z + .75 - (i + k) % 2 * .15); inside(C.yellow, X1 - .07, X1 - .06, y, y + .05, z + .95, z + 1.15); }
     kit.piece = 0;
-    for (const [x, z] of [[-1.1, 5.4], [-1.1, 1.6]]) { box(null, INK, x - .012, x + .012, 2.72, Y, z - .012, z + .012, 0); kit.light = 3.5; add(new THREE.CylinderGeometry(.08, .3, .2, 10).translate(x, 2.64, z), C.shopLight, null, -.02); kit.light = 4.5; ball(null, C.yellow, x, 2.54, z, .11, 0); kit.light = 0; }
+    for (const [x, z] of [[-1.1, 5.4], [-1.1, 1.6], [.5, 2.6]]) { kit.light = 0; box(null, INK, x - .012, x + .012, 2.72, Y, z - .012, z + .012, 0); kit.light = 3.5; add(new THREE.CylinderGeometry(.08, .3, .2, 10).translate(x, 2.64, z), C.shopLight, null, -.02); kit.light = 4.5; ball(null, C.yellow, x, 2.54, z, .11, 0); kit.light = 0; }
   }
 
   // ---- the front door of the flats, under the fire escape ----
