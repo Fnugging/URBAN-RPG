@@ -31,13 +31,22 @@ export function createPlayer(scene, camera, solids, keys) {
   root.visible = false; scene.add(root, dark, darkWell);
   const unpeek = () => { peek.on.value.fill(0); peek.alone.value = peek.above.value = peek.walls.value = 0; dark.visible = darkWell.visible = false; };
   // facing: which way is ahead for him. off: how far his body is turned from that, to strafe. heading: where his body points, catching up with both
-  // whether he's at the foot of a house's stairs with both him and the camera facing up them
-  const atFoot = (well, low, over) => {
-    const along = well.x1 - well.x0 < well.z1 - well.z0 ? 'z' : 'x', across = along === 'z' ? 'x' : 'z', a0 = well[along + '0'], a1 = well[along + '1'], mid = (well[across + '0'] + well[across + '1']) / 2;
-    if (y > low.bottom + 1.2 || at[across] < well[across + '0'] - .4 || at[across] > well[across + '1'] + .4) return false;
-    const top = (v) => along === 'z' ? solids.floor(mid, v, over.bottom) : solids.floor(v, mid, over.bottom), up = top(a0 + .4) > top(a1 - .4) ? -1 : 1, foot = up < 0 ? a1 : a0;   // which way they go up
-    const way = (angle) => up * (along === 'z' ? Math.cos(angle) : Math.sin(angle)), enough = view.open > 0 ? .55 : .75;
-    return (at[along] - foot) * up > -.3 && (at[along] - foot) * up < 2.3 && way(facing) > enough && way(view.yaw + Math.PI) > enough;
+  // Which walls show at home, the same in every building:
+  //   1. whatever is between the camera and the room he's in is cut away, always   2. the room's other walls stay, always
+  //   3. from downstairs, the upper floor's far walls show while the camera faces the stairs, wherever he is, and otherwise nothing up there does
+  //   4. on the stairs, from the first step, and upstairs, the upper floor always shows
+  // The stairs themselves never fade. facesStairs: whether the camera faces them, going by the nearest part of them to him
+  const facesStairs = (well, low, over) => {
+    if (!well.steps) {   // where the steps are: the opening over them goes on past the first one
+      const along = well.x1 - well.x0 < well.z1 - well.z0 ? 'z' : 'x', across = along === 'z' ? 'x' : 'z', mid = (well[across + '0'] + well[across + '1']) / 2, steps = { ...well };
+      const flat = (v) => (along === 'z' ? solids.floor(mid, v, over.bottom) : solids.floor(v, mid, over.bottom)) < low.bottom + .1;
+      let a = (well[along + '0'] + well[along + '1']) / 2, b = a;   // from the middle of the steps out to both ends
+      while (a > well[along + '0'] && !flat(a - .1)) a -= .1;
+      while (b < well[along + '1'] && !flat(b + .1)) b += .1;
+      well.steps = Object.assign(steps, { [along + '0']: a, [along + '1']: b });
+    }
+    const s = well.steps, dx = THREE.MathUtils.clamp(at.x, s.x0, s.x1) - at.x, dz = THREE.MathUtils.clamp(at.z, s.z0, s.z1) - at.z;
+    return -(dx * Math.sin(view.yaw) + dz * Math.cos(view.yaw)) > Math.hypot(dx, dz) * (view.walls ? .6 : .7);   // (a little further round before it changes back, so that it can't waver)
   };
   const turnBy = (a) => { facing += a; heading += a; view.yaw += a; };
   const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -182,7 +191,7 @@ export function createPlayer(scene, camera, solids, keys) {
       // From the ground floor nothing upstairs is there at all, and the camera can go up as far as it likes. A house with its stairs in it is all one room:
       // as soon as he steps onto them the upper floor comes into view, from the bottom up. opened: how far, 0 to 1
       // (or stands at the foot of them, facing up)
-      const middle = well && (low.top + over.bottom) / 2, climbs = well && (eye.y >= middle || atFoot(well, low, over) || y > low.bottom + .1 && !air && at.x > well.x0 && at.x < well.x1 && at.z > well.z0 && at.z < well.z1 || air && view.open > 0 && !stairs) ? 1 : 0;
+      const middle = well && (low.top + over.bottom) / 2, climbs = well && (eye.y >= middle || y > low.bottom + .1 && !air && at.x > well.x0 && at.x < well.x1 && at.z > well.z0 && at.z < well.z1 || air && view.open > 0 && !stairs) ? 1 : 0;
       view.open = !well ? 0 : !landed ? climbs : climbs ? Math.min(1, view.open + dt / .7) : Math.max(0, view.open - dt / .7);
       const part = (a, b) => THREE.MathUtils.smoothstep(view.open, a, b), opened = part(0, 1);
       const inside = !home ? home : well ? { ...low, top: opened ? over.bottom + .02 + (over.top - over.bottom - .02) * opened : low.top } : home.rooms[home.room];
@@ -223,7 +232,7 @@ export function createPlayer(scene, camera, solids, keys) {
       // the upper floor itself is only there while it isn't between the two of them: not with him still under it and the camera over it, out in the room
       if (well) { const c = camera.position, beside = Math.max(well.x0 - c.x, c.x - well.x1, well.z0 - c.z, c.z - well.z1) > 0, there = opened > 0 && !(eye.y < middle && beside && c.y > low.top - .5) ? 1 : 0; view.slab = !landed ? there : THREE.MathUtils.clamp((view.slab || 0) + (there ? 1 : -1) * dt / .3, 0, 1); }
       peek.above.value = well ? peek.on.value[0] : 0; if (well) { peek.wellLo.value.set(Math.max(low.x0, well.x0 - .5), inside.top + .04, Math.max(low.z0, well.z0 - .5)); peek.wellHi.value.set(Math.min(low.x1, well.x1 + .5), Math.max(inside.top + .05, over.bottom + 1.6), Math.min(low.z1, well.z1 + .5)); peek.slab.value.set(low.top + .005, over.bottom + .03, view.slab); }
-      if (well) { const away = Math.hypot(Math.max(0, well.x0 - at.x, at.x - well.x1), Math.max(0, well.z0 - at.z, at.z - well.z1)), there = away < (view.walls ? 3.6 : 3.2) && camera.position.y > low.top ? 1 : 0; peek.top.value = over.top; view.walls = !landed ? there : THREE.MathUtils.clamp((view.walls || 0) + (there ? 1 : -1) * dt / .3, 0, 1); }
+      if (well) { const there = (view.open > 0 || facesStairs(well, low, over)) && camera.position.y > low.top ? 1 : 0; peek.top.value = over.top; view.walls = !landed ? there : THREE.MathUtils.clamp((view.walls || 0) + (there ? 1 : -1) * dt / .3, 0, 1); }
       peek.walls.value = well ? view.walls * peek.above.value : 0;
       darkWell.visible = peek.above.value > .01;
       const { x: cx, y: cy, z: cz } = camera.position, shut = home && (cy > inside.top || cx < inside.x0 || cx > inside.x1 || cz < inside.z0 || cz > inside.z1) ? 1 : 0; peek.alone.value = !home ? 0 : Math.abs(shut - peek.alone.value) < .01 ? shut : peek.alone.value + (shut - peek.alone.value) * ease(12); dark.visible = peek.alone.value > 0;

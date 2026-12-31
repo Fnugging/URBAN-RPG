@@ -155,7 +155,7 @@ objMat.onBeforeCompile = (s) => {
     if (peekWalls > .01 && !stair && !up) {
       vec2 q = mod(floor(gl_FragCoord.xy), 4.), h = floor(q / 2.), l = mod(q, 2.); vec3 ray = vPlace - eye;
       if (peekWalls > (4. * mod(2. * l.x + 3. * l.y, 4.) + mod(2. * h.x + 3. * h.y, 4.) + .5) / 16.) {
-        if (vPlace.y > wall1.y && all(greaterThan(vPlace.xz, wall0.xz - 1.6)) && all(lessThan(vPlace.xz, wall1.xz + 1.6))) { if (vPlace.y >= peekTop - .02) hidden = 1.; else if (!farWall) discard; up = true; }
+        if (vPlace.y > wall1.y && all(greaterThan(vPlace.xz, wall0.xz - 1.6)) && all(lessThan(vPlace.xz, wall1.xz + 1.6))) { if (vPlace.y >= peekTop - .02) { if (peekUpper(ray) > 1. + .01 / length(ray)) discard; hidden = 1.; } else if (!farWall) discard; up = true; }
         else if ((any(lessThan(vPlace.xz, wall0.xz)) || any(greaterThan(vPlace.xz, wall1.xz))) && peekUpper(ray) > 1. - .01 / length(ray)) discard;
       }
     }
