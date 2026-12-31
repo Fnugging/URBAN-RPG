@@ -7,12 +7,11 @@
 // The shop can be walked into, and is one big room, empty for now. The fire escape can be climbed from floor to floor, and by a ladder over the cornice to the roof.
 import * as THREE from 'three';
 import { shapes, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
+import { escapeSolid, escapeShape } from './escape.js';
 
 export const LOFT_WIDTH = 9.05;
 const HALF = LOFT_WIDTH / 2, FRONT = 8.2, BACK = -5, DEEP = -1;
 const FLOORS = [3.8, 6.9, 10, 13.1], RISE = 3.1, LOW = 3.7, ROOF = 17.2, TOP = 17.5, OVER = .75, COLUMNS = [-2.75, 0, 2.75], HIGH = 1.95, HIGH_TOP = 1.75;
-// the fire escape: as in shopflats.js, but its stairs go up to the left
-const LONG = 2.2, LANE = 1.4, DEPTH = LANE + 1.1, STAIR = 1.3, TREADS = 10, GO = STAIR * 2 / 9, LADDER_X = -1.85;
 // the shop: the height of its floor and of the loading step outside, how far that stands out, the top of its windows, its ceiling, and its walls
 const G = .3, STEP_OUT = 1, HEAD = 2.95, CEIL = 3.35, ROOM = .2, END = 4.3, BACKWALL = .9, BOXED = 7.2, POST = .17;
 const DOOR = { w: 1.3, h: 2.15 };
@@ -35,15 +34,8 @@ const solids = LOOKS.map((L) => {
   wall(-END, mid - DOOR.w / 2, F - ROOM, F); wall(mid + DOOR.w / 2, B, F - ROOM, F); wall(mid - DOOR.w / 2, mid + DOOR.w / 2, F - ROOM, F, LOW, G + DOOR.h);
   add(-HALF, HALF, F - .5, F + OVER, TOP, TOP - .8); add(-HALF, HALF, BACK, BACK + .3, TOP, ROOF); add(-3.6, -1.2, -3.4, -.9, ROOF + 2.3, ROOF); add(2.4, 3.6, 1.2, 2.4, ROOF + 1.6, ROOF);
   FLOORS.forEach((y) => { for (const x of COLUMNS) add(x - .78, x + .78, F, F + .26, y + .6, y + .42); });
-  const D = DEPTH, S = STAIR, put = (x0, x1, z0, z1, top, bottom) => add(E - x1, E - x0, F + z0, F + z1, top, bottom);   // (turned round, left for right)
-  FLOORS.forEach((y, i) => {
-    if (!i) put(-LONG, LONG, 0, D, y, y - .1);
-    else { put(-LONG, LONG, 0, LANE, y, y - .1); put(-LONG, -S, LANE, D, y, y - .1); put(S - .02, LONG, LANE, D, y, y - .1); }
-    if (i < FLOORS.length - 1) for (let k = 1; k < TREADS; k++) { const x = -S + (k - 1) * GO, h = y + k * RISE / TREADS; put(x, x + GO, LANE + .04, D, h, h - .3); }
-    put(-LONG, LONG, D - .06, D + .02, y + .95, y - .1);
-    for (const s of [-1, 1]) put(s * LONG - .04, s * LONG + .04, 0, D, y + .95, y - .1);
-  });
-  list.ladders = [{ x: E - LADDER_X, z: F + OVER + .16, turn: 0, bottom: lift(FLOORS[FLOORS.length - 1]), top: lift(TOP) }];
+  const [lx, lz] = escapeSolid((x0, x1, z0, z1, top, bottom) => add(x0, x1, F + z0, F + z1, top, bottom), { middle: E, floors: FLOORS, rise: RISE, over: OVER });
+  list.ladders = [{ x: lx, z: F + lz, turn: 0, bottom: lift(FLOORS[FLOORS.length - 1]), top: lift(TOP) }];
   list.home = [[-END, END, BACKWALL, F - ROOM, lift(G), lift(CEIL)]];   // the camera goes through its walls
   list.doors = [{ x: mid, z: F - ROOM / 2, turn: 0, way: -1, y: lift(G), w: DOOR.w, h: DOOR.h, color: L.woodLight, dark: L.wood, window: true }];
   return list;
@@ -105,33 +97,7 @@ export function loftGeometry({ seed = 1 } = {}) {
   { const m = at(-2.4, ROOF, -.9); box(m, L.door, -.5, .5, 0, 1.85, 0, .06); ball(m, C.gold, .32, .9, .1, .07); }
   box(null, L.dark, 2.4, 3.6, ROOF, ROOF + 1.45, 1.2, 2.4, -.05); box(null, L.stoneDark, 2.3, 3.7, ROOF + 1.45, ROOF + 1.6, 1.1, 2.5, -.04);
 
-  // ---- the fire escape: drawn with its stairs going up along +x, about its own middle, then turned round left for right ----
-  {
-    const D = DEPTH, S = STAIR, [E, hex, pale] = L.escape, X = (x) => E - x;
-    const iron = (x0, x1, y0, y1, z0, z1, c = hex) => box(front, c, X(x1), X(x0), y0, y1, z0, z1, -.014);
-    const flat = (points, z0, z1, c = hex) => slab(front, c, points.map(([x, y]) => [X(x), y]).reverse(), z0, z1, -.014);
-    const slats = (x0, x1, z0, z1, y) => { for (let z = z0 + .05; z < z1 - .02; z += .15) iron(x0, x1, y - .06, y, z, z + .085, pale); for (const x of [x0, x1 - .06]) iron(x, x + .06, y - .12, y - .02, z0, z1); };
-    FLOORS.forEach((y, i) => {
-      if (!i) slats(-LONG, LONG, .15, D, y); else { slats(-LONG, LONG, .15, LANE, y); slats(-LONG, -S, LANE, D, y); slats(S, LONG, LANE, D, y); }
-      for (const k of [.12, .52, .9]) { iron(-LONG, LONG, y + k, y + k + .055, D - .05, D + .01); for (const d of [-1, 1]) iron(d * LONG - .03, d * LONG + .03, y + k, y + k + .055, 0, D); }
-      for (let k = 0; k <= 16; k++) { const x = -LONG + .025 + (LONG * 2 - .05) * k / 16; iron(x - .02, x + .02, y - .1, y + .92, D - .04, D); }
-      for (const d of [-1, 1]) for (let k = 0; k <= 9; k++) { const z = .025 + (D - .05) * k / 9; iron(d * LONG - .02, d * LONG + .02, y - .1, y + .92, z - .02, z + .02); }
-      iron(-LONG, LONG, y - .13, y - .02, D - .06, D + .02);
-      const drop = i ? .85 : .3, a = i ? 0 : .3;   // its brackets
-      for (const d of [-1, 1]) slab(put(front, X(d * (LONG - .3)) + .035, y - .1, 0, -Math.PI / 2), hex, [[a, -drop], [a + .1, -drop], [D - .1, -.06], [D - .1, 0], [0, 0]], 0, .07, -.02);
-      if (i === FLOORS.length - 1) return;
-      const up = (x) => (x + S) / (S * 2) * RISE * .97;
-      for (const w of [LANE + .06, D - .1]) { flat([[-S, y - .06], [-S + .22, y - .06], [S, y + up(S) - .24], [S, y + up(S)]], w, w + .05); flat([[-S + .3, y + up(-S + .3) + .72], [S - .3, y + up(S - .3) + .72], [S - .3, y + up(S - .3) + .78], [-S + .3, y + up(-S + .3) + .78]], w, w + .04); }
-      for (let k = 1; k < TREADS; k++) { const x = -S + (k - 1) * GO, h = y + k * RISE / TREADS; iron(x, x + GO, h - .05, h, LANE + .07, D - .07, pale); }
-    });
-    // the ladders: one pulled up out of reach of the pavement, and one over the cornice
-    const ladder = (z, y0, y1, over) => {
-      const m = put(front, X(LADDER_X), 0, z);
-      for (const d of [-.27, .27]) { box(m, hex, d - .03, d + .03, y0, y1 + .85, -.03, .03, -.018); box(m, hex, d - .03, d + .03, y1 + .8, y1 + .86, -over, .03, -.018); box(m, hex, d - .03, d + .03, y1, y1 + .84, -over - .03, -over + .03, -.018); }
-      for (let y = y0 + .25; y < y1; y += .33) box(m, pale, -.27, .27, y - .025, y + .025, -.025, .025, -.014);
-    };
-    ladder(DEPTH + .1, FLOORS[0] - .5, FLOORS[0] + 1.9, .06); ladder(OVER + .16, FLOORS[FLOORS.length - 1], TOP, .7);
-  }
+  escapeShape(kit, front, { middle: L.escape[0], floors: FLOORS, rise: RISE, top: TOP, over: OVER, colors: L.escape.slice(1) });
 
   // ---- the shopfront: iron posts, and between them a window, the shop's door and the front door of the flats ----
   {

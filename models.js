@@ -21,6 +21,8 @@ import { clapboardGeometry, clapboardSolid } from './clapboard.js';
 import { walkupGeometry, walkupSolid, WALKUP_WIDTH } from './walkup.js';
 import { shopflatsGeometry, shopflatsSolid, SHOPFLATS_WIDTH } from './shopflats.js';
 import { loftGeometry, loftSolid, LOFT_WIDTH } from './lofts.js';
+import { cornerflatsGeometry, cornerflatsSolid } from './cornerflats.js';
+import { rowhouseGeometry, rowhouseSolid } from './rowhouse.js';
 import { tenementGeometry, tenementSolid, TENEMENT_WIDTH } from './tenement.js';
 import { cornerGeometry, cornerSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, sidewalkEndGeometry, sidewalkEndSolid, lampSolid, signGeometry, manholeGeometry, manholeSolid } from './street.js';
 import { alleyWallGeometry, alleyWallSolid, alleyFenceGeometry, alleyFenceSolid, tallFenceSolid } from './alley.js';
@@ -44,11 +46,14 @@ export const MODELS = {
   roundBrownstone: { name: 'Brown brick brownstone', category: 'Buildings', search: 'house row townhouse stoop new york fence gate round bay bow iron', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: roundBrownstoneSolid, build: (o) => brownstoneGeometry({ ...o, round: true }) },
   roundBrownstoneMirrored: { name: 'Brown brick brownstone, mirrored', category: 'Buildings', search: 'house row townhouse stoop new york fence gate round bay bow iron opposite flipped', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: mirroredSolid(roundBrownstoneSolid), build: mirrored((o) => brownstoneGeometry({ ...o, round: true })) },
   townhouse: { name: 'Townhouse', category: 'Buildings', search: 'house row brick flat stoop iron railing new york greek', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: townhouseSolid, build: townhouseGeometry },
+  townhouseMirrored: { name: 'Townhouse, mirrored', category: 'Buildings', search: 'house row brick flat stoop iron railing new york greek opposite flipped', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: mirroredSolid(townhouseSolid), build: mirrored(townhouseGeometry) },
+  rowhouse: { name: 'Little red house', category: 'Buildings', search: 'house row narrow small two storey painted brick gap', rooted: true, join: { townhouse: [[5.7, 0], [-5.7, 0]] }, solid: rowhouseSolid, build: rowhouseGeometry },
   clapboard: { name: 'Clapboard house', category: 'Buildings', search: 'house row blue wood siding shabby old stoop fence', rooted: true, row: WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: clapboardSolid, build: clapboardGeometry },
   walkup: { name: 'Corner walkup', category: 'Buildings', search: 'apartment tenement bodega deli shop fire escape home brick', rooted: true, join: { brownstone: [[(WIDTH + WALKUP_WIDTH) / 2, 0]] }, solid: walkupSolid, build: walkupGeometry },
   tenement: { name: 'Corner tenement', category: 'Buildings', search: 'apartment corner shop store awning fire escape brick sandstone arched', rooted: true, join: { brownstoneMirrored: [[-(WIDTH + TENEMENT_WIDTH) / 2, 0]] }, solid: tenementSolid, build: tenementGeometry },
   shopflats: { name: 'Flats over shops', category: 'Buildings', search: 'apartment row shop store storefront awning fire escape brick cornice tenement', rooted: true, row: SHOPFLATS_WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: shopflatsSolid, build: shopflatsGeometry },
   loft: { name: 'Loft building', category: 'Buildings', search: 'apartment warehouse row shop store storefront fire escape brick white painted arched cornice', rooted: true, row: LOFT_WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: loftSolid, build: loftGeometry },
+  cornerflats: { name: 'Corner flats with deli', category: 'Buildings', search: 'apartment corner tower shop store deli awning fire escape brick green cornice', rooted: true, join: { sidewalk: [[0, -8.55]], loft: [[9.475, 0]] }, solid: cornerflatsSolid, build: cornerflatsGeometry },
   sidewalk: { name: 'Sidewalk', category: 'Street', search: 'pavement curb kerb drain slate path', rooted: true, row: WIDTH, join: { brownstone: [[0, 8.55]], brownstoneMirrored: [[0, 8.55]], townhouse: [[0, 8.55]], roundBrownstone: [[0, 8.55]], roundBrownstoneMirrored: [[0, 8.55]] }, solid: sidewalkSolid, build: sidewalkGeometry },
   sidewalkCut: { name: 'Sidewalk with curb cut', category: 'Street', search: 'pavement kerb ramp slope end', rooted: true, join: { sidewalk: [[-WIDTH, 0]] }, solid: sidewalkCutSolid, build: (o) => sidewalkGeometry({ ...o, cut: true }) },
   sidewalkCutMirrored: { name: 'Sidewalk with curb cut, mirrored', category: 'Street', search: 'pavement kerb ramp slope end opposite flipped', rooted: true, join: { sidewalk: [[WIDTH, 0]] }, solid: mirroredSolid(sidewalkCutSolid), build: mirrored((o) => sidewalkGeometry({ ...o, cut: true })) },
@@ -61,8 +66,9 @@ export const MODELS = {
   yardWall: { name: 'Short brick wall', category: 'Street', search: 'low garden yard brownstone fence brown', rooted: true, solid: yardWallSolid, build: yardWallGeometry },
   manhole: { name: 'Manhole cover', category: 'Street', search: 'sewer drain lid iron hole road', rooted: true, solid: manholeSolid, build: manholeGeometry },
   lamp: { name: 'Street lamp', category: 'Street', search: 'light lamppost lantern', rooted: true, join: { sidewalk: [[-3.5, 2.8], [3.5, 2.8]] }, reach: 1.8, solid: lampSolid, build: lampGeometry },
-  signAcorn: { name: 'Street signs, Acorn Place and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], build: () => signGeometry({ along: 'ACORN PL', across: 'CARP ST' }) },
-  signMaple: { name: 'Street signs, Maple Place and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], build: () => signGeometry({ along: 'MAPLE PL', across: 'CARP ST' }) },
+  // (these two streets were called Acorn Place and Maple Place at first: the signs' own keys stay as they were, so that maps saved before still have them)
+  signAcorn: { name: 'Street signs, Maple Place and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], build: () => signGeometry({ along: 'MAPLE PL', across: 'CARP ST' }) },
+  signMaple: { name: 'Street signs, Mustard Place and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], build: () => signGeometry({ along: 'MUSTARD PL', across: 'CARP ST' }) },
 };
 
 // category -> its models' keys, as the World Builder lists them
