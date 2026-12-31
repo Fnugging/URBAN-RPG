@@ -4,24 +4,25 @@
 import * as THREE from 'three';
 
 // half its length, how wide the lane along the wall and the whole of it are, its stairs, and where its ladders are (all before it's turned round, left for right)
-const LONG = 2.2, LANE = 1.4, DEPTH = LANE + 1.1, STAIR = 1.3, TREADS = 10, GO = STAIR * 2 / 9, LADDER_X = -1.85;
+const LONGEST = 2.2, LANE = 1.4, DEPTH = LANE + 1.1, STAIR = 1.3, TREADS = 10, GO = STAIR * 2 / 9;
 
-// middle: where along the wall it is. floors: the heights of its balconies, `rise` apart. top, over: the height of the cornice, and how far it stands out
+// middle: where along the wall it is. long: half its length, if that isn't the usual. floors: the heights of its balconies, `rise` apart. top, over: the height of the cornice, and how far it stands out
 // What can be stood on: add(x0, x1, z0, z1, top, bottom) is given each box. Gives where its ladder to the roof is, [x, z]
-export function escapeSolid(add, { middle, floors, rise, over }) {
+export function escapeSolid(add, { middle, floors, rise, over, long: LONG = LONGEST }) {
   const D = DEPTH, S = STAIR, put = (x0, x1, ...rest) => add(middle - x1, middle - x0, ...rest);
   floors.forEach((y, i) => {
     if (!i) put(-LONG, LONG, 0, D, y, y - .1);
     else { put(-LONG, LONG, 0, LANE, y, y - .1); put(-LONG, -S, LANE, D, y, y - .1); put(S - .02, LONG, LANE, D, y, y - .1); }   // (a hole over the flight that comes up to it)
-    if (i < floors.length - 1) for (let k = 1; k < TREADS; k++) { const x = -S + (k - 1) * GO, h = y + k * rise / TREADS; put(x, x + GO, LANE + .04, D, h, h - .3); }
+    if (i < floors.length - 1) for (let k = 1; k < TREADS; k++) { const x = -S + (k - 1) * GO, h = y + k * rise / TREADS; put(x, x + GO, LANE + .04, D, h, h - .1); }   // (thin, or he bumps his head on the next flight on the way down)
     put(-LONG, LONG, D - .06, D + .02, y + .95, y - .1);
-    for (const s of [-1, 1]) put(s * LONG - .04, s * LONG + .04, 0, D, y + .95, y - .1);
+    for (const s of [-1, 1]) put(s * LONG - .04, s * LONG + .04, 0, D, y + 1.25, y - .1);   // (a bit higher than they look, so that nobody runs down the stairs and straight over them)
   });
-  return [middle - LADDER_X, over + .16];
+  return [middle + LONG - .35, over + .16];
 }
 
 // frame: where the wall is. colors: the iron, and the lighter slats and steps. bowed: railings with a belly to them
-export function escapeShape(kit, frame, { middle, floors, rise, top, over, colors: [hex, pale], bowed = false }) {
+export function escapeShape(kit, frame, { middle, floors, rise, top, over, colors: [hex, pale], bowed = false, long: LONG = LONGEST }) {
+  const LADDER_X = .35 - LONG, bars = Math.round(LONG / LONGEST * 16);
   const { box, slab, at } = kit, D = DEPTH, S = STAIR, X = (x) => middle - x, put = (x, y, z, turn = 0) => new THREE.Matrix4().multiplyMatrices(frame, at(x, y, z, turn));
   const iron = (x0, x1, y0, y1, z0, z1, c = hex) => box(frame, c, X(x1), X(x0), y0, y1, z0, z1, -.014);
   const flat = (points, z0, z1, c = hex) => slab(frame, c, points.map(([x, y]) => [X(x), y]).reverse(), z0, z1, -.014);
@@ -29,9 +30,9 @@ export function escapeShape(kit, frame, { middle, floors, rise, top, over, color
   floors.forEach((y, i) => {
     if (!i) slats(-LONG, LONG, .15, D, y); else { slats(-LONG, LONG, .15, LANE, y); slats(-LONG, -S, LANE, D, y); slats(S, LONG, LANE, D, y); }
     for (const k of bowed ? [.12, .9] : [.12, .52, .9]) { iron(-LONG, LONG, y + k, y + k + .055, D - .05, D + .01); for (const d of [-1, 1]) iron(d * LONG - .03, d * LONG + .03, y + k, y + k + .055, 0, D); }
-    for (let k = 0; k <= 16; k++) {
-      const x = -LONG + .025 + (LONG * 2 - .05) * k / 16;
-      if (bowed && k % 16) slab(put(X(x) + .02, y, D - .02, -Math.PI / 2), hex, [[0, .14], [.13, .22], [.19, .36], [.12, .56], [0, .9], [.045, .9], [.165, .57], [.235, .36], [.165, .19], [0, .1]].reverse(), 0, .04, -.012);
+    for (let k = 0; k <= bars; k++) {
+      const x = -LONG + .025 + (LONG * 2 - .05) * k / bars;
+      if (bowed && k % bars) slab(put(X(x) + .02, y, D - .02, -Math.PI / 2), hex, [[0, .14], [.13, .22], [.19, .36], [.12, .56], [0, .9], [.045, .9], [.165, .57], [.235, .36], [.165, .19], [0, .1]].reverse(), 0, .04, -.012);
       else iron(x - .02, x + .02, y - .1, y + .92, D - .04, D);
     }
     for (const d of [-1, 1]) for (let k = 0; k <= 9; k++) { const z = .025 + (D - .05) * k / 9; iron(d * LONG - .02, d * LONG + .02, y - .1, y + .92, z - .02, z + .02); }

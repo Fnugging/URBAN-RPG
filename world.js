@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { SHAPERS, reachOf, shape, erode } from './sculpt.js';
 
-export const SIZE = 680, CELL = 4;   // the map's width, and the ground's grid. (The paint covers 1,024 m: see mw, mh below.)
+export const SIZE = 800, CELL = 4;   // the map's width, and the ground's grid. (The paint covers 1,024 m: see mw, mh below.)
 export const BOUNDS = { x0: -SIZE / 2, x1: SIZE / 2, z0: -SIZE / 2, z1: SIZE / 2 };
 
 const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

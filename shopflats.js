@@ -28,17 +28,18 @@ function measure({ wide = SHOPFLATS_WIDTH }) {
 // What's in each, for both its shape and what's in the way: [piece, x0, x1, z0, z1, height, how high it's drawn, and how high up it starts], x being how far it is from the middle of the building.
 // The pieces are numbered as in walkup.js: 26, 29 and 30 are tall, and fade when they're between him and the camera
 export const LOW_PIECES = [24, 25, 27, 28];
+const BAR = { ledge: [24, 2.3, 4.2, 7.34, 7.9, .95, 1.2], seats: [24, 2.3, 4.2, 6.77, 7.13, .66] };   // a tall table in the window, in place of the ledge, and its two stools
 const FURNITURE = (END) => ({   // (low things stand a little off the walls, which are cut away with whatever hangs on them)
-  pizza: { oven: [26, 2.5, END - .16, 1, 1.8, 1.72, 2.2], counter: [25, 2.75, 3.4, 2.6, 6.3, 1, 1.75], table: [27, .4, 1.1, 1.9, 2.6, .76, 1.05], table2: [28, .4, 1.1, 4.5, 5.2, .76, 1.05], chairs: [27, .57, .93, 1.35, 3.15, .48], chairs2: [28, .57, .93, 3.95, 5.75, .48] },   // (room to stand between the counter and the wall, and before the oven)
-  flowers: { stand: [30, 3.27, 4.22, 2.2, 6.4, 1.05, 1.6], counter: [27, 1.7, 3.1, 1.45, 2, 1, 1.3], plant: [26, .2, .85, 1, 1.65, 1.9], shelf: [29, IN, .45, 3, 5.6, 1.95] },
+  pizza: { ...BAR, oven: [26, 2.5, END - .16, 1, 1.8, 1.72, 2.2], counter: [25, IN + .05, END - 1.05, 2.85, 3.5, 1, 1.75] },   // (the counter runs across the shop from the wall on the right as you come in, with room to stand between it and the oven, and to get round its end)
+  flowers: { stand: [30, 3.27, 4.22, 3.4, 6.4, 1.05, 1.6], counter: [27, 1.6, END - .05, 2.25, 2.8, 1, 1.3], plant: [26, END - .85, END - .2, 1, 1.65, 1.9], shelf: [29, IN, .45, 3.4, 6, 1.95] },   // (the counter runs out from the wall on the right as you come in, with room behind it and round its end)
   pictures: { chair: [25, 2.75, 3.4, 2.2, 3.9, .8, 1.3], cabinet: [27, 3.79, 4.24, 2.2, 3.7, 1, 1.35], bench: [28, .27, .84, 3.9, 6.1, .5, 1], desk: [24, .4, 1, 1.4, 2.8, 1, 1.4] },
-  bowls: { ledge: [24, 2.3, 4.2, 7.34, 7.9, .95, 1.2], seats: [24, 2.3, 4.2, 6.77, 7.13, .66], counter: [25, 2.4, 3, 1.7, 4.96, 1.05, 1.4], foot: [25, 3, END - .14, 4.36, 4.96, 1.05, 1.4], kitchen: [26, 3.95, END, 1.05, 3.45, .95, 1.35], shelf: [29, 4.05, END, 1.05, 4.3, 2.4, 2.4, 2.08], stools: [27, 1.82, 2.18, 2.1, 4.54, .66] },   // (the counter's an L: its foot goes to the wall, across the shop. A table in the window, in place of the ledge)
+  bowls: { ...BAR, counter: [25, 2.4, 3, 1.7, 4.96, 1.05, 1.4], foot: [25, 3, END - .14, 4.36, 4.96, 1.05, 1.4], kitchen: [26, 3.95, END, 1.05, 3.45, .95, 1.35], shelf: [29, 4.05, END, 1.05, 4.3, 2.4, 2.4, 2.08], stools: [27, 1.82, 2.18, 2.1, 4.54, .66] },   // (the counter's an L: its foot goes to the wall, across the shop)
   records: { bins: [30, END - 1.05, END - .16, 2.2, 6.2, .95, 1.35], bins2: [26, .27, 1.09, 3.4, 6.2, .95, 1.35], counter: [27, 1.7, 3.3, 1.45, 2, 1, 1.3], speakers: [29, .27, .87, 1, 1.55, 1.9] },
   barber: { station: [25, END - .5, END - .14, 1.7, 5.9, .95, 1.3], desk: [25, 1.75, 2.95, 1.95, 2.45, 1, 1.4], ...Object.fromEntries([3.8, 5.25].map((z, i) => ['chair' + i, [27, 2.8, 3.6, z - .36, z + .36, .62, 1.5]])), bench: [28, .27, .84, 2.7, 5.7, .5, 1] },
 });
-// How a piece that's more than one thing is split up, as boxes: a row of stools, or the two seats at a table
-const parts = (name, [, x0, x1, z0, z1]) => name === 'stools' ? STOOLS.map((z) => [x0, x1, z - .18, z + .18]) : name === 'seats' ? SEATS.map((x) => [x - .18, x + .18, z0, z1]) : name.startsWith('chairs') ? [[x0, x1, z0, z0 + .36], [x0, x1, z1 - .36, z1]] : [[x0, x1, z0, z1]];
-const STOOLS = [2.28, 3.32, 4.36], SEATS = [2.8, 3.7];   // the noodle bar's: along the counter, and at the table in the window
+// How a piece that's more than one thing is split up, as boxes: a row of stools, or the seats at a table
+const parts = (name, [, x0, x1, z0, z1]) => name === 'stools' ? STOOLS.map((z) => [x0, x1, z - .18, z + .18]) : name === 'seats' ? SEATS.map((x) => [x - .18, x + .18, z0, z1]) : [[x0, x1, z0, z1]];
+const STOOLS = [2.28, 3.32, 4.36], SEATS = [2.8, 3.7];   // along the noodle bar's counter, and at a table in the window
 
 const C = {
   roof: 0x43365f, sash: 0x2a1545, glass: 0x35b8f0, shine: 0xd6f6ff, metal: 0xb9c3dc, metalDark: 0x6f7aa3, cream: 0xffe9bd, gold: 0xffd021, stone: 0xb99aa0, stoneDark: 0x7d6274,
@@ -197,7 +198,7 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
     if (L.corner && d < 0) { b(shop.wall, END, END + .02, HEAD, CEIL, ...PANE); b(shop.woodLight, END, END + .02, 0, .57, ...PANE); b(shop.wall, END, END + .02, 0, CEIL, PANE[1], F); }
     b(shop.wall, IN, END, HEAD, CEIL, F - .012, F); b(shop.wall, SHOP + WIDE - .02, END, 0, CEIL, F - .012, F);
     if (['bowls', 'pictures'].includes(shop.goods)) for (const z of [1.7, 4.9]) { b(C.metal, 1.62, 1.98, CEIL - .09, CEIL, z, z + 1.9, -.016); for (const x of [1.71, 1.89]) { b(0xf2fbff, x - .035, x + .035, CEIL - .16, CEIL - .09, z + .08, z + 1.82, -.01, 4); for (const e of [z + .04, z + 1.8]) b(C.metalDark, x - .045, x + .045, CEIL - .17, CEIL - .08, e, e + .06); } }   // fluorescent tubes, two to a fitting
-    else { lamp(2.1, 2.6); lamp(2.1, 5.9); }
+    else if (shop.goods !== 'flowers') { lamp(2.1, 2.6); lamp(2.1, 5.9); }
 
     const at_ = FURNITURE(END)[shop.goods], use = (p, f) => { kit.piece = p[0]; f(...p.slice(1)); kit.piece = 0; }, mid = (a, c) => (a + c) / 2, INKED = -.02;
     const table = (x0, x1, z0, z1, h) => { const x = mid(x0, x1), z = mid(z0, z1); cup(C.woodDark, x, 0, z, .2, .06, h - .06); cup(C.wood, x, h - .06, z, .38, .38, .06); };
@@ -226,20 +227,22 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
 
     // a pizza lying flat, r across from its middle: crust, cheese and pepperoni
     const pizza = (x, y, z, r) => { cup(0xd98a3c, x, y, z, r, r, .035); cup(C.gold, x, y + .035, z, r * .86, r * .86, .012, 0); for (let i = 0; i < 6; i++) { const a = i * 2.4 + x * 7, q = r * (i ? .55 : 0); cup(C.red, x + Math.cos(a) * q, y + .045, z + Math.sin(a) * q, r * .15, r * .15, .012, 0); } };
-    // the ledge in the window, dressed for the street
-    if (shop.goods !== 'bowls') use(LEDGE, (x0, x1, z0, z1, h) => {
+    // the ledge in the window, dressed for the street. Or a tall table there, with two stools
+    if (at_.seats) {
+      use(at_.seats, (x0, x1, z0, z1) => SEATS.forEach((x) => stool(x, mid(z0, z1), C.red)));
+      use(at_.ledge, (x0, x1, z0, z1, h) => { for (const x of [x0 + .1, x1 - .18]) { b(C.woodDark, x, x + .08, 0, h - .07, mid(z0, z1) - .05, mid(z0, z1) + .05, -.012); b(C.woodDark, x - .02, x + .1, 0, .06, z0 + .06, z1 - .06, -.012); } b(C.wood, x0, x1, h - .07, h, z0, z1, INKED); });
+    } else use(LEDGE, (x0, x1, z0, z1, h) => {
       b(shop.wood, x0, x1, 0, h - .06, z0, z1, 0); b(C.wood, x0 - .03, x1, h - .06, h, z0 - .04, z1 + .02, -.015);
       const spots = [x0 + .4, mid(x0, x1), x1 - .45], z = z0 + .25;
       spots.forEach((x, i) => {
-        if (shop.goods === 'pizza') { cup(C.metalDark, x, h, z, .12, .04, .1 + .12 * (i % 2)); cup(C.metal, x, h + .1 + .12 * (i % 2), z, .3, .3, .025); pizza(x, h + .125 + .12 * (i % 2), z, .27); }
-        else if (shop.goods === 'flowers') flower(x, h, z, [C.blue, C.gold, C.red][i], [C.pink, C.cream, C.gold][i], 1.15);
+        if (shop.goods === 'flowers') flower(x, h, z, [C.blue, C.gold, C.red][i], [C.pink, C.cream, C.gold][i], 1.15);
         else if (shop.goods === 'records') sleeve(x, h, z, i * 2 + 1, 1.35);
         else if (shop.goods === 'barber') { if (i === 1) { cup(C.glass, x, h, z, .1, .1, .32); cup(C.metal, x, h + .32, z, .11, .08, .05); } else for (const [u, hex, tall] of [[-.17, C.greenDark, .3], [.02, C.gold, .36], [.2, C.red, .28]]) { cup(hex, x + u, h, z, .075, .075, tall); cup(C.cream, x + u, h + tall, z, .035, .035, .09); } }   // tonics
         else frame(x, h + .36, z, 0, [heart, star, bolt][i], [C.red, C.blue, C.greenDark][i], C.cream);
       });
     });
 
-    if (shop.goods === 'pizza') {   // a pizza place: the oven at the back, whole pies in a case on the counter, and two tables
+    if (shop.goods === 'pizza') {   // a pizza place: the oven at the back, and whole pies in a case on the counter
       use(at_.oven, (x0, x1, z0, z1, h) => {   // two decks of it, one on the other, both lit
         for (const x of [x0 + .06, x1 - .14]) for (const z of [z0 + .06, z1 - .14]) b(C.metalDark, x, x + .08, 0, .3, z, z + .08);
         for (const [y0, y1] of [[.3, .98], [1.02, h]]) {
@@ -250,17 +253,16 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
         cup(C.metalDark, x1 - .35, h, mid(z0, z1), .13, .13, CEIL - h);   // its flue
       });
       use(at_.counter, (x0, x1, z0, z1, h) => {
-        counter(x0, x1, z0, z1, h); till(mid(x0, x1), h, z1 - .4, 1, 0);
-        const a = z0 + .08, e = z1 - .95; for (const y of [h + .3, h + .6]) b(C.metal, x0 + .02, x1 - .02, y, y + .035, a, e, -.012); for (const x of [x0 + .02, x1 - .07]) for (const z of [a, mid(a, e) - .025, e - .05]) b(C.metal, x, x + .05, h, h + .6, z, z + .05, -.01);   // the case
-        for (let i = 0; i < 3; i++) { const z = a + .47 + i * (e - a - .94) / 2; pizza(mid(x0, x1), h + .01, z, .25); pizza(mid(x0, x1), h + .335, z, .22); }
+        counter(x0, x1, z0, z1, h, false); till(x1 - .4, h, mid(z0, z1), 0, -1);
+        const a = x0 + .06, e = x1 - .8; for (const y of [h + .3, h + .6]) b(C.metal, a, e, y, y + .035, z0 + .02, z1 - .02, -.012); for (const z of [z0 + .02, z1 - .07]) for (const x of [a, mid(a, e) - .025, e - .05]) b(C.metal, x, x + .05, h, h + .6, z, z + .05, -.01);   // the case
+        for (let i = 0; i < 3; i++) { const x = a + .42 + i * (e - a - .84) / 2; pizza(x, h + .01, mid(z0, z1), .25); pizza(x, h + .335, mid(z0, z1), .22); }
       });
-      for (const k of ['', 2]) { use(at_['table' + k], (x0, x1, z0, z1, h) => { table(x0, x1, z0, z1, h); pizza(mid(x0, x1), h, mid(z0, z1), .24); }); use(at_['chairs' + k], (...p) => { for (const [x0, x1, z0, z1] of parts('chairs', [0, ...p])) { cup(C.metalDark, mid(x0, x1), 0, mid(z0, z1), .14, .05, .4, -.012); cup(C.red, mid(x0, x1), .4, mid(z0, z1), .18, .18, .08); } }); }
-      b(C.sash, END - .05, END, 1.4, 2.5, 3, 5.6, -.03); for (let k = 0; k < 2; k++) for (let i = 0; i < 4; i++) { const z = 3.2 + k * 1.25, y = 2.27 - i * .23; b(C.cream, END - .06, END - .05, y, y + .06, z, z + .6); b(C.gold, END - .06, END - .05, y, y + .06, z + .75, z + .95); }   // the menu
-      frame(IN, 1.9, 3.55, 1, [[-.2, .17], [0, -.23], [.2, .17], [0, .21]], C.gold, C.red, 1.5); frame(1.3, 2, BACKWALL, 0, [[-.2, .17], [0, -.23], [.2, .17], [0, .21]], C.red, C.cream, 1.5);
+      b(C.sash, .25, 2.3, 1.6, 2.7, BACKWALL, BACKWALL + .05, -.03); for (let k = 0; k < 2; k++) for (let i = 0; i < 4; i++) { const x = .4 + k * .97, y = 2.47 - i * .23; b(C.cream, x, x + .5, y, y + .06, BACKWALL + .05, BACKWALL + .06); b(C.gold, x + .6, x + .78, y, y + .06, BACKWALL + .05, BACKWALL + .06); }   // the menu
+      frame(IN, 1.9, 5.2, 1, [[-.2, .17], [0, -.23], [.2, .17], [0, .21]], C.gold, C.red, 1.5); frame(END, 1.9, 5.2, -1, [[-.2, .17], [0, -.23], [.2, .17], [0, .21]], C.red, C.cream, 1.5);
     } else if
  (shop.goods === 'flowers') {   // a florist: a stepped stand of flowers, a wall of pots, and plants hung from the ceiling
-      use(at_.stand, (x0, x1, z0, z1) => { for (const [x, h] of [[x0, .4], [x0 + .32, .72], [x0 + .64, 1.05]]) b(C.wood, x, x1, 0, h, z0, z1, -.015); for (let k = 0; k < 3; k++) for (let i = 0; i < 7; i++) flower(x0 + .16 + k * .32, [.4, .72, 1.05][k], z0 + .32 + i * .6, [C.blue, C.cream, C.red, C.gold][(i + k) % 4], [C.pink, C.gold, C.red, C.cream, 0xa060f0][(i * 2 + k) % 5], .95); });
-      use(at_.counter, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h, false); till(x1 - .35, h, mid(z0, z1), 0, -1); flower(x0 + .3, h, mid(z0, z1), C.cream, C.pink, .9); });
+      use(at_.stand, (x0, x1, z0, z1) => { for (const [x, h] of [[x0, .4], [x0 + .32, .72], [x0 + .64, 1.05]]) b(C.wood, x, x1, 0, h, z0, z1, -.015); for (let k = 0; k < 3; k++) for (let i = 0; i < 5; i++) flower(x0 + .16 + k * .32, [.4, .72, 1.05][k], z0 + .32 + i * .6, [C.red, C.gold, C.blue, C.cream][(i + k) % 4], [0xa060f0, C.pink, C.gold, C.red, C.cream][(i * 2 + k) % 5], .95); });
+      use(at_.counter, (x0, x1, z0, z1, h) => { counter(x0, x1, z0, z1, h, false); till(x0 + 1.05, h, mid(z0, z1), 0, -1); flower(x0 + .3, h, mid(z0, z1), C.cream, C.pink, .9); });
       use(at_.plant, (x0, x1, z0, z1) => { const x = mid(x0, x1), z = mid(z0, z1); cup(C.red, x, 0, z, .2, .3, .45); cup(C.woodDark, x, .45, z, .05, .04, .6); for (const [u, y, w, r] of [[0, 1.55, 0, .34], [-.12, 1.2, .1, .24], [.16, 1.25, -.05, .24]]) orb(C.greenDark, x + u, y, z + w, r); });
       use(at_.shelf, (x0, x1, z0, z1, h) => { for (const z of [z0, mid(z0, z1), z1]) b(C.wood, x0, x1, 0, h, z - .03, z + .03, -.015); for (const y of [.1, .72, 1.34, h]) b(C.wood, x0, x1, y - .05, y, z0, z1, -.015); for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) { const z = z0 + .35 + i * (z1 - z0 - .7) / 3; cup([C.pink, C.cream, C.blue, C.gold][(i + k) % 4], mid(x0, x1), .1 + k * .62, z, .09, .12, .18); orb(C.green, mid(x0, x1), .38 + k * .62, z, .13); } });
       for (const [x, z] of [[1.1, 6.6], [3, 4.2], [1.2, 2.2]]) { hang(C.greenDark, x, z, 2.6, .22); cup(C.cream, x, 2.32, z, .1, .19, .2); }
@@ -300,9 +302,7 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
       use(at_.kitchen, (x0, x1, z0, z1, h) => { b(C.metal, x0, x1, 0, .95, z0, z1, INKED); for (let i = 0; i < 3; i++) b(C.metalDark, x0 - .015, x0, .2, .75, z0 + .08 + i * .76, z0 + .72 + i * .76, 0); for (const [i, z] of [1.45, 2.25, 3.05].entries()) { cup(C.metalDark, mid(x0, x1), .95, z, .19, .19, .3); cup(i === 1 ? C.gold : C.cream, mid(x0, x1), 1.2, z, .16, .16, .07, 0); } });
       use(at_.shelf, (x0, x1, z0, z1, h, drawn, y) => { b(C.wood, x0, x1, y, y + .06, z0, z1, -.015); for (let i = 0; i < 8; i++) cup([C.cream, C.blue, C.red][i % 3], mid(x0, x1), y + .06, z0 + .28 + i * .38, .07, .14, .1 + .05 * (i % 3)); });
       use(at_.stools, (x0, x1) => STOOLS.forEach((z) => stool(mid(x0, x1), z, C.red)));
-      use(at_.seats, (x0, x1, z0, z1) => SEATS.forEach((x) => stool(x, mid(z0, z1), C.red)));
-      use(at_.ledge, (x0, x1, z0, z1, h) => {   // the table in the window, a bowl at each place
-        for (const x of [x0 + .1, x1 - .18]) { b(C.woodDark, x, x + .08, 0, h - .07, mid(z0, z1) - .05, mid(z0, z1) + .05, -.012); b(C.woodDark, x - .02, x + .1, 0, .06, z0 + .06, z1 - .06, -.012); } b(C.wood, x0, x1, h - .07, h, z0, z1, INKED);
+      use(at_.ledge, (x0, x1, z0, z1, h) => {   // a bowl at each place at the table in the window
         SEATS.forEach((x, i) => { const z = mid(z0, z1) - .04; cup([C.blue, C.red][i], x, h, z, .09, .19, .15); orb(C.gold, x, h + .13, z, .13); for (const u of [.03, .1]) b(INK, x + u, x + u + .022, h + .16, h + .42, z - .01, z + .01); });
       });
       for (const z of [1.9, 3.86, 5.82]) { hang(C.red, 2.7, z, 2.5, .2); b(C.gold, 2.62, 2.78, 2.27, 2.32, z - .08, z + .08); }

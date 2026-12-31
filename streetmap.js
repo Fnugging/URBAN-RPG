@@ -7,14 +7,14 @@ import { solidOf } from './solid.js';
 import { glyphs } from './shapes.js';
 
 const C = { ink: '#1a1024', ground: '#d8ab7c', road: '#53467c', dash: '#ffc24d', walk: '#a9b4dc', wall: '#a03a3c', plate: '#006446', letters: '#ffe9bd', brick: '#c65a34' };
-const ROOFS = { brownstone: '#b8433a', brownstoneMirrored: '#b8433a', roundBrownstone: '#8a5a40', roundBrownstoneMirrored: '#8a5a40', townhouse: '#d0744c', townhouseMirrored: '#d0744c', rowhouse: '#e0383e',   // much the colour each building looks in the dusk light
-  clapboard: '#4c7296', walkup: '#a33434', tenement: '#c9503c', cornerflats: '#b03a3c', loft: { 1: '#b8443a', 2: '#ead9c0' }, shopflats: { 1: '#c4553c', 2: '#dd9a5c', 3: '#7c3a40' } };
+const ROOFS = { brownstone: '#b8433a', brownstoneMirrored: '#b8433a', roundBrownstone: '#8a5a40', roundBrownstoneMirrored: '#8a5a40', yellowBrownstone: '#e2c67e', yellowBrownstoneMirrored: '#e2c67e', townhouse: '#d0744c', townhouseMirrored: '#d0744c', rowhouse: '#e0383e',   // much the colour each building looks in the dusk light
+  clapboard: '#4c7296', walkup: '#a33434', tenement: '#c9503c', redcorner: '#a8283a', pharmacy: '#b8383a', greentrim: '#e6dcc0', reddoor: '#96423a', creamcorner: '#d8c4a0', grandflats: '#b0303c', tanloft: '#b8834e', balconyflats: '#b84a3c', orangeflats: '#d86a3c', redflats: '#c03a38', cornerflats: '#b03a3c', loft: { 1: '#b8443a', 2: '#ead9c0' }, shopflats: { 1: '#c4553c', 2: '#dd9a5c', 3: '#7c3a40' } };
 const ROAD = 4.6, MARGIN = 4, WORDS = { ST: 'STREET', PL: 'PLACE', AVE: 'AVENUE', RD: 'ROAD' };   // ROAD: half how wide a road is drawn
 const fullName = (sign) => sign.replace(/\w+$/, (w) => WORDS[w] || w);
 
 export function createStreetMap({ h }, items, player) {
   const canvas = h('canvas'), you = h('div', { class: 'sm-you' }), sheet = h('div', { class: 'sm-sheet' }, canvas, you), el = h('div', { class: 'street-map' }, sheet), mid = { x: 0, z: 0 };   // mid: what's in the middle of the screen
-  let zoom = 2.2, held = null, plan = null;   // zoom: 1 shows all of it
+  let zoom = 0, grow = 1, held = null, plan = null;   // zoom: 1 shows all of it (0: not chosen yet). grow: how much bigger the city is than a neighborhood, which is what it opens on
   you.innerHTML = '<svg viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0-12 9.500 9.500 0 4.500-9.500 9.500z"/></svg>';
   const view = { x: 0, z: 0, w: 1, d: 1, k: 1 };   // the world's corner at the top left, how much of it is shown, and pixels to the metre
 
@@ -67,11 +67,12 @@ export function createStreetMap({ h }, items, player) {
   for (const over of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(over, (e) => { if (held?.id === e.pointerId) held = null; });
   el.addEventListener('wheel', (e) => {   // what's under the cursor stays there
     e.preventDefault(); const r = el.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, x = mid.x + dx / view.k, z = mid.z + dy / view.k;
-    zoom = Math.max(1, Math.min(4, zoom * Math.exp(-e.deltaY * .0015))); draw(); mid.x = x - dx / view.k; mid.z = z - dy / view.k; settle();
+    zoom = Math.max(1, Math.min(4 * grow, zoom * Math.exp(-e.deltaY * .0015))); draw(); mid.x = x - dx / view.k; mid.z = z - dy / view.k; settle();
   }, { passive: false });
   function draw() {
     if (!plan) { plan = survey(); plan.all = { ...view }; }
-    const s = plan, a = s.all, wide = Math.max(1, el.clientWidth), tall = Math.max(1, el.clientHeight), k = view.k = Math.min(wide / a.w, tall / a.d) * zoom;
+    const s = plan, a = s.all, wide = Math.max(1, el.clientWidth), tall = Math.max(1, el.clientHeight), all = Math.min(wide / a.w, tall / a.d); grow = Math.max(1, Math.min(wide / 92, tall / 150) / all); zoom ||= 2.2 * grow;
+    const k = view.k = all * zoom;
     view.w = Math.max(a.w, wide / k); view.d = Math.max(a.d, tall / k); view.x = a.x - (view.w - a.w) / 2; view.z = a.z - (view.d - a.d) / 2;   // (it fills the screen, with the streets in the middle)
     const W = view.w * k, H = view.d * k, sharp = Math.min(devicePixelRatio || 1, 2, Math.sqrt(9e6 / W / H));
     canvas.width = W * sharp; canvas.height = H * sharp; sheet.style.width = W + 'px'; sheet.style.height = H + 'px'; settle();

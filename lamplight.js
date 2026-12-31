@@ -48,6 +48,7 @@ export function createLamplight(scene) {
     cones.count = halos.count = lamps.length;
   }
   return {
+    throws,
     frame(seconds, camera, eye = camera.position) {   // eye: who the light indoors is for
       if (tick++ % 6 === 0) find();
       flicker.value = .93 + .05 * Math.sin(seconds * 2.1) * Math.sin(seconds * 5.3 + 1) + .02 * Math.sin(seconds * 23);

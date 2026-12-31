@@ -1,11 +1,13 @@
 // ---------- Brownstone ----------
-// A three-storey New York row house in red stone: a high stoop with green balustrades, a bay window running up all three floors, triangular
+// A three-storey New York row house in red stone: a high stoop with green balustrades, a rounded bay window running up all three floors, triangular
 // lintels and a heavy cornice. The look: PaRappa and Tomodachi Life's few, chunky, bold shapes; Mission Hill's flat clashing colours and thick dark
 // outlines; Downtown's street grit. The top leans out over the street, but the windows and walls hang straight.
 //
 // An iron fence runs from its steps to the next house's. It stands on y = 0 with its front facing +z, and is exactly WIDTH wide. Its sides are flat and its bands and cornice run right to
 // them at the same heights, so houses set WIDTH apart join into one continuous row.
-// There's a second kind (`round`), to the same measurements: brown brick with sandstone trim, a bay that's rounded, and balustrades of dark iron.
+// There are two more kinds, to the same measurements (`look`): `brown`, brown brick with sandstone trim and balustrades of dark iron, and `yellow`, in yellow brick, which is a sandy colour, with balustrades painted a rusty red.
+// They've seen better days: odd bricks and patches of mending, faded doors with the paint flaking off, chips out of the stone, streaks under the sills and a little rust, different on each.
+// The red and the yellow ones are the shabbier (`hard`): more of all that, and some balusters and fence bars gone, a basement window boarded up here and there, and the odd cracked pane taped over.
 import * as THREE from 'three';
 import { shapes, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
 
@@ -13,15 +15,15 @@ export const WIDTH = 7;
 const HALF = WIDTH / 2, FRONT = 5, BACK = -5, DEEP = -1;   // DEEP: how far it goes into the ground, for uneven streets
 const FLOOR = 1.6, EAVES = 11.7, TOP = 13.35;
 const DOOR_X = -1.85;                                       // the stoop, the door and the windows over it
-const BAY = { x: 1.45, back: 1.8, front: 1.1, out: 1.1 };   // the bay's middle, half its width at the wall and at its front, how far it stands out
-const ARC = (BAY.back ** 2 + BAY.out ** 2) / 2 / BAY.out, ARC_Z = BAY.out - ARC;   // a rounded bay is part of a circle this big, with its middle this far out from the wall
+const BAY = { x: 1.45, back: 1.8, out: 1.1 };   // the bay's middle, half its width at the wall, how far it stands out
+const ARC = (BAY.back ** 2 + BAY.out ** 2) / 2 / BAY.out, ARC_Z = BAY.out - ARC;   // it's part of a circle this big, with its middle this far out from the wall
 const ARC_END = Math.asin(BAY.back / ARC), SIDE = 1.585;   // how far round it goes to each side (an angle), and how far round its side windows are (in metres)
 const LEAN = .035;                                          // metres the front leans out for each metre up
 
 
 const RED = {
   stone: 0xcb3b30, light: 0xe0654a, dark: 0x82203f, party: 0xa0303a, roof: 0x43365f, step: 0xe39a72, stepIn: 0xcf8763, riser: 0xa84638,
-  green: 0x18cc5e, greenLight: 0x52f283, greenDark: 0x0a8f56, cream: 0xefdcae, sash: 0x2a1545, glass: 0x35b8f0, shine: 0xd6f6ff, gold: 0xffd021, door: 0xff4f9e, iron: IRON, ironLight: IRON_LIGHT,
+  green: 0x18cc5e, greenLight: 0x52f283, greenDark: 0x0a8f56, cream: 0xefdcae, sash: 0x2a1545, glass: 0x35b8f0, shine: 0xd6f6ff, gold: 0xffd021, door: 0xff4f9e, iron: IRON, ironLight: IRON_LIGHT, brick: [0xe0705a, 0x8e2a3a, 0xb8483a],
 };
 
 const BROWN = {
@@ -29,20 +31,21 @@ const BROWN = {
   green: 0x38334e, greenLight: 0x504a6c, greenDark: 0x2a2640, door: 0xc23a34, brick: [0xa87650, 0x74492f, 0x9c5a3a],
 };
 
+const YELLOW = {
+  ...RED, stone: 0xf8d668, light: 0xffeaa0, dark: 0xa8823c, party: 0xdcb85c, step: 0xfff2c8, stepIn: 0xe8d49c, riser: 0xc4a050,
+  green: 0xa2432a, greenLight: 0xc4603a, greenDark: 0x682a22, brick: [0xffee9c, 0xc8a04c, 0xb4a878],   // (sandy, like London stock brick, and pale, as the dusk darkens it a good deal)
+};
+const LOOKS = { red: RED, brown: BROWN, yellow: YELLOW };
+
 const ROWS = [[2.35, 2.05], [6.05, 1.75], [9.4, 1.4]];   // each floor's windowsill, and how tall its windows are
 
 // What can be stood on and what's in the way (see solid.js), following the shapes below: walls, ledges, sills, lintels, steps, railings, posts, fence, roof.
-const solid = (round) => {
+const solid = () => {
   const list = [], out = (y) => LEAN * Math.max(0, y);   // how far the front leans out at a height
   const add = (x0, x1, z0, z1, top, bottom, end, frame) => list.push([x0, x1, z0, z1, top + PAVEMENT, bottom === undefined ? undefined : bottom + PAVEMENT, end === undefined ? undefined : end + PAVEMENT, frame]);
-  const slant = Math.hypot(BAY.out, BAY.back - BAY.front), turn = Math.atan2(BAY.out, BAY.back - BAY.front), mid = (BAY.back + BAY.front) / 2;
-  const faces = [{ x: BAY.x, z: FRONT + BAY.out, turn: 0, w: 1.5, wide: BAY.front }, { x: BAY.x - mid, z: FRONT + BAY.out / 2, turn: -turn, w: .72, wide: slant / 2 }, { x: BAY.x + mid, z: FRONT + BAY.out / 2, turn, w: .72, wide: slant / 2 }];
-  let walls = faces;
-  if (round) {
-    const on = (a, r = ARC) => ({ x: BAY.x + r * Math.sin(a), z: FRONT + ARC_Z + r * Math.cos(a), turn: a }), n = 7, step = ARC_END / n;
-    faces.splice(0, 3, { ...on(0), w: 1.5 }, { ...on(-SIDE / ARC), w: .72 }, { ...on(SIDE / ARC), w: .72 });
-    walls = Array.from({ length: n }, (_, i) => ({ ...on((i * 2 + 1 - n) * step, ARC * Math.cos(step)), wide: ARC * Math.sin(step), inner: i > 0 && i < n - 1 }));
-  }
+  const on = (a, r = ARC) => ({ x: BAY.x + r * Math.sin(a), z: FRONT + ARC_Z + r * Math.cos(a), turn: a }), n = 7, step = ARC_END / n;
+  const faces = [{ ...on(0), w: 1.5 }, { ...on(-SIDE / ARC), w: .72 }, { ...on(SIDE / ARC), w: .72 }];
+  const walls = Array.from({ length: n }, (_, i) => ({ ...on((i * 2 + 1 - n) * step, ARC * Math.cos(step)), wide: ARC * Math.sin(step), inner: i > 0 && i < n - 1 }));
   add(-HALF, HALF, BACK, FRONT, EAVES + 1);   // the house, up to its roof
   add(-HALF, HALF, FRONT, FRONT + .2, FLOOR);   // the ledge along the top of the basement
   const left = (f) => !f.inner && f.x < BAY.x && f.turn < 0 ? .4 : 0, right = (f) => !f.inner && f.turn > 0 && f.turn < 3 ? .4 : 0;   // the bay's side ledges run on into the wall, so that nobody is caught behind their ends
@@ -79,53 +82,57 @@ const solid = (round) => {
   for (const x of [1.85, 2.55]) add(x - .2, x + .2, -2.95, -2.55, EAVES + 3.47, EAVES + 2.9);
   return list;
 };
-export const brownstoneSolid = solid(false), roundBrownstoneSolid = solid(true);
+export const brownstoneSolid = solid();
 
-export function brownstoneGeometry({ seed = 1, round = false } = {}) {
-  const C = round ? BROWN : RED;
+export function brownstoneGeometry({ seed = 1, look = 'red', side: across = 0 } = {}) {   // side: 1 for one across the street, so that it's worn differently from its twin
+  const C = { ...LOOKS[look] }, hard = look !== 'brown', yellow = look === 'yellow';
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
   rand();
+  // How it has worn. It has its own chance, so that what lights up when doesn't depend on it
+  let q = (seed * 104729 + 7 + across * 7717) % 2147483647; const luck = () => (q = q * 16807 % 2147483647) / 2147483647, between = (a, b) => a + (b - a) * luck(); luck();
+  const fade = (hex, to, by) => new THREE.Color(hex).lerp(new THREE.Color(to), by).getHex();
+  const ODD = yellow ? [0xfff0cc, 0x8e7c66, 0xd89c64, 0xa49a88] : hard ? [0xd8907a, 0x6e3048, 0xb0746c, 0x8c7080] : [0xc99474, 0x5c4450, 0xb4583e, 0x9c8c80], CHIP = yellow ? 0xa8875c : hard ? 0x8c5244 : 0x86624a, STREAK = yellow ? [0xc0a066, 0xccac72] : hard ? [0x7c2c36, 0x8c343a] : [0x6f4a38, 0x7a5442], FLAKE = 0xd2b8a0, RUST = yellow ? 0x54343a : hard ? 0xa85c34 : 0x96502f;
+  if (hard) {
+    const by = yellow ? between(.05, .28) : between(.3, .58), old = between(.35, .6), paint = between(.45, .7); for (const k of ['stone', 'light', 'dark']) C[k] = fade(C[k], yellow ? 0xc0ac74 : 0x7c5862, by); for (const k of ['step', 'stepIn']) C[k] = fade(C[k], yellow ? 0xc8b698 : 0x94786e, old);
+    for (const k of ['green', 'greenLight', 'greenDark']) C[k] = fade(C[k], yellow ? 0x7c4c40 : 0x54705e, yellow ? paint * .3 : paint); C.cream = fade(C.cream, 0xa08c78, between(.35, .65)); C.door = fade(C.door, 0xa87c84, between(.35, .65));
+  } else {
+    const by = between(0, .3), old = between(.12, .34); for (const k of ['stone', 'light']) C[k] = fade(C[k], 0x7c6a68, by); for (const k of ['step', 'stepIn']) C[k] = fade(C[k], 0xa8937f, old);
+    C.cream = fade(C.cream, 0xb09c86, between(.15, .45)); C.door = fade(C.door, 0xb8988c, between(.25, .55));
+  }
+  const some = (p, q) => luck() < (hard ? q : p);   // a chance, and the chance on a red one
   // Everything is drawn a pavement's height up, on its foundations, so that the steps start at the top of the pavement in front.
   // The front leans out, which fades to nothing at the back.
-  let curved = false;   // true while drawing on a rounded bay: x is then how far round it from its middle, and z how far out from its wall
+  let curved = false;   // true while drawing on the bay: x is then how far round it from its middle, and z how far out from its wall
   const kit = shapes({ half: HALF, bend(v) {
     if (curved) { const a = v.x / ARC, out = ARC + v.z; v.x = BAY.x + out * Math.sin(a); v.z = FRONT + ARC_Z + out * Math.cos(a); }
     v.z += LEAN * Math.max(0, v.y) * THREE.MathUtils.clamp((v.z - BACK) / (FRONT - BACK), 0, 1); v.y += PAVEMENT;
   } });
   const { add, at, cuts, box, slab, storey, ball } = kit;
-  const onBay = (draw) => { if (!round) return draw(); curved = kit.proud = true; kit.fine = .5; draw(); curved = kit.proud = false; kit.fine = 0; };
+  const onBay = (draw) => { curved = kit.proud = true; kit.fine = .5; draw(); curved = kit.proud = false; kit.fine = 0; };
+
+  // a bite out of the edge of a stone: a is half as wide as it is, b how deep; up from a lower edge at y, or down from an upper one (way -1)
+  const chip = (m, x, y, z, a, b, way = 1, hex = CHIP) => { const p = [[-a, 0], [a, 0], [a * between(.45, .8), b * between(.5, .8)], [a * between(-.1, .25), b], [-a * between(.3, .6), b * between(.4, .7)]].map(([u, v]) => [x + u, y + v * way]); slab(m, hex, way > 0 ? p : p.reverse(), z - .02, z + .007, 0); };
+  const crack = (m, x, y, z, n, dx, dy) => { for (let i = 0; i < n; i++) { const u = x + dx * between(.4, 1.5) * (i % 2 ? -.55 : 1), v = y - dy * between(.7, 1.3), w = .016; slab(m, INK, [[u - w, v], [u + w, v], [x + w, y], [x - w, y]], z - .02, z + .006, 0); x = u; y = v; } };
 
   // The outline of the front, bay and all, standing `e` further out: what the bands and the cornice follow.
-  const slant = Math.hypot(BAY.out, BAY.back - BAY.front), nx = BAY.out / slant, nz = (BAY.back - BAY.front) / slant;
-  const bayX = (z, e) => (nx * BAY.back + e - nz * z) / nx;   // half the bay's width at z out from the wall
-  function arc(e) {   // a rounded one, from right to left
+  function arc(e) {   // the bay's part of it, from right to left
     const R = ARC + e, end = Math.acos((e - ARC_Z) / R), right = Math.min(end, Math.asin(Math.min(1, (HALF - BAY.x) / R))), n = 18;
     return Array.from({ length: n + 1 }, (_, i) => { const a = right - (right + end) * i / n; return [BAY.x + R * Math.sin(a), FRONT + ARC_Z + R * Math.cos(a)]; });
   }
   function plan(e, inner = .4) {
-    if (round) return [[-HALF, FRONT - inner], [HALF, FRONT - inner], [HALF, FRONT + e], ...arc(e), [-HALF, FRONT + e]].filter((p, i, all) => !i || Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) > 1e-3);
-    const a = bayX(e, e), b = bayX(BAY.out + e, e), x = BAY.x, F = FRONT;
-    return [[-HALF, F - inner], [HALF, F - inner], [HALF, F + e], [Math.min(HALF, x + a), F + e], [Math.min(HALF, x + b), F + BAY.out + e], [x - b, F + BAY.out + e], [x - a, F + e], [-HALF, F + e]]
-      .filter((p, i, all) => !i || Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) > 1e-4);
+    return [[-HALF, FRONT - inner], [HALF, FRONT - inner], [HALF, FRONT + e], ...arc(e), [-HALF, FRONT + e]].filter((p, i, all) => !i || Math.hypot(p[0] - all[i - 1][0], p[1] - all[i - 1][1]) > 1e-3);
   }
   // a course of stone right round the front, with a line above and below it
   const shy = (list) => list.map(([x, z]) => [THREE.MathUtils.clamp(x, .006 - HALF, HALF - .006), z]);   // just short of the sides
   function band(hex, e, y0, y1, ink = 0) { storey(INK, shy(plan(e - .05)), y0 - .05, y1 + .05); storey(hex, plan(e), y0, y1, ink); }
-  // The bay's three faces, each a frame with its own middle at x = 0 and z pointing out.
-  const turn = Math.atan2(nx, nz), mid = (BAY.back + BAY.front) / 2;
-  const bayFaces = [
-    { m: (y) => at(BAY.x, y, FRONT + BAY.out), w: 1.5, wide: BAY.front },
-    { m: (y) => at(BAY.x - mid, y, FRONT + BAY.out / 2, -turn), w: .72, wide: slant / 2 },
-    { m: (y) => at(BAY.x + mid, y, FRONT + BAY.out / 2, turn), w: .72, wide: slant / 2 },
-  ];
-
-  if (round) bayFaces.splice(0, 3, ...[[0, 1.5], [-SIDE, .72], [SIDE, .72]].map(([x, w]) => ({ m: (y) => at(x, y, 0), w })));
+  // The bay's three windows, each in a frame with its own middle at x = 0 and z pointing out.
+  const bayFaces = [[0, 1.5], [-SIDE, .72], [SIDE, .72]].map(([x, w]) => ({ m: (y) => at(x, y, 0), w }));
 
   // ---- the walls ----
   box(null, C.party, -HALF, HALF, DEEP, EAVES + .9, BACK, FRONT - .4);
   storey(C.dark, plan(.1), DEEP, FLOOR - .25, -.06);         // the basement, in darker stone
   storey(C.stone, plan(0), FLOOR - .25, EAVES + .5, -.06);
-  for (const [e, y0, y1] of [[.1, DEEP, FLOOR - .25], [0, FLOOR, EAVES]]) for (const [x, z] of round ? [arc(e)[0], arc(e)[18]] : plan(e).slice(-5, -1))   // the bay's corners
+  for (const [e, y0, y1] of [[.1, DEEP, FLOOR - .25], [0, FLOOR, EAVES]]) for (const [x, z] of [arc(e)[0], arc(e)[18]])   // the bay's corners
     if (x < HALF - .01) add(new THREE.CylinderGeometry(.035, .035, y1 - y0, 5, cuts(y1 - y0)).translate(x, (y0 + y1) / 2, z), INK);
   band(C.step, .2, FLOOR - .25, FLOOR);   // along the top of the basement; the wall above it is one plain sheet
   // a plain strip of lighter stone up each edge
@@ -137,11 +144,14 @@ export function brownstoneGeometry({ seed = 1, round = false } = {}) {
   }
   kit.proud = false;
 
-  if (round) {   // bricks showing here and there on the front, in courses, wherever there's no window or door
+  {   // bricks showing here and there on the front, in courses, wherever there's no window or door
     const holes = (x, w, list) => (u, y) => list.some(([a, h]) => Math.abs(u - x) < w && y > a - .4 && y < a + h + .68), course = .21, long = .46;
-    const lay = (x0, x1, blocked, m) => { for (let k = 1; FLOOR + k * course < EAVES - .3; k++) for (let x = x0 + (k % 2) * long / 2; x + long <= x1; x += long) { const y = FLOOR + k * course, u = x + long / 2, pick = rand(); if (pick < .3 && !blocked.some((f) => f(u, y))) box(m, C.brick[Math.floor(pick * 10)], x + .02, x + long - .02, y, y + course - .035, 0, .022, 0); } };
-    lay(-3.2, -.45, [holes(DOOR_X, 1.12, ROWS.slice(1)), holes(DOOR_X, 1.3, [[FLOOR, 2.7]])], at(0, 0, FRONT));
-    onBay(() => lay(-2.1, 2.1, [holes(0, 1.1, ROWS), holes(-SIDE, .7, ROWS), holes(SIDE, .7, ROWS)], at(0, 0, 0)));
+    const patch = (x0, x1) => ({ x: between(x0, x1), y: between(2.4, 10.6), w: between(.55, hard ? 1.3 : 1), h: between(.45, hard ? 1.2 : .95), hex: ODD[Math.floor(luck() * 4)] });
+    const lay = (x0, x1, blocked, m, mends) => { for (let k = 1; FLOOR + k * course < EAVES - .3; k++) for (let x = x0 + (k % 2) * long / 2; x + long <= x1; x += long) { const y = FLOOR + k * course, u = x + long / 2, pick = rand(), odd = luck(), mend = mends.find((p) => ((u - p.x) / p.w) ** 2 + ((y - p.y) / p.h) ** 2 < 1); if ((pick < .3 || mend && odd < .85) && !blocked.some((f) => f(u, y))) box(m, mend && odd < .85 ? fade(mend.hex, C.stone, (odd * 7 % 1) * .35) : odd > .8 ? ODD[Math.floor(odd * 1000) % 4] : C.brick[Math.floor(pick * 10)], x + .02, x + long - .02, y, y + course - .035, 0, .022, 0); } };
+    lay(-3.2, -.45, [holes(DOOR_X, 1.12, ROWS.slice(1)), holes(DOOR_X, 1.3, [[FLOOR, 2.7]])], at(0, 0, FRONT), Array.from({ length: hard ? 4 : 2 }, () => patch(-3, -.6)));
+    onBay(() => lay(-2.1, 2.1, [holes(0, 1.1, ROWS), holes(-SIDE, .7, ROWS), holes(SIDE, .7, ROWS)], at(0, 0, 0), Array.from({ length: hard ? 5 : 2 }, () => patch(-2, 2))));
+    crack(at(0, 0, FRONT), between(-.75, -.6), between(6, 11), .012, 5, .12, .24);
+    if (hard) crack(at(0, 0, FRONT), between(-3, -2.85), between(4.5, 11), .012, 6, .11, .22);
   }
 
   // ---- lintels: a broad, low triangle with a sunken panel, on a bar, both as wide as the sill below ----
@@ -152,6 +162,7 @@ export function brownstoneGeometry({ seed = 1, round = false } = {}) {
     add(new THREE.ExtrudeGeometry(rim, { depth: .3, bevelEnabled: false }), C.step, m, .025);
     slab(m, C.stepIn, [[-W * .9, LOW], [W * .9, LOW], [0, HIGH - .04]], 0, .24, 0);
     box(m, C.dark, -W, W, -.02, .12, 0, .34);
+    if (some(.4, .65)) { const d = luck() < .5 ? -1 : 1, a = W * between(.25, .5), b = a + between(.12, .24), up = (x) => HIGH - s * x + .012, p = [[d * a, up(a)], [d * (a * .4 + b * .6), up(b) - .075], [d * b, up(b)]]; slab(m, CHIP, d > 0 ? p.reverse() : p, .28, .308, 0); }
   }
 
   // ---- windows: chunky dark sashes in a cream surround, flat blue glass with a cartoon shine ----
@@ -167,14 +178,27 @@ export function brownstoneGeometry({ seed = 1, round = false } = {}) {
     box(m, C.sash, -x + f, x - f, 0, f, .1, .165, .03); box(m, C.sash, -x + f, x - f, h - f, h, .1, .165, .03);
     box(m, C.sash, -x + f, x - f, h * .5 - f / 2, h * .5 + f / 2, .1, .19, .03);
     if (bars) box(m, C.sash, -f * .35, f * .35, f, h - f, .1, .14, .02);
-    if (sill) { box(m, C.step, -x - .2, x + .2, -.2, 0, 0, .34); }
+    if (sill) {
+      box(m, C.step, -x - .2, x + .2, -.2, 0, 0, .34);
+      {
+        if (some(.65, .9)) chip(m, between(-x, x), -.2, .34, between(.07, .15), between(.07, .13)); if (some(.4, .7)) chip(m, between(-x, x), 0, .34, between(.06, .12), between(.05, .1), -1);
+        for (const d of [-1, 1]) if (some(.6, .9)) { const u = d * (x + between(-.05, .1)), long = between(.35, hard ? 1.25 : .95), w = between(.045, .09); slab(m, STREAK[luck() < .5 ? 0 : 1], [[u - w * .3, -.2 - long], [u + w * .3, -.2 - long * .94], [u + w, -.22], [u - w, -.22]], 0, .028, 0); }   // where the rain runs off it
+      }
+    }
+    if (hard && sill && luck() < .1) {   // a cracked pane, taped over
+      const d = luck() < .5 ? -1 : 1, a = bars ? f * .35 : -x + f, b = x - f, y0 = f, y1 = h * .5 - f / 2, w = .035;
+      for (const e of [-1, 1]) slab(m, 0xcdbf9a, [[a, y0 - w], [b, y1 - w], [b, y1 + w], [a, y0 + w]].map(([u, v]) => [(bars ? d : 1) * u, e > 0 ? v : y0 + y1 - v])[e * (bars ? d : 1) > 0 ? 'slice' : 'reverse'](), .08, .1, 0);
+    }
     if (hood) lintel(new THREE.Matrix4().multiplyMatrices(m, at(0, h + .14, 0)), w);
   }
   for (const [i, [y, h]] of ROWS.entries()) {
     const room = {}; onBay(() => { for (const f of bayFaces) windowAt(f.m(y), f.w, h, { share: room }); });   // a bay is one room, so its panes light up together
     if (i) windowAt(at(DOOR_X, y, FRONT), 1.3, h);
   }
-  onBay(() => windowAt(round ? at(0, .35, .1) : at(BAY.x, .35, FRONT + BAY.out + .1), 1.3, .72, { hood: false, sill: false }));   // the basement's
+  onBay(() => {   // the basement's
+    windowAt(at(0, .35, .1), 1.3, .72, { hood: false, sill: false });
+    if (hard && luck() < .45) for (const [y, a] of [[.1, .05], [.36, -.07], [.61, .03]]) box(at(0, .35 + y, .1).multiply(new THREE.Matrix4().makeRotationZ(a * between(.5, 1.3))), [0xa88060, 0x94704f, 0x86624a][Math.floor(luck() * 3)], -.8, .8, -.1, .1, .19, .23, .02);   // boarded up
+  });
   for (const [y, h] of ROWS) for (const x of [-1.7, 1.7]) windowAt(at(x, y, BACK, Math.PI), 1.3, h, { hood: false });   // plain ones at the back
 
   // ---- the front door ----
@@ -194,6 +218,10 @@ export function brownstoneGeometry({ seed = 1, round = false } = {}) {
     kit.light = 4.5; box(m, C.shine, -w, w, h + .12, 2.6, 0, .1, 0); kit.light = 0;   // the hall light over the door, always on
     for (const x of [-.24, .24]) box(m, C.cream, x - .04, x + .04, h + .12, 2.6, .1, .15, .025);
     lintel(at(DOOR_X, FLOOR + 2.72, FRONT), 1.7);
+    {   // paint flaking off the door, most of it low down, and chipped pilasters
+      for (let i = 0; i < (hard ? 9 : 5); i++) { const d = luck() < .5 ? -1 : 1, low = i < (hard ? 6 : 3); chip(m, d * (low ? between(.12, .55) : between(.56, .6)), low ? .015 : between(.9, 1.8), .14, low ? between(.06, .13) : .035, low ? between(.07, .17) : between(.1, .2), 1, FLAKE); }
+      for (const side of [-1, 1]) { if (luck() < .8) chip(m, side * .87 + between(-.06, .06), .3, .3, .07, between(.06, .12), -1); if (luck() < .5) chip(m, side * .87, between(.9, 2.2), .24, .05, .09); }
+    }
   }
 
   // ---- the stoop, and its balustrades: green, or dark iron ----
@@ -204,6 +232,7 @@ export function brownstoneGeometry({ seed = 1, round = false } = {}) {
       box(m, C.riser, -INNER, INNER, DEEP, y - .09, 0, z, 0);
       box(m, INK, -INNER, INNER, y - .13, y - .09, 0, z + .045, 0);
       box(m, C.step, -INNER, INNER, y - .09, y, 0, z + .06, 0);
+      if (some(.75, .95)) { const x = between(-.7, .7), a = between(.06, .16); chip(m, x, y + .003, z + .06, a, .085, -1); box(m, CHIP, x - a * .8, x + a * .7, y - .02, y + .004, z - .02, z + .062, 0); }   // worn along its edge
     }
     const slope = (z) => FLOOR + .14 - Math.max(0, z - LAND + .1) * RISE / RUN;   // the top of the side walls
     const side = new THREE.Matrix4(), end = foot + .3;
@@ -218,7 +247,7 @@ export function brownstoneGeometry({ seed = 1, round = false } = {}) {
       side.makeRotationY(-Math.PI / 2).setPosition(DOOR_X + x + .153, 0, FRONT);
       slab(side, C.green, [[0, slope(0) + H], [LAND - .1, slope(0) + H], [end, slope(end) + H], [end, slope(end) + H + .19], [LAND - .1, slope(0) + H + .19], [0, slope(0) + H + .19]], 0, .306, -.045);
       const fat = [[.07, 0], [.13, .04], [.07, .12], [.155, .3], [.13, .42], [.06, .56], [.06, .62], [.12, .7], [.12, .8]].map(([r, y]) => new THREE.Vector2(r * .9, y));
-      for (let z = .2; z < end - .15; z += .335) add(new THREE.LatheGeometry(fat, 8).translate(x, slope(z) + .08, z), C.greenLight, m, -.03);
+      for (let z = .2; z < end - .15; z += .335) if (!hard || luck() > .16) add(new THREE.LatheGeometry(fat, 8).translate(x, slope(z) + .08, z), C.greenLight, m, -.03);
       // the big post at the foot of the stairs
       const p = end + .16;
       box(m, C.greenDark, x - .288, x + .288, DEEP, .3, p - .288, p + .288, -.045);
@@ -226,6 +255,7 @@ export function brownstoneGeometry({ seed = 1, round = false } = {}) {
       box(m, C.greenLight, x - .126, x + .126, .52, 1.2, p + .216, p + .246, .03);
       box(m, C.greenDark, x - .297, x + .297, 1.42, 1.58, p - .297, p + .297, -.045);
       ball(m, C.greenLight, x, 1.82, p, .288, -.05);
+      { chip(m, x + between(-.08, .08), .3, p + .216, between(.07, .12), between(.1, .2), 1, RUST); if (luck() < .6) chip(m, x + between(-.12, .12), 1.42, p + .216, .05, between(.08, .16), -1, RUST); }
     }
   }
 
@@ -236,11 +266,12 @@ export function brownstoneGeometry({ seed = 1, round = false } = {}) {
     slab(new THREE.Matrix4().multiplyMatrices(m, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(.13, 0, 0)), C.step, [[0, 0], [.24, .02], [.36, .2], [.4, .42], [.62, .55], [.62, .72], [0, .72]], 0, .26, -.035);
   };
   for (const x of [-2.9, -1.0]) bracket(at(x, EAVES + .14, FRONT));
-  onBay(() => { for (const x of [-.8, .8]) bracket(round ? at(x * 1.15, EAVES + .14, 0) : at(BAY.x + x, EAVES + .14, FRONT + BAY.out)); });
+  onBay(() => { for (const x of [-.92, .92]) bracket(at(x, EAVES + .14, 0)); });
   band(C.light, .62, EAVES + .85, EAVES + 1.12);
   band(C.stone, .8, EAVES + 1.12, EAVES + 1.42, -.06);
   storey(C.dark, plan(.66), EAVES + 1.42, TOP, -.06);
 
+  for (const [y, z] of [[EAVES + .85, .62], [EAVES + 1.12, .8]]) for (let i = 0; i < (hard ? 3 : 2); i++) if (some(.75, .9)) chip(at(0, 0, FRONT), between(-3.2, -.9), y, z, between(.08, .17), between(.08, .15));
   for (const x of [-3.12, 3.12]) {   // ball-topped posts at the ends of it
     box(at(x, EAVES + 1.3, FRONT + .42), C.cream, -.27, .27, 0, .5, -.27, .27, -.05);
     box(at(x, EAVES + 1.8, FRONT + .42), C.step, -.35, .35, 0, .16, -.35, .35, -.05);
@@ -264,7 +295,7 @@ export function brownstoneGeometry({ seed = 1, round = false } = {}) {
       add(new THREE.ConeGeometry(.05, .15, 4).translate(x, top + .07, 0), C.ironLight, m);   // a spear point
     };
     for (const [x0, x1] of [[from - .1, gate - G], [gate + G, to + .1]]) { rail(x0, x1, .1); rail(x0, x1, .72); }
-    for (let x = from + .1; x < to; x += .2) if (Math.abs(x - gate) > G + .06) bar(x, .82);
+    for (let x = from + .1; x < to; x += .2) if (Math.abs(x - gate) > G + .06 && (!hard || luck() > .12)) bar(x, .82);
     for (const side of [-1, 1]) {   // gateposts
       const x = gate + side * G;
       box(m, C.iron, x - .05, x + .05, -.2, 1.06, -.05, .05, -.02);

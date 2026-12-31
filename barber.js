@@ -1,5 +1,6 @@
 // ---------- The barber's price list ----------
-// It's on the right of the screen while the player's in the barber shop. Resting the mouse on something, or clicking it, opens the character menu with only what
+// F, or a click on the prompt, talks to the barber when the player's near him, and brings it up on the right of the screen. It goes away again
+// with F, Escape or Never mind, on walking off, and once something's paid for. Clicking something opens the character menu with only what
 // that covers. Nothing's paid until Finished, and Cancel puts everything back as it was.
 import { dollars } from './money.js';
 import { inked } from './inked.js';
@@ -10,19 +11,24 @@ const JOBS = [
   { name: 'Cut and Color', price: 500, tabs: ['hair', 'beard'], dye: true },
   { name: 'Full Makeover', price: 1000, tabs: ['hair', 'beard', 'brows', 'head', 'nose', 'eyes', 'skin', 'face'], dye: true },
 ];
-const REST = 350;   // milliseconds
+
+const NEAR = 2.3, LEFT = 3.2;   // metres: how near the barber he has to be to talk to him, and how far off he's walked away
 
 export function createBarber({ h, btn }, { creator, money }) {
-  let timer = 0, armed = false, shown = false, had = -1;   // armed: the mouse has been moved somewhere else since the list came up, so that it doesn't open something by itself
-  const calm = () => { clearTimeout(timer); timer = 0; };
-  function start(job) { calm(); if (shown && money.cents >= job.price) creator.open(false, { title: `${job.name} - ${dollars(job.price)}`, tabs: job.tabs, dye: job.dye, pay: () => money.spend(job.price) }); }
-  const items = JOBS.map((job) => [job, btn(`${job.name} - ${dollars(job.price)}`, () => start(job), { onpointermove: (e) => { if (armed && !e.buttons && !timer) timer = setTimeout(() => start(job), REST); }, onpointerleave: calm, onpointerdown: calm })]);
-  const poor = h('p', { hidden: true }), panel = h('section', { class: 'shop-menu', hidden: true, 'aria-label': "The barber's prices" }, h('h1', {}, 'Barber'), items.map(([, b]) => b), poor);
-  inked(panel); document.body.append(panel);
-  addEventListener('pointermove', (e) => { if (shown && !panel.contains(e.target)) armed = true; });
+  let shown = false, talking = false, near = false, had = -1;
+  const prompt = btn('F  Talk to the barber', () => use()); prompt.className = 'door-prompt'; prompt.hidden = true;
+  function start(job) { if (shown && money.cents >= job.price) creator.open(false, { title: `${job.name} - ${dollars(job.price)}`, tabs: job.tabs, dye: job.dye, pay: () => { talking = false; return money.spend(job.price); } }); }
+  function use() { if (!near && !shown) return false; talking = !talking; return true; }
+  const items = JOBS.map((job) => [job, btn(`${job.name} - ${dollars(job.price)}`, () => start(job))]);
+  const poor = h('p', { hidden: true }), panel = h('section', { class: 'shop-menu', hidden: true, 'aria-label': "The barber's prices" }, h('h1', {}, 'Barber'), h('p', {}, "What'll it be?"), items.map(([, b]) => b), poor, btn('Never mind', () => leave()));
+  const leave = () => { if (shown) talking = false; };
+  inked(panel); document.body.append(panel, prompt);
   return {
-    frame(here) {   // here: he's in the shop, and nothing else is open
-      if (here !== shown) { shown = here; panel.hidden = !here; armed = false; calm(); if (panel.contains(document.activeElement)) document.activeElement.blur(); }
+    use, leave,   // use: F was pressed. Gives whether that was for the barber
+    frame(on, far) {   // on: he's walking about, and nothing else is open. far: how far away the barber is, if they're in the same room
+      if (on && far > LEFT) talking = false;
+      const here = on && talking; near = on && !talking && far < NEAR; prompt.hidden = !near;
+      if (here !== shown) { shown = here; panel.hidden = !here; if (panel.contains(document.activeElement)) document.activeElement.blur(); }
       if (here && had !== money.cents) { had = money.cents; for (const [job, b] of items) b.disabled = job.price > had; poor.hidden = items.every(([, b]) => !b.disabled); poor.textContent = items.some(([, b]) => !b.disabled) ? "You can't afford the rest." : "You can't afford anything right now."; }
     },
   };

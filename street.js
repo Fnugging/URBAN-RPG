@@ -14,7 +14,7 @@ export const sidewalkSolid = [[-3.5, 3.5, -3.65, 3.65, PAVEMENT]], lampSolid = [
 // With a curb cut, its -x end has a curb too, and a ramp down through it with flared sides. CUT: where that starts along x, how far it and its flares reach along z, and how low it goes.
 const CUT = { x: -1.9, z0: .4, z1: 2.2, out0: -.15, out1: 2.75, low: .1 };
 export const sidewalkCutSolid = [[CUT.x, 3.5, -3.65, 3.65, PAVEMENT], [-3.5, CUT.x, -3.65, .12, PAVEMENT], [-3.5, CUT.x, 2.48, 3.65, PAVEMENT], [-1.18, 1.18, 0, 3.5 + CUT.x, CUT.low, undefined, PAVEMENT, { x: -3.5, z: 1.3, turn: Math.PI / 2 }]];
-export function sidewalkGeometry({ seed = 1, cut = false } = {}) {
+export function sidewalkGeometry({ seed = 1, cut = false, wear = .3 } = {}) {   // wear: over .5, its slabs are cracked and mended
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
   rand();
   const kit = shapes({ half: 3.5 }), { box, at, add } = kit, m = at(0, 0, 0), H = PAVEMENT, BACK = -3.65, EDGE = 3.3, FACE = 3.65, COLS = 4, ROWS = 4;
@@ -31,6 +31,22 @@ export function sidewalkGeometry({ seed = 1, cut = false } = {}) {
     const x = -3.5 + i * w, z = BACK + k * d;
     lay(SLATE[Math.floor(rand() * SLATE.length)], x + gap, x + w - gap, H - .1, H - rand() * .008, z + gap, z + d - gap);
   }
+  if (wear > .5 && !cut) {
+    let q = (seed * 104729 + 7) % 2147483647; const luck = () => (q = q * 16807 % 2147483647) / 2147483647, between = (a, b) => a + (b - a) * luck(); luck();
+    const flat = (hex, p, y) => { const at = []; for (let i = 1; i < p.length - 1; i++) for (const [x, z] of [p[0], p[i + 1], p[i]]) at.push(x, y, z); add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)), hex, m, 0); };   // (its corners go round by way of +x, then +z)
+    const much = (wear - .5) * 2, TAR = 0x3a4468;
+    for (let i = 0; i < COLS; i++) for (let k = 0; k < ROWS; k++) {
+      const x0 = -3.5 + i * w + gap, z0 = BACK + k * d + gap, x1 = x0 + w - gap * 2, z1 = z0 + d - gap * 2, pick = luck() / much;
+      if (pick < .14) flat(TAR, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], H + .003);   // one filled in with tar
+      else if (pick < .26) flat(0x8a93a8, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], H + .003);   // or relaid in plain cement
+      else if (pick < .8) {   // cracked right across, with a smaller crack off that
+        const n = 5, u = between(.25, .75), v = between(.25, .75), pts = Array.from({ length: n + 1 }, (_, j) => [x0 + (x1 - x0) * (u + (v - u) * j / n) + (j % n ? between(-.14, .14) : 0), z0 + (z1 - z0) * j / n]);
+        const line = (list, a) => list.slice(1).forEach(([x, z], j) => { const [px, pz] = list[j], b = a * (j % 2 ? .6 : 1); flat(JOINT, [[px - b, pz], [px + b, pz], [x + b, z], [x - b, z]], H + .004); });
+        line(pts, .022); const [bx, bz] = pts[2], way = luck() < .5 ? -1 : 1; line([[bx, bz], [bx + way * .22, bz + .16], [bx + way * .34, bz + .4]], .014);
+      }
+      if (luck() < .45 * much) { const a = between(.16, .42), b = between(.14, .36), l = luck() < .5; flat(JOINT, l ? [[x0, z0], [x0 + a, z0], [x0 + a * .45, z0 + b * .6], [x0, z0 + b]] : [[x1 - a, z0], [x1, z0], [x1, z0 + b], [x1 - a * .4, z0 + b * .55]], H + .004); }   // a corner gone
+    }
+  }
   // the curb, in two long stones, with the drain (if any) let into one of them
   const X = 1.75, W = .62;   // the drain's middle, and half its width
   const drain = seed % 2 === 1;
@@ -39,6 +55,7 @@ export function sidewalkGeometry({ seed = 1, cut = false } = {}) {
     box(m, CURB, x0, x1, H - .05, H + .015, EDGE + gap, FACE + .02, 0);
   }
   box(m, INK, -3.5, 3.5, -.02, .012, FACE - .1, FACE + .03, 0);   // the line where it meets the road
+  if (wear > .5 && !cut) for (const x of [-2.6, -1.1, .55, 2.9]) if ((seed * 13 + Math.round(x * 10)) % 3) { const a = .1 + (seed * 7 + Math.round(x * 10) + 40) % 5 * .03; box(m, JOINT, x - a, x + a, H - .06, H + .019, FACE - .07, FACE + .024, 0); }   // chips out of the curb
   if (drain) {
     const front = at(X, 0, FACE);
     box(front, INK, -W, W, -1, H - .05, -.3, -.12, 0);                                      // the dark inside
@@ -70,8 +87,11 @@ export function sidewalkGeometry({ seed = 1, cut = false } = {}) {
 // ---- Sidewalk end ----
 // Fills in between the end of a sidewalk and a wall across the street: a narrow piece, with the same curb, that also goes back all along the side of the last house.
 const END = 1.225, END_BACK = -13.2;
-export const sidewalkEndSolid = [[-END, END, END_BACK, 3.65, PAVEMENT]];
-export function sidewalkEndGeometry({ seed = 1 } = {}) {
+// The short one is no deeper than a sidewalk, and just long enough to bring the dead end of Carp Street to the length of the block before it.
+const SHORT = 1.675;
+export const sidewalkEndSolid = [[-END, END, END_BACK, 3.65, PAVEMENT]], sidewalkShortSolid = [[-SHORT, SHORT, -3.65, 3.65, PAVEMENT]];
+export const sidewalkShortGeometry = ({ seed = 1 } = {}) => sidewalkEndGeometry({ seed, half: SHORT, back: -3.65 });
+export function sidewalkEndGeometry({ seed = 1, half: END = 1.225, back: END_BACK = -13.2 } = {}) {
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647; rand();
   const kit = shapes(), { box, at } = kit, m = at(0, 0, 0), H = PAVEMENT, EDGE = 3.3, FACE = 3.65, d = 6.95 / 4, gap = .025;
   box(m, JOINT, -END, END, -1, H - .02, END_BACK, EDGE, 0);

@@ -254,7 +254,6 @@ export function walkupGeometry({ seed = 1 } = {}) {
   kit.light = 4.5; box(front, C.yellow, HALL + .15, HALF - CUT + .02, 2.84, 3.54, 0, .22, -.05); kit.light = 0; word(put(front, .1, 0, 0), 'BODEGA', .5, C.red, 2.94, .22);
   box(slant, C.red, -1.08, 1.08, 2.84, 3.36, 0, .16, -.045); kit.light = 4.5; word(slant, 'OPEN', .3, C.yellow, 2.95, .16);
   box(side, C.yellow, CUT - F - .02, -3.3, 2.84, 3.54, 0, .22, -.05); kit.light = 0; word(put(side, -4.95, 0, 0), 'DELI', .5, C.red, 2.94, .22);
-  kit.light = 4.5; word(put(side, .9, 0, 0), 'GROCERY', .5, C.yellow, 2.2, .01); kit.light = 0;
 
   // round the corner: milk crates
   kit.piece = 31;

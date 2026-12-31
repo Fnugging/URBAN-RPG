@@ -7,7 +7,7 @@ import { shapes, INK } from './shapes.js';
 import { objMat } from './models.js';
 import { SWING } from './solid.js';
 
-const REACH = 3, DARK = .22, HOLD = .12, CLEAR = .35;   // REACH: how far from a doorway he can open and close it, on either side. DARK, HOLD, CLEAR: seconds to fade out, stay dark and fade back in
+const REACH = 1.9, ASIDE = .2, SLANT = .35, BESIDE = .75, DARK = .22, HOLD = .12, CLEAR = .35;   // REACH: how far in front of a door he can be to open and close it, on either side, and ASIDE: how far past the edges of the doorway, with SLANT more for every metre back, so he can stand a bit diagonally from it. BESIDE: how near one that's open he can be to close it, wherever he is, even behind it. DARK, HOLD, CLEAR: seconds to fade out, stay dark and fade back in
 
 export function createDoors(scene, solids, { h, btn }, go) {   // go: puts him at a place: { x, z, y, turn }
   let doors = [], near = null, side = 1, trip = null;   // trip: on his way through a door that leads somewhere
@@ -37,6 +37,9 @@ export function createDoors(scene, solids, { h, btn }, go) {   // go: puts him a
     const mesh = new THREE.Mesh(kit.finish(), objMat); mesh.castShadow = mesh.receiveShadow = true;
     return mesh;
   }
+  // how far he is from a door's leaf, if he's beside it
+  const past = (b, at) => { const dx = at.x - b.x, dz = at.z - b.z, far = Math.hypot(Math.max(0, Math.abs(dx * b.c - dz * b.s) - b.hx), Math.max(0, Math.abs(dx * b.s + dz * b.c) - b.hz)); return far < BESIDE ? far : Infinity; };
+  const behind = ({ box: b, open }, at) => ((at.x - b.x) * b.s + (at.z - b.z) * b.c) * open < 0;   // whether an open one stands between him and the doorway
   function use() { if (!near || trip) return; if (near.leads) trip = { to: near.leads, t: 0, there: false }; else solids.swing(near, near.open ? 0 : side); }
   return {
     set() {
@@ -54,10 +57,12 @@ export function createDoors(scene, solids, { h, btn }, go) {   // go: puts him a
         trip.t += Math.min(dt, .05); if (!on) trip = null; else if (!trip.there && trip.t >= DARK) { trip.there = true; go(trip.to); at = trip.to; y = trip.to.y; }
         dark.style.opacity = !trip ? 0 : trip.t < DARK ? trip.t / DARK : Math.min(1, 1 - (trip.t - DARK - HOLD) / CLEAR); if (trip?.t >= DARK + HOLD + CLEAR) trip = null;
       }
-      near = null; let best = REACH, within = false;
+      near = null; let best = REACH + .1, within = false;
       for (const d of doors) {
         d.swing += (d.open - d.swing) * (1 - Math.exp(-9 * dt)); d.hinge.rotation.y = d.turn + (d.wide || SWING) * d.swing;
-        const dx = at.x - d.x, dz = at.z - d.z, c = Math.cos(d.turn), s = Math.sin(d.turn), u = Math.abs(dx * c - dz * s), v = dx * s + dz * c, far = Math.hypot(Math.max(0, u - d.w / 2), v); if (on && !d.locked && far < best && Math.abs(y - d.y) < 1) { best = far; near = d; side = v > 0 ? 1 : -1; within = u < d.w / 2 + .2 && Math.abs(v) < .45; }
+        const dx = at.x - d.x, dz = at.z - d.z, c = Math.cos(d.turn), s = Math.sin(d.turn), along = dx * c - dz * s, u = Math.abs(along), v = dx * s + dz * c, aside = ASIDE + SLANT * Math.abs(v), hinge = d.leads || d.open || (d.way || (v > 0 ? 1 : -1)) * v > 0 || Math.abs(v) > d.w + .15 ? -aside : .1;   // (a door that opens towards him needs him clear of its hinge, or out of its reach, or he'd end up shut in behind it)
+        let far = u < d.w / 2 + aside && along > hinge - d.w / 2 && Math.abs(v) < REACH ? Math.hypot(Math.max(0, u - d.w / 2) * .5, v) : Infinity; if (d.open) far = Math.min(far, past(d.box, at));
+        if (on && !d.locked && far < best && Math.abs(y - d.y) < 1) { best = far; near = d; side = v > 0 ? 1 : -1; within = u < d.w / 2 + .2 && Math.abs(v) < .45 && !behind(d, at); }
       }
       // nobody gets shut in the doorway: it stays open till they're out of it
       prompt.hidden = !near || !!trip || near.open && within; if (prompt.hidden) near = null; else { const text = near.leads ? 'F  ' + near.says : near.open ? 'F  Close door' : 'F  Open door'; if (prompt.textContent !== text) prompt.textContent = text; }

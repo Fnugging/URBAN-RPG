@@ -35,7 +35,7 @@ export function createPeople(scene, solids) {
   const crowd = [], turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), eye = new THREE.Vector3();
   const people = {
     crowd,
-    met: (id) => crowd.some((p) => p.id === id && p.here),   // whether the player's in the same room as someone, by their name in PEOPLE
+    near: (id, at) => Math.min(Infinity, ...crowd.filter((p) => p.id === id && p.here).map((p) => Math.hypot(at.x - p.x, at.z - p.z))),   // how far the player is from someone in the same room, by their name in PEOPLE. (Infinity: they aren't)
     set(items) {   // puts everyone in their places on a map (after solids.set), if it has them
       for (const p of crowd.splice(0)) { scene.remove(p.body.root); p.body.root.traverse((o) => o.geometry?.dispose()); }
       for (const [id, { at, look }] of Object.entries(PEOPLE)) for (const o of items.filter((i) => i.type === at.type && i.seed === at.seed)) {

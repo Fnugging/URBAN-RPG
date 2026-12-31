@@ -58,9 +58,10 @@ const solids = createSolids(land.surfaceY, BOUNDS), doors = createDoors(scene, s
 const people = createPeople(scene, solids);
 function clearMap() { people.set([]); for (const m of placed.splice(0)) { scene.remove(m); m.geometry.dispose(); } }
 function playMap(items) {
-  clearMap();
+  clearMap(); const made = new Map();   // things that are just the same share a geometry
+  const shape = (item) => { if (item.points) return mapModel(item).geometry; const key = [item.type, item.seed, item.wear].join(); if (!made.has(key)) made.set(key, mapModel(item).geometry); return made.get(key); };
   for (const item of items) {
-    const mesh = new THREE.Mesh(mapModel(item).geometry, { road: roadMat, furrow: furrowMat }[item.type] || objMat);
+    const mesh = new THREE.Mesh(shape(item), { road: roadMat, furrow: furrowMat }[item.type] || objMat);
     mesh.receiveShadow = true; mesh.castShadow = !item.points; mesh.userData.item = item;
     if (!item.points) { const r = Math.PI / 180; mesh.position.set(item.x, item.y, item.z); mesh.rotation.set(item.pitch * r, item.yaw * r, item.roll * r, 'YXZ'); }
     scene.add(mesh); placed.push(mesh);
@@ -72,7 +73,7 @@ function resetEnvironment() { clearMap(); hooks.beforeMapReset?.(); hooks.reload
 // ---------- Keys, and the flying camera ----------
 const TUNE = { paused: false, freeCam: false }, hooks = {}, keys = new Set();
 const typing = (e) => e.target.closest?.('input:not([type=range]):not([type=checkbox]), select, textarea');
-addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if (e.code === 'KeyC' && !e.repeat && !typing(e) && !e.ctrlKey && !e.metaKey && !TUNE.freeCam) creator.open(); if (e.code === 'KeyN' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); creator.open(true); } if (phone.on && !e.repeat && /^(Key[WASDQE]|Arrow\w+)$/.test(e.code)) phone.set(false); if (e.code === 'KeyF' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey) doors.use(); if (e.code === 'KeyP' && !e.repeat && playing() && !typing(e) && !e.ctrlKey && !e.metaKey) phone.set(!phone.on); if (e.code === 'Escape' && !e.repeat) phone.back(); if ((e.code === 'Space' || e.code === 'Slash') && playing() && !typing(e)) e.preventDefault(); });
+addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if (e.code === 'KeyC' && !e.repeat && !typing(e) && !e.ctrlKey && !e.metaKey && !TUNE.freeCam) creator.open(); if (e.code === 'KeyN' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); creator.open(true); } if (phone.on && !e.repeat && /^(Key[WASDQE]|Arrow\w+)$/.test(e.code)) phone.set(false); if (e.code === 'KeyF' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey && !barber.use()) doors.use(); if (e.code === 'KeyP' && !e.repeat && playing() && !typing(e) && !e.ctrlKey && !e.metaKey) phone.set(!phone.on); if (e.code === 'Escape' && !e.repeat) { phone.back(); barber.leave(); } if ((e.code === 'Space' || e.code === 'Slash') && playing() && !typing(e)) e.preventDefault(); });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); player.mouse(false, false); });
 addEventListener('contextmenu', (e) => { if (e.target === renderer.domElement) e.preventDefault(); });
@@ -130,9 +131,12 @@ const G = {
   map: { scene, land, BOUNDS, things: none, stands: none, crags: none, mapModel, playMap, roadMat, furrowMat, joinRoads: junctions, start() {}, disarm() {}, started: () => true },
 };
 const editor = createEditor(G, { h, btn, slider, freeCam, setPaused: (v) => { TUNE.paused = v; }, close: () => editor.leave() });
-document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), btn('Design NPCs (N)', () => { if (playing()) { phone.set(false); creator.open(true); } }), btn('Phone (P)', () => { if (playing()) phone.set(!phone.on); }), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · F door · P phone · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom, all the way in for his eyes')));
+document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), btn('Design NPCs (N)', () => { if (playing()) { phone.set(false); creator.open(true); } }), btn('Phone (P)', () => { if (playing()) phone.set(!phone.on); }), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · F door, talk · P phone · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom, all the way in for his eyes')));
 if (startMap) editor.ship(startMap);   // straight into play; with no map to start on, the World Builder opens instead
 else editor.open();
+
+// Drawing the shadows is a good part of the work, so the sun's and the street lamps' are drawn afresh by turns, each every other frame
+const shadows = [[sun], lamplight.throws]; let turn = 0; for (const l of shadows.flat()) { l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; }
 
 let last = performance.now();
 renderer.setAnimationLoop(() => {
@@ -141,10 +145,11 @@ renderer.setAnimationLoop(() => {
   else { if (creator.fresh) creator.open(); const p = creator.on ? creator.frame(dt) : player.frame(dt); focus.set(p.x, land.surfaceY(p.x, p.z), p.z); }
   people.frame(dt, player.root.position, player.y, camera, playing());
   doors.frame(dt, player.root.position, player.y, playing());
-  money.show(!TUNE.freeCam); barber.frame(playing() && !phone.on && people.met('barber'));
+  money.show(!TUNE.freeCam); barber.frame(playing() && !phone.on, people.near('barber', player.root.position));
   if (playing()) phone.frame(); else phone.set(false);
   hooks.mapFrame?.();
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 220);
   clock.value = now / 1000; dusk.frame(clock.value, camera); lamplight.frame(clock.value, camera, TUNE.freeCam ? camera.position : player.root.position);
+  for (const l of shadows[turn++ % 2]) l.shadow.needsUpdate = true;
   renderer.render(scene, camera);
 });

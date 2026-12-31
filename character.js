@@ -325,7 +325,7 @@ export const HAIR = {
     const y = high + (.225 - high) * k, r = .0015 + .262 * Math.sqrt(1 - Math.max(0, (y - .27) / .25) ** 2.4) + .034 * KICK(y), q = a + .05 * Math.sign(a) * k; return [r * Math.sin(q), y, -.018 + r * .97 * Math.cos(q)]; }), [.0005, .005, .0005]), 'strand']))] },
   shaved: { name: 'Shaved', only: 'male', build: () => [] },
   // Short on top, and shorter still at the sides
-  crew: { name: 'Crew Cut', only: 'male', build: crewcut },
+  crew: { name: 'Crew Cut', build: crewcut },
   // bald on top, with a thick band from ear to ear round the back
   horseshoe: { name: 'Horseshoe', only: 'male', build: (under) => {
     const N = 48, M = 10, from = 1.12, p = [], at = [], S = THREE.MathUtils.smoothstep;
@@ -421,11 +421,23 @@ export const HAIR = {
 // ---- faces ----
 const smile = (r, wide, x, y, tilt = 0) => new THREE.TorusGeometry(r, .0115, 6, 14, wide).rotateZ(-(Math.PI + wide) / 2 + tilt).translate(x, y + r, .188);
 const frown = (r, wide, x, y) => new THREE.TorusGeometry(r, .0115, 6, 14, wide).rotateZ((Math.PI - wide) / 2).translate(x, y - r, .188);
+// an open mouth lying on the face, a half circle, nearly flat along the top: half as wide as `wide`, with the heights of its upper and lower edges. soft: how much its corners are rounded. (It curves up a little towards its ends.)
+// out: how far it stands off the skin. deep: how far down from the upper edge it goes at most, and round: how far its middle bulges out, both for the teeth, whose lower corners are rounded right up to the upper ones
+const halfMoon = (wide, upper, lower, soft, out, deep = 1, round = 0) => {
+  const g = new THREE.PlaneGeometry(2, 1, 28, 8), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = Math.sin(p.getX(i) * Math.PI / 2), v = Math.sin(p.getY(i) * Math.PI), k = (v + 1) / 2, turn = Math.max(0, Math.abs(u) * wide - wide + soft) / soft, side = upper - soft, level = .008 * u * u, top = level + side + soft * Math.sqrt(1 - Math.min(1, turn * turn)), under = deep - soft, curl = Math.min(1, Math.max(0, Math.abs(u) * wide - wide + under * 1.2) / under / 1.2), low = Math.min(top, Math.max(level + upper - deep + under * (1 - Math.sqrt(1 - curl * curl)), level * .5 + side - (side - lower) * Math.sqrt(1 - u * u))), y = low + (top - low) * k, x = u * wide;
+    const n = HEAD.findIndex((r) => r[0] > y), [a, b] = [HEAD[n - 1], HEAD[n]], s = (y - a[0]) / (b[0] - a[0]), at = (j) => (a[j] || 0) + ((b[j] || 0) - (a[j] || 0)) * s;
+    p.setXYZ(i, x, y, at(3) + at(2) * Math.sqrt(1 - (x / at(1)) ** 2) + out + round * Math.sqrt(Math.max(0, (1 - v * v) * (1 - u ** 6))));
+  }
+  g.computeVertexNormals(); return g;
+};
 // brow: how the eyebrows slope. lift: how much higher they are than usual, his or her right one first. mouth: its shapes, with their colours
 export const FACES = {
   smile: { name: 'Smile', brow: .04, mouth: () => [[smile(.075, 1.5, .012, .062, .16), INK]] },
   calm: { name: 'Calm', brow: -.1, mouth: () => [[blob(0, .066, .188, .035, .01, .013), INK]] },
-  grin: { name: 'Big Grin', brow: -.08, mouth: () => [[blob(0, .07, .176, .08, .042, .024), INK], [blob(0, .086, .186, .064, .016, .02), WHITE]] },
+  grin: { name: 'Big Grin', brow: -.08, mouth: () => [[halfMoon(.082, .082, .016, .012, .006), INK], [halfMoon(.078, .084, .02, .008, .008, .028, .009), WHITE]] },
+  what: { name: 'What', brow: -.08, mouth: () => [[blob(0, .07, .176, .08, .042, .024), INK], [blob(0, .086, .186, .064, .016, .02), WHITE]] },
   tough: { name: 'Tough', brow: .38, mouth: () => [[blob(0, .062, .188, .05, .011, .013, -.12), INK]] },
   smirk: { name: 'Smirk', brow: .1, lift: [-.004, .032], mouth: () => [[smile(.068, 1.35, .034, .058, .42), INK]] },
   surprised: { name: 'Surprised', brow: -.1, lift: [.036, .036], mouth: () => [[blob(0, .058, .182, .032, .042, .02), INK], [blob(0, .036, .194, .018, .012, .01), 0xf2607a]] },

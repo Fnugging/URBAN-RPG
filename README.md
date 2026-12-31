@@ -8,7 +8,7 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `editor.js`, `editor.css`, `ui.js`: the World Builder (brought over from the Tornado game, without its models)
 - `models.js`: every model the World Builder can place. How to add one is at the top of the file
 - `shapes.js`: the drawing tools the models share, outlines and all
-- `brownstone.js`: the brownstone row house and its iron fence, in red stone or in brown brick with a rounded bay
+- `brownstone.js`: the brownstone row house with its rounded bay and iron fence, worn differently on each house: in brown brick, or, shabbier, in red stone or yellow brick (Mustard Street)
 - `street.js`: the sidewalk, the manhole cover, the street lamp and the street signs that hang on it
 - `alley.js`: the brick wall along the alley at the end of the street, and the wooden fences that close it off. The alley itself is a road with `plain` set, which has no lines
 - `lamplight.js`: the light the street lamps give
@@ -20,20 +20,29 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `creator.js`, `creator.css`: the character creation menu. It lists whatever hairstyles, faces and so on `character.js` has. With N it's the NPC Designer: designs are kept in the browser, and Copy gives one's name and look for `PEOPLE` in `npcs.js`
 - `phone.js`, `phone.css`: the player's phone, on P, with an icon for each app. How to add one is at the top of the file
 - `money.js`: how much money the player has, in the top left. A game starts with $20.00, and it isn't saved yet
-- `barber.js`, `shop.css`: the barber's price list, which opens the character menu with only what's being paid for. Money is taken on Finished
+- `barber.js`, `shop.css`: the barber's price list, which comes up on talking to him with F, and opens the character menu with only what's being paid for. Money is taken on Finished
 - `inked.js`: the wobbly ink outlines round both
 - `cursor.js`: the mouse pointer, a pink triangle
 - `streetmap.js`: the phone's map. It draws itself from the map being played, and takes each street's name from the signs on its corners (`names` in `models.js`)
 - `player.js`: the controls and the camera that follows
-- `clapboard.js`: the small, worn blue house at the wall end of Maple Place, the main character's home, with two floors to walk round
+- `clapboard.js`: the small, worn blue house at the wall end of Cranberry Street, the main character's home, with two floors to walk round
 - `walkup.js`: the corner walkup: the bodega, the hall and stairs, and a furnished flat at the top, locked for now (`FLAT_OPEN`)
 - `tenement.js`: the corner tenement across the street from it, with a coffee shop to walk into
 - `shopflats.js`: the brick apartment buildings round the corner from that, each with two small shops to walk into: pizza, flowers, tattoos, noodles, records and a barber. Three looks, by `seed`
+- `pharmacy.js`: the red corner building at Mustard and Carp, with slate-blue corner stones and a pharmacy to walk into, its shelves empty for now
+- `redcorner.js`: the red corner building on Vinegar Street, with black trim and a white corner shop to walk into, empty for now
+- `greentrim.js`: the white building with green trim next to it, on Carp Street
+- `reddoor.js`: the low brick house with a red door next to that
+- `creamcorner.js`: the cream corner building across Carp Street from the red one, with a grocery to walk into, empty for now
+- `grandflats.js`: the wide red apartment building next to that on Vinegar Street, with two shops to walk into, empty for now
+- `archflats.js`: the orange flats and the red ones beside them at the dead end of Carp Street; the red ones have two shops to walk into, empty for now
+- `balconyflats.js`: the red brick flats with black balconies at the dead end of Carp Street, over two shops to walk into, empty for now, with a fire escape to climb
+- `tanloft.js`: the tan brick loft building behind the cream one on Carp Street, with a tall black shop front to walk into, empty for now
 - `cornerflats.js`: the corner building next to those, with a tower on the corner and a butcher shop to walk into
 - `escape.js`: the fire escapes of the lofts and the corner building
 - `lofts.js`: the old warehouses next to the bodega, one in red brick and one painted white, each with an empty shop to walk into. Two looks, by `seed`
-- `rowhouse.js`: the narrow, two-storey red house between the corner building and the townhouses
-- `townhouse.js`: the flat-fronted brick houses. Four looks, by `seed` (1 to 4). A row of them lines the third side street
+- `rowhouse.js`: the narrow, two-storey red house between the corner building and the yellow brownstones
+- `townhouse.js`: the flat-fronted brick houses. Four looks, by `seed` (1 to 4). Not on the map at the moment
 - `doors.js`: doors that open, and the ones that lead somewhere else (Enter and Exit)
 - `solid.js`: walls, steps and curbs
 - `map.js`: the map the game starts with (a World Builder save)
