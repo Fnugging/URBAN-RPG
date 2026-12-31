@@ -1,5 +1,5 @@
 // ---------- Little red house ----------
-// A narrow two-storey New York row house in red painted brick: a black door in a white frame at the top of three low steps, one wide arched window beside it,
+// A narrow two-storey New York row house in red painted brick: a black door in a white frame at the top of three low steps, one wide window beside it,
 // two windows upstairs, rows of stepped brick under a flat top, and a cellar hatch.
 //
 // It stands on y = 0 with its front facing +z, in line with the townhouses' fronts. It is ROWHOUSE_WIDTH wide, with flat sides, to fill a gap in a row.
@@ -36,7 +36,6 @@ export function rowhouseGeometry({ seed = 1 } = {}) {
   const F = FRONT, kit = shapes({ half: HALF, bend(v) { v.y += PAVEMENT; } }), { add, at, box, slab, ball } = kit;
   const put = (m, x, y, z, turn = 0) => new THREE.Matrix4().multiplyMatrices(m, at(x, y, z, turn)), front = at(0, 0, F);
   const lit = (kind, f) => { kit.light = kind; f(); kit.light = 0; };
-  const arc = (r, y, rise, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const u = 1 - i / n * 2; return [u * r, y + rise * (1 - u * u)]; });
 
   // ---- the walls: painted brick, with a few showing here and there ----
   box(null, C.brick, -HALF, HALF, DEEP, ROOF, BACK, F, -.05); box(front, C.dark, -HALF, HALF, DEEP, .3, 0, .05, .02);
@@ -50,10 +49,9 @@ export function rowhouseGeometry({ seed = 1 } = {}) {
   box(null, C.dark, .7, 1.7, ROOF, ROOF + 1.1, -2.6, -1.8, -.05); box(null, C.coping, .6, 1.8, ROOF + 1.1, ROOF + 1.28, -2.7, -1.7, -.04);
   for (const x of [.98, 1.42]) add(new THREE.CylinderGeometry(.1, .14, .4, 8).translate(x, ROOF + 1.46, -2.2), C.light, null, -.025);
 
-  // ---- windows, in wide white frames. up: how much of an arch it has ----
-  function windowAt(m, x, h, { up = 0, sill = C.sill } = {}) {
-    const own = .02 + .96 * rand(), f = .13, shape = (e) => up ? [[-x - e, -e], [x + e, -e], ...arc(x + e, h, up + e)] : [[-x - e, -e], [x + e, -e], [x + e, h + e], [-x - e, h + e]];
-    if (up) slab(m, C.dark, [...arc(x + .42, h + .02, up + .42), ...arc(x + .1, h, up + .1).reverse()], 0, .05, .02);   // the brick arch over it
+  // ---- windows, in wide white frames ----
+  function windowAt(m, x, h, sill = C.sill) {
+    const own = .02 + .96 * rand(), f = .13, shape = (e) => [[-x - e, -e], [x + e, -e], [x + e, h + e], [-x - e, h + e]];
     slab(m, C.white, shape(f), 0, .1, .035); slab(m, C.whiteDark, shape(.03), .1, .105, 0);
     lit(1 + own, () => slab(m, C.glass, shape(-.03), .1, .115, 0));
     lit(2 + own, () => slab(m, C.shine, [[-x * .7, h * .1], [-x * .4, h * .1], [x * .05, h * .4], [-x * .25, h * .4]], .1, .12, 0));
@@ -61,14 +59,13 @@ export function rowhouseGeometry({ seed = 1 } = {}) {
     box(m, sill, -x - .22, x + .22, -.27, -.12, 0, .2, .025);
   }
   for (const x of UPSTAIRS) windowAt(put(front, x, 4.12, 0), .4, 1.55);
-  windowAt(put(front, WINDOW_X, 1.3, 0), .68, 1.5, { up: .2, sill: C.wood });
+  windowAt(put(front, WINDOW_X, 1.3, 0), .68, 1.6, C.wood);
   for (const y of [1.4, 4.12]) for (const x of [-1, 1]) windowAt(at(x, y, BACK, Math.PI), .42, 1.5);
 
   // ---- the front door ----
   {
     const m = put(front, DOOR_X, FLOOR, 0), w = .46, h = 2.1;
-    slab(m, C.dark, [...arc(w + .4, h + .24, .42), ...arc(w + .13, h + .2, .12).reverse()], 0, .05, .02);
-    slab(m, C.white, [[-w - .12, 0], [w + .12, 0], ...arc(w + .12, h + .16, .1)], 0, .1, .035);
+    slab(m, C.white, [[-w - .12, 0], [w + .12, 0], [w + .12, h + .3], [-w - .12, h + .3]], 0, .1, .035);
     box(m, C.black, -w, w, .02, h, .1, .13, .015); lit(4.5, () => box(m, C.gold, -w + .04, w - .04, h + .06, h + .17, .1, .12, 0));
     for (const d of [-1, 1]) for (const [a, b] of [[.16, .72], [.86, 1.42], [1.56, 1.94]]) box(m, C.blackLight, d * .21 - .145, d * .21 + .145, a, b, .13, .145, .012);
     ball(m, C.gold, .36, 1, .17, .045); box(m, C.gold, -.12, .12, .775, .83, .13, .15, .008);

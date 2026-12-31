@@ -37,4 +37,4 @@ The references for the whole game: Hey Arnold!, Mission Hill, MTV's Downtown, To
 - **Shapes:** few, chunky and exaggerated. Buildings can lean, but windows hang straight. Bold flat colours, thick dark outlines, not much detail.
 - **People:** big heads, hands and shoes, loose clothes, flat colours. Their outlines are rougher than the city's, and shift like inked animation.
 - **City:** a worn, lived-in New York: stoops, bare brick on side walls. Keep the fronts plain and uncluttered.
-- **Light:** always dusk, always moody, never still. Violet and navy skies, heavy shadows, and lit windows and lamps as the brightest things on the street. Windows are only ever two colours: warm yellow lit, blue dark. Street lamps are a gloomy yellow-orange, each with its own pool on the ground.
+- **Light:** always dusk, always moody, never still. Violet and navy skies, heavy shadows, and lit windows and lamps as the brightest things on the street. Windows are only ever two colours: warm yellow lit, blue dark. Each one stays as it is: window lights never blink, flicker or switch. Street lamps are a gloomy yellow-orange, each with its own pool on the ground.

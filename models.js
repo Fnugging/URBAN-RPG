@@ -78,9 +78,8 @@ for (const [key, m] of Object.entries(MODELS)) catalog[m.category] = (catalog[m.
 export const objMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, shadowSide: THREE.FrontSide });   // (FrontSide: or a model's outline would shade the whole of it)
 
 // Things that light up at dusk. A model's optional `glow` attribute says which of its corners do: 0 doesn't, otherwise a kind plus a
-// number from 0 to 1 that is the window's own, so that each keeps its own hours:
-//   1 glass, 2 the shine on it (they go on and off together, by that number), 3 a lit room's walls and furniture, 4 an indoor lamp, always on; 5 a street lamp
-//   (4.55: the same as 4, but steady, with no flicker at all)
+// number from 0 to 1 that is the window's own, which settles whether it is lit:
+//   1 glass, 2 the shine on it (by that number, both are lit or both dark, and never change), 3 a lit room's walls and furniture, 4 an indoor lamp, always on; 5 a street lamp, the only one that flickers
 //   (3.61 to 3.9 and 4.61 to 4.9: the same as 3 and 4, on furniture. The last two digits are the number of the piece, and its outlines are that below 0)
 export const clock = { value: 0 };   // seconds
 export const gone = { value: new Float32Array(32) };   // how far each piece of furniture has faded, 0 to 1, to see him past it
@@ -128,13 +127,11 @@ objMat.onBeforeCompile = (s) => {
     vStair = (glow < 0. || glow > 3.605 && glow < 4.95) && (piece == ${PIECE.stairs} || piece == ${PIECE.rail}) ? 1. : 0.;
     if (glow > .5 && vRoom < .5) {
       float kind = floor(glow), id = floor(fract(glow) * 4096. + .5) / 4096., me = dice(id, floor(modelMatrix[3].x * 2.) + floor(modelMatrix[3].z * 2.) * .37);
-      float hours = clock / (25. + 70. * me) + me * 50., turn = floor(hours), since = fract(hours) * (25. + 70. * me);
-      float on = step(dice(me, turn), .5), was = step(dice(me, turn - 1.), .5);
-      if (since < .5 && on > was) on = step(.45, dice(floor(clock * 16.), me));   // stutters as it comes on
+      float on = step(dice(me, 0.), .5);   // about half the windows are lit, and each stays as it is for good
       vec3 lamp = vec3(1., .52, .1);   // every lit window is the same warm yellow
       if (kind > 3.5) on = 1.;
       if (kind > 4.5) lamp = vec3(1., .19, .01);
-      if (abs(id - .55) > .002) lamp *= .94 + .06 * sin(clock * 7. + me * 40.) * sin(clock * 2.3 + me * 9.);
+      if (kind > 4.5) lamp *= .94 + .06 * sin(clock * 7. + me * 40.) * sin(clock * 2.3 + me * 9.);
       if (kind > 1.5 && kind < 2.5) lamp *= 1.25;
       vLit = vec4(lamp, on);
     }`);
