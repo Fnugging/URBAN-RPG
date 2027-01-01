@@ -1,7 +1,7 @@
 // ---------- Street map ----------
 // The map on the phone (see phone.js): the streets seen from above with their names, and an arrow where the player is. It's drawn from the map being played
 // (roads, sidewalks and buildings from what's solid of them), so it's right whatever is built, and a street's name comes from the signs on its corners.
-// It opens on the player, can be dragged about, and the wheel zooms. Pointing at a building, a wall or a station says what it is.
+// It opens on the player, can be dragged about, and the wheel zooms. Pointing at a business, a wall or a station says what it is.
 import { MODELS } from './models.js';
 import { solidOf } from './solid.js';
 import { glyphs } from './shapes.js';
@@ -9,10 +9,11 @@ import { glyphs } from './shapes.js';
 const C = { ink: '#1a1024', ground: '#d8ab7c', road: '#53467c', dash: '#ffc24d', walk: '#a9b4dc', wall: '#a03a3c', subway: '#35c46a', plate: '#006446', letters: '#ffe9bd', brick: '#c65a34' };
 const ROOFS = { brownstone: '#b8433a', brownstoneMirrored: '#b8433a', roundBrownstone: '#8a5a40', roundBrownstoneMirrored: '#8a5a40', yellowBrownstone: '#e2c67e', yellowBrownstoneMirrored: '#e2c67e', townhouse: '#d0744c', townhouseMirrored: '#d0744c', rowhouse: '#e0383e',   // much the colour each building looks in the dusk light
   clapboard: '#4c7296', walkup: '#a33434', tenement: '#c9503c', redcorner: '#a8283a', pharmacy: '#b8383a', greentrim: '#e6dcc0', reddoor: '#96423a', creamcorner: '#d8c4a0', grandflats: '#b0303c', tanloft: '#b8834e', balconyflats: '#b84a3c', orangeflats: '#d86a3c', redflats: '#c03a38', cornerflats: '#b03a3c', loft: { 1: '#b8443a', 2: '#ead9c0' }, shopflats: { 1: '#c4553c', 2: '#dd9a5c', 3: '#7c3a40' } };
-// what a place is called when it's pointed at, and what goes under that. Anything else goes by its model's name. By `seed` where that decides which shops it has
-const PLACES = { clapboard: ['Home', 'Clapboard house'], walkup: ['Bodega & deli', 'Corner walkup'], tenement: ['Coffee shop', 'Corner tenement'], pharmacy: ['Pharmacy', 'Corner building'], creamcorner: ['Grocery', 'Corner building'], cornerflats: ['Butcher', 'Corner flats'], redflats: ['Arched flats, red'],
-  shopflats: { 1: ['Tattoos & noodles', 'Flats over shops'], 2: ['Pizza & flowers', 'Flats over shops'], 3: ['Barber & records', 'Flats over shops'] }, subway: ['Carp Street Uptown'], subwayPaved: ['Carp Street Downtown'] };
-const placeOf = (o) => { const p = PLACES[o.type]; return (Array.isArray(p) ? p : p?.[o.seed]) || [MODELS[o.type].name.replace(/, mirrored$/, '')]; };
+// What a place is called when it's pointed at, and its kind, which picks the colors (.sm-tip in phone.css): food, goods (clothes and furniture), station, or none of those.
+// A building with two businesses has the one on its left first, and each half says its own; `seed` decides which those are. A building that isn't here has no business, and says nothing.
+const PLACES = { walkup: [['Bodega', 'food']], tenement: [['Coffee Shop', 'food']], pharmacy: [['Pharmacy']], creamcorner: [['Grocery', 'food']], cornerflats: [['Butcher', 'food']],
+  shopflats: { 1: [['Tattoos'], ['Noodles', 'food']], 2: [['Pizza', 'food'], ['Flowers']], 3: [['Barber'], ['Records']] }, subway: [['Carp Street Uptown', 'station']], subwayPaved: [['Carp Street Downtown', 'station']], alleyWall: [['Brick wall']] };
+const placesOf = (o) => { const p = PLACES[o.type]; return (Array.isArray(p) ? p : p?.[o.seed]) || []; };
 const within = (p, x, z) => p.reduce((odd, [ax, az], i) => { const [bx, bz] = p[(i || p.length) - 1]; return (az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax ? !odd : odd; }, false);
 const ROAD = 4.6, MARGIN = 4, WORDS = { ST: 'STREET', PL: 'PLACE', AVE: 'AVENUE', RD: 'ROAD' };   // ROAD: half how wide a road is drawn
 const fullName = (sign) => sign.replace(/\w+$/, (w) => WORDS[w] || w);
@@ -31,7 +32,7 @@ export function createStreetMap({ h }, items, player) {
   const part = (o, enough) => solidOf(MODELS[o.type], o.seed).filter(enough).map((b) => corners(o, b));
   function survey() {
     const things = items().filter((o) => !o.points && MODELS[o.type]), roads = items().filter((o) => o.type === 'road').map((o) => ({ points: o.points, plain: o.plain }));
-    const buildings = things.filter((o) => MODELS[o.type].category === 'Buildings').map((o) => ({ name: placeOf(o), at: part(o, ([x0, x1, z0, z1, top]) => top > 3 && Math.min(x1 - x0, z1 - z0) > 1.5), color: (typeof ROOFS[o.type] === 'object' ? ROOFS[o.type][o.seed] : ROOFS[o.type]) || C.brick }));
+    const buildings = things.filter((o) => MODELS[o.type].category === 'Buildings').map((o) => ({ o, at: part(o, ([x0, x1, z0, z1, top]) => top > 3 && Math.min(x1 - x0, z1 - z0) > 1.5), color: (typeof ROOFS[o.type] === 'object' ? ROOFS[o.type][o.seed] : ROOFS[o.type]) || C.brick }));
     const walks = things.filter((o) => /^sidewalk/.test(o.type)).flatMap((o) => part(o, () => true)), walls = things.filter((o) => o.type === 'alleyWall').flatMap((o) => part(o, () => true));
     const subways = things.flatMap((o) => (solidOf(MODELS[o.type], o.seed).pits || []).map((b) => corners(o, b)));   // the entrances, each as big as its railings go round
     // where roads cross. Each is cut there, so that its name can go on its longest stretch
@@ -60,7 +61,8 @@ export function createStreetMap({ h }, items, player) {
       const mid = (best[0] + best[1]) / 2; let turn = Math.atan2(uz, ux); if (turn >= Math.PI / 2 - .01) turn -= Math.PI; if (turn < -Math.PI / 2 - .01) turn += Math.PI;
       return { name, x: a[0] + ux * mid, z: a[1] + uz * mid, turn, long };
     });
-    const spots = [...things.filter((o) => MODELS[o.type].category !== 'Buildings').flatMap((o) => { const pits = solidOf(MODELS[o.type], o.seed).pits; return pits ? [{ name: placeOf(o), at: pits.map((b) => corners(o, b)), station: true }] : o.type === 'alleyWall' ? [{ name: placeOf(o), at: part(o, () => true) }] : []; }), ...buildings];   // what can be pointed at, the stations first
+    const spots = [...things.filter((o) => MODELS[o.type].category !== 'Buildings' && PLACES[o.type]).map((o) => ({ o, at: solidOf(MODELS[o.type], o.seed).pits?.map((b) => corners(o, b)) || part(o, () => true) })), ...buildings]
+      .flatMap(({ o, at }) => placesOf(o).map(([name, kind = ''], i, { length }) => ({ name, kind, at, half: length > 1 && corners(o, i ? [0, 99, -99, 99] : [-99, 0, -99, 99]) })));   // what can be pointed at
     return { roads, buildings, walks, walls, subways, labels, spots };
   }
 
@@ -74,9 +76,9 @@ export function createStreetMap({ h }, items, player) {
   function point(e) {
     last = e && { clientX: e.clientX, clientY: e.clientY }; const r = el.getBoundingClientRect(), W = el.clientWidth, H = el.clientHeight;
     const px = e && (e.clientX - r.left) * W / r.width, py = e && (e.clientY - r.top) * H / r.height, x = mid.x + (px - W / 2) / view.k, z = mid.z + (py - H / 2) / view.k;
-    const spot = e && plan && !held && px >= 0 && py >= 0 && px <= W && py <= H && plan.spots.find((s) => s.at.some((p) => within(p, x, z)));
+    const spot = e && plan && !held && px >= 0 && py >= 0 && px <= W && py <= H && plan.spots.find((s) => (!s.half || within(s.half, x, z)) && s.at.some((p) => within(p, x, z)));
     tip.hidden = !spot; if (!spot) return;
-    tip.classList.toggle('station', !!spot.station); tip.replaceChildren(h('b', {}, spot.name[0]), ...(spot.name[1] ? [h('span', {}, spot.name[1])] : []));
+    tip.className = 'sm-tip ' + spot.kind; tip.textContent = spot.name;
     const w = tip.offsetWidth, d = tip.offsetHeight, top = py - d - 10;
     tip.style.left = Math.max(6, Math.min(W - w - 6, px - w / 2)).toFixed(1) + 'px'; tip.style.top = (top < 6 ? py + 34 : top).toFixed(1) + 'px';
   }

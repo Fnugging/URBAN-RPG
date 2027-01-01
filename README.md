@@ -25,7 +25,7 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `barber.js`, `shop.css`: the barber's price list, which comes up on talking to him with F, and opens the character menu with only what's being paid for. Money is taken on Finished
 - `inked.js`: the wobbly ink outlines round both
 - `cursor.js`: the mouse pointer, a pink triangle
-- `streetmap.js`: the phone's map. It draws itself from the map being played, and takes each street's name from the signs on its corners (`names` in `models.js`). What a building or station is called when it's pointed at is in `PLACES`
+- `streetmap.js`: the phone's map. It draws itself from the map being played, and takes each street's name from the signs on its corners (`names` in `models.js`). What a business or station is called when it's pointed at, and its color, is in `PLACES`
 - `player.js`: the controls and the camera that follows
 - `clapboard.js`: the small, worn blue house at the wall end of Cranberry Street, the main character's home, with two floors to walk round
 - `walkup.js`: the corner walkup: the bodega, the hall and stairs, and a furnished flat at the top, locked for now (`FLAT_OPEN`)
