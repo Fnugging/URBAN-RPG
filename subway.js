@@ -20,8 +20,8 @@ const PAD = [X1, X1 + 1.9, -1, 1.02];   // paving in front of the stairs, for wh
 
 const solid = (paved, open) => {   // open: its track goes on into a tunnel
   const list = [], UNDER = -.5, wall = (x0, x1, z0, z1, top, bottom, kind = true) => list.push([x0, x1, z0, z1, top, bottom, top, undefined, kind]);
-  // the low ceiling over the second flight. He has more room under it than it looks, or it would stop him as he runs down, but the camera hasn't
-  const low = (x0, x1, z0, z1, top, bottom) => { wall(x0, x1, z0, z1, top, Math.min(top - .01, bottom + .7)); wall(x0, x1, z0, z1, top, bottom, 'air'); };
+  // the low ceiling over the second flight. It keeps his head down when he jumps, but doesn't stop him as he runs down
+  const low = (x0, x1, z0, z1, top, bottom) => wall(x0, x1, z0, z1, top, bottom, 'lid');
   // the railings, and the sign
   const rail = (z0, z1) => list.push([X0 - T, X1, z0, z1, H + RAIL, H - .1]);
   rail(Z0 - T, Z0); rail(Z1, Z1 + T); list.push([X0 - T, X0, Z0 - T, Z1 + T, H + RAIL, H - .1], [X0 - T, X0, Z0 - T, Z1 + T, H + TOP.y1, H + TOP.y0]);
@@ -85,7 +85,7 @@ export function subwayTunnelGeometry({ end = false } = {}) {
   return out;
 }
 
-export function subwayGeometry({ paved = false, open = false } = {}) {
+export function subwayGeometry({ paved = false, open = false, bound = 'UPTOWN' } = {}) {   // bound: which way its trains go, on the sign
   const kit = shapes(), { box, at, add } = kit, m = at(0, 0, 0);
   // tiled walls, lit by the lamps down there: fx, fz: which way they face. A green band runs along them, `band` high, and courses of tile
   const tiled = (x0, x1, z0, z1, y0, y1, band) => {
@@ -221,7 +221,7 @@ export function subwayGeometry({ paved = false, open = false } = {}) {
   box(sign, BLACK, -wide, wide, H + TOP.y0, H + TOP.y1, -.05, .05, -.022);
   for (const face of [Math.PI / 2, -Math.PI / 2]) {
     const f = at(C, 0, MID, face); kit.piece = 0; box(f, WHITE, -wide + .05, wide - .05, H + TOP.y1 - .1, H + TOP.y1 - .07, .04, .056, 0);
-    kit.light = 3.5; for (const [text, size, y] of [['SUBWAY', .205, H + TOP.y0 + .37], ['CARP STREET', .12, H + TOP.y0 + .135]]) lettering(kit, f.clone().scale(new THREE.Vector3(1, 1, .2)), text, size, WHITE, y, .052 / .2, null);
+    kit.light = 3.5; for (const [text, size, y] of [['CARP STREET', .125, H + TOP.y0 + .46], [bound, .165, H + TOP.y0 + .16]]) lettering(kit, f.clone().scale(new THREE.Vector3(1, 1, .2)), text, size, WHITE, y, .052 / .2, null);
     kit.light = 0; kit.piece = 31;
   }
   // the globes: green above, white below, both lit

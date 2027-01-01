@@ -182,7 +182,8 @@ export function createPlayer(scene, camera, solids, keys) {
       pose(dt, Math.max(speed, Math.min(1, Math.abs(turning) * .3)), turning, air, back, rise, wind > 0, climbing ? 0 : turnTo(heading, facing), false, climbing, y - y0);
 
       const ease = (rate) => landed ? 1 - Math.exp(-rate * dt) : 1;
-      view.snug += ((solids.tight(at.x, at.z, y) ? 1 : 0) - view.snug) * ease(4);
+      const under = foot < -.9 && y < .5 && solids.tight(at.x, at.z, foot);   // on the stairs of the subway, or over them in the middle of a jump
+      view.snug += ((under || solids.tight(at.x, at.z, y) ? 1 : 0) - view.snug) * ease(4);
       const snug = view.snug, high = 1.25 + .3 * snug;
       // How far back the camera can go, at this pitch, before something's in the way. It swings under him just as it does over him, but no lower
       // than the ground: the further down it's turned, the nearer it slides to his feet, looking up from there. len: how far away `to` is
@@ -198,21 +199,22 @@ export function createPlayer(scene, camera, solids, keys) {
       // What it looks at and turns round: over his shoulders, and in a tight place higher up and out from the walls, towards the middle.
       // It goes up and down smoothly, so that stairs don't shake it
       Object.assign(aside, { x: at.x, z: at.z });
-      if (snug > .01) solids.push(aside, y, .85, undefined, undefined, true);
+      if (snug > .01) solids.push(aside, air && under ? Math.min(y, foot + .4) : y, .85, undefined, undefined, true);
       const ax = aside.x - at.x, az = aside.z - at.z, most = Math.min(1, .35 / Math.max(.001, Math.hypot(ax, az))) * snug;
       pivot.x += (ax * most - pivot.x) * ease(5); pivot.z += (az * most - pivot.z) * ease(5);
       eye.x += (at.x + pivot.x - eye.x) * ease(14); eye.z += (at.z + pivot.z - eye.z) * ease(14);
-      const under = y < -.9 && solids.tight(at.x, at.z, y); if (!air || !under) view.from = y;   // (under a low ceiling it stays down when he jumps)
+      view.from = air && under ? Math.min(view.from, y, foot + .4) : y;   // (under a low ceiling it doesn't go up with him when he jumps, but down along the stairs)
       eye.y += (view.from + high - eye.y) * ease(air ? 14 : 14 - 7 * snug);
       // with his back to a wall, it looks over him from higher up instead
       const enough = 1.5 + .3 * snug;
       let tilt = 0, best = reach(view.pitch);
       if (best < enough && !view.first && view.pitch > -.2) for (const more of [.35, .7, 1.05]) { const p = Math.min(1.35, view.pitch + more), far = reach(p); if (far > best + .1) { best = far; tilt = p - view.pitch; } if (best >= enough) break; }
       // on the stairs of the subway it follows their slope: it looks down on him from higher up on the way down, and up at him from lower down on the way up, where the ceiling slopes down behind him
-      const below = under && !view.first, step = (far) => solids.floor(at.x - Math.sin(view.yaw) * far, at.z - Math.cos(view.yaw) * far, y, 1) - y;   // how much higher it is that far ahead of him
-      const rises = step(.9), climb = below && !air && (rises > .3 && rises < .85 || step(-1.3) < -.3), down = below && !air && !climb && (rises < -.3 || step(1.5) < -.3);   // (anything higher than stairs get in that distance is a turnstile)
-      if (below && air) tilt = view.tilt || 0;   // (a jump doesn't change it)
-      else if (climb) tilt = Math.min(0, -.42 - view.pitch); else if (down && view.pitch > -.2 && view.pitch < .38) tilt = Math.max(tilt, .38 - view.pitch);
+      const below = under && !view.first, step = (far) => solids.floor(at.x - Math.sin(view.yaw) * far, at.z - Math.cos(view.yaw) * far, foot, 1) - foot;   // how much higher the ground is that far ahead of him
+      const stair = (d) => Math.abs(d) > .3 && Math.abs(d) < .85;   // (anything more than stairs get in .9 m is a turnstile)
+      const rises = step(.9), climb = below && (rises > 0 && stair(rises) || (!air || view.climb) && step(-1.3) < -.3), down = below && !climb && (rises < 0 && stair(rises) || !air && step(1.5) < -.3);
+      view.climb = climb;
+      if (climb) tilt = Math.min(0, -.42 - view.pitch); else if (down && view.pitch > -.2 && view.pitch < .38) tilt = Math.max(tilt, .38 - view.pitch);
       if (stairs && !view.first && view.pitch > -.2) for (let p = view.pitch; p < 1.45; p += .07) { reach(p); if (solids.clear(eyeA.copy(eye).setY(eye.y - .45), to, .1, false, PIECES.crate) === 1) break; tilt = Math.min(1.45, p + .07) - view.pitch; }
       { const by = (tilt - (view.tilt || 0)) * ease(climb ? 9 : below ? 4 : 7 - 5.7 * snug), most = landed && well ? 2.4 * dt : 9; view.tilt = (view.tilt || 0) + THREE.MathUtils.clamp(by, -most, most); }   // (in a house it never swings up in a hurry)
       // It comes in quickly and goes out slowly, once there's been room for a moment. It feels for walls on both sides too, to come in little by

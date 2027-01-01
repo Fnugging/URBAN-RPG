@@ -1,7 +1,7 @@
 // ---------- What's solid ----------
 // The placed map as boxes, given for each model in models.js (`solid`) in its own frame: [x0, x1, z0, z1, top] and then, if it needs them,
 // bottom (what's under it is open), end (its top slopes from `top` at z0 to this at z1), frame ({ x, z, turn }: the box is given in a frame of its own)
-// and wall (true: the camera can't go through it, however thin; 'air': only the camera can't),
+// and wall (true: the camera can't go through it, however thin; 'air': only the camera can't; 'lid': nor can his head, but he's never stopped by it from the side),
 // A list can have pits too: [x0, x1, z0, z1], where there's no ground but what's in the list, and deep: the same, but only for whoever is down under it.
 // piece (a piece of furniture, by number: the camera goes through it, and it fades away) and how high that's drawn. A list can also have doors and ladders: see walkup.js, and turnstiles: see subway.js.
 // Whatever is no higher than a step above the feet is ground to stand on, and anything else is a wall. So steps, ledges, railings and roofs all work the same way.
@@ -84,7 +84,7 @@ export function createSolids(surfaceY, bounds) {
     // moves p = { x, z } out of any wall it is within r of
     push(p, y, r, step = STEP, tall = TALL, eye = false) {
       for (let pass = 0; pass < 3; pass++) for (const b of around(p.x, p.z, r, eye)) {
-        if (b.bottom >= y + tall - .02) continue;
+        if (b.bottom >= y + tall - .02 || b.wall === 'lid' && !eye) continue;
         let [u, v] = toLocal(b, p.x, p.z);
         const top = topAt(b, v); if (top <= y + step) continue;
         const qu = Math.max(-b.hx, Math.min(b.hx, u)), qv = Math.max(-b.hz, Math.min(b.hz, v)), d = Math.hypot(u - qu, v - qv);
