@@ -42,7 +42,7 @@ const MENU = {
   bottom: { name: 'Bottoms', npc: true, body: true, key: 'bottom', list: BOTTOMS, view: [.55, 2.15, .47], wear: { top: 'tee' }, colors: ['pants', 'side'] },
   footwear: { name: 'Shoes', npc: true, body: true, key: 'footwear', list: SHOES, view: [.75, 1.15, .13], colors: ['shoes', 'laces', 'socks'], wear: { bottom: 'shorts' } },
   extras: { name: 'Accessories', npc: true, body: true, key: 'accessories', many: true, list: EXTRAS, view: [.25, 2, 1.12], views: { bracelets: [.6, 1.7, .78] }, colors: ['tie', 'spikes'] },
-  clothes: { name: 'Clothes', npc: false, body: true, colors: ['shirt', 'stripe', 'pants', 'shoes'], hers: { names: { stripe: 'Star', pants: 'Jeans' } } },
+  clothes: { name: 'Clothes', npc: false, body: true, colors: ['shirt', 'stripe', 'pants', 'shoes', 'laces'], hers: { names: { stripe: 'Star', pants: 'Jeans' } } },
 };
 // The tabs' icons, 32 by 32. The ones for colours show the colour he has: --hair and so on are set in mark()
 const ICONS = {
@@ -83,6 +83,7 @@ function tidy(look) {
   if (from.unbuttoned === true || from.unbuttoned === 'all') out.unbuttoned = from.unbuttoned;   // a shirt's top button, or a jacket, or all of a shirt
   if (from.tinted === true) out.tinted = true;   // the glasses' lenses, which are clear otherwise
   if (typeof from.letter === 'string' && Object.hasOwn(LETTERS, from.letter)) out.letter = from.letter;   // the one on the front of a baseball hat
+  if (typeof from.initial === 'string' && Object.hasOwn(LETTERS, from.initial)) out.initial = from.initial;   // and of a crewneck
   out.inside = LOGOS[from.inside] ? from.inside : 'plain';   // what's on the t-shirt under those
   out.colors = Object.fromEntries(Object.entries(base.colors).map(([k, d]) => { const c = from.colors?.[k] ?? from.colors?.[WAS[k]] ?? (k === 'laces' ? lacesFor(from, base) : undefined); return [k, Number.isInteger(c) && c >= 0 && c <= 0xffffff ? c : d]; }));
   return out;
@@ -175,7 +176,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     if (m.key === 'top' && ajar()) body.append(h('h2', {}, 'T-Shirt Underneath'), h('div', { class: 'cc-grid', role: 'group', 'aria-label': 'T-Shirt Underneath' }, ['plain', ...Object.keys(LOGOS)].map((id) => tile(insides, id, LOGOS[id]?.name || 'Plain', line))));
     lenses = casting && m.key === 'glasses' && look.glasses !== 'none' ? [['Clear', false], ['Tinted', true]].map(([name, how]) => [how, h('button', { type: 'button', onclick: () => { change({ ...look, tinted: how }); again(); lenses.find(([w]) => w === how)[1].focus({ preventScroll: true }); } }, name)]) : [];
     if (lenses.length) body.append(h('h2', {}, 'Lenses'), h('div', { class: 'cc-bodies cc-flaps', role: 'group', 'aria-label': 'Lenses' }, lenses.map(([, b]) => b)));
-    alphabet = m.key === 'hat' && wearing(HATS, 'hat').brim ? [undefined, ...Object.keys(LETTERS)].map((id) => [id, h('button', { type: 'button', 'aria-label': id ? 'Letter ' + id : 'No letter', onclick: () => initial(id) })]) : [];   // a baseball hat's letter: one, or none
+    alphabet = lettering(m) ? [undefined, ...Object.keys(LETTERS)].map((id) => [id, h('button', { type: 'button', 'aria-label': id ? 'Letter ' + id : 'No letter', onclick: () => initial(id) })]) : [];   // a baseball hat's letter, or a crewneck's: one, or none
     for (const [id, b] of alphabet) if (id) { const w = LETTERS[id][0]; b.innerHTML = `<svg viewBox="${w / 2 - 4.2} -1.2 8.4 8.4" aria-hidden="true"><path d="${letterPath(id)}"/></svg>`; } else b.textContent = 'None';
     if (alphabet.length) body.append(h('h2', {}, 'Letter On The Front'), h('div', { class: 'cc-letters', role: 'group', 'aria-label': 'Letter On The Front' }, alphabet.map(([, b]) => b)));
     const dyes = colors(m);
@@ -189,19 +190,20 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   }
   const wearing = (list, key) => list[look[key]], named = (thing) => look.body === 'female' && thing.hers || thing.name;
   const ajar = () => undone(wearing(TOPS, 'top'), look.unbuttoned);   // whether a t-shirt shows under the top
+  const lettering = (m) => m.key === 'hat' ? wearing(HATS, 'hat').brim && 'letter' : m.key === 'top' && wearing(TOPS, 'top').lettered && 'initial';   // which letter the open tab is for, if it is
   const SHOWN = {   // colours that are only offered for what's being worn
-    band: () => wearing(HAIR, 'hair').band, extra: () => look.hat !== 'none', brim: () => wearing(HATS, 'hat').brim, letter: () => wearing(HATS, 'hat').brim && look.letter, hatband: () => wearing(HATS, 'hat').trim, dress: () => wearing(TOPS, 'top').dress, shirt: () => !wearing(TOPS, 'top').dress, stripe: () => wearing(TOPS, 'top').trim, under: () => wearing(TOPS, 'top').under || ajar(), lens: () => look.glasses !== 'none' && shaded(look), print: () => ajar() && look.inside !== 'plain', lines: () => wearing(TOPS, 'top').argyle || wearing(TOPS, 'top').plaid, buttons: () => wearing(TOPS, 'top').buttons, socks: () => !wearing(SHOES, 'footwear').bare, laces: () => wearing(SHOES, 'footwear').laces,
+    band: () => wearing(HAIR, 'hair').band, extra: () => look.hat !== 'none', brim: () => wearing(HATS, 'hat').brim, letter: () => wearing(HATS, 'hat').brim && look.letter, hatband: () => wearing(HATS, 'hat').trim, dress: () => wearing(TOPS, 'top').dress, shirt: () => !wearing(TOPS, 'top').dress, stripe: () => wearing(TOPS, 'top').trim && (!wearing(TOPS, 'top').lettered || look.initial), under: () => wearing(TOPS, 'top').under || ajar(), lens: () => look.glasses !== 'none' && shaded(look), print: () => ajar() && look.inside !== 'plain', lines: () => wearing(TOPS, 'top').argyle || wearing(TOPS, 'top').plaid, buttons: () => wearing(TOPS, 'top').buttons, socks: () => !wearing(SHOES, 'footwear').bare, laces: () => wearing(SHOES, 'footwear').laces,
     tie: (m) => m.key !== 'top' && look.accessories.some((a) => EXTRAS[a].neck), side: () => wearing(BOTTOMS, 'bottom').side, spikes: () => look.accessories.includes('bracelets'),
   };
   const colors = (m) => (m.colors || []).filter((c) => (!job || job.dye || c !== 'hair') && (!SHOWN[c] || SHOWN[c](m)));
   const titled = (m, c) => m.names?.[c] || casting && { shirt: () => named(wearing(TOPS, 'top')), stripe: () => wearing(TOPS, 'top').logos ? LOGOS[look.logo].name : wearing(TOPS, 'top').trim, print: () => LOGOS[look.inside]?.name, lines: () => wearing(TOPS, 'top').plaid && 'Thin Lines', hatband: () => wearing(HATS, 'hat').trim, extra: () => wearing(HATS, 'hat').name, pants: () => named(wearing(BOTTOMS, 'bottom')), shoes: () => wearing(SHOES, 'footwear').name }[c]?.() || COLORS[c][0];   // what a colour is called
-  const offer = (m) => colors(m).map((c) => titled(m, c)).join() + (m.key === 'top' ? [Object.keys(wearing(TOPS, 'top').opens || {}), ajar(), !!wearing(TOPS, 'top').logos].join() : m.key === 'glasses' ? look.glasses !== 'none' : '');
+  const offer = (m) => colors(m).map((c) => titled(m, c)).join() + (m.key === 'top' ? [Object.keys(wearing(TOPS, 'top').opens || {}), ajar(), !!wearing(TOPS, 'top').logos, lettering(m)].join() : m.key === 'glasses' ? look.glasses !== 'none' : '');
   function mark() {   // shows which choices he has on now
     const m = menu(); for (const c in COLORS) panel.style.setProperty('--' + c, css(look.colors[look.body === 'female' && c === 'metal' ? 'earrings' : c]));
     for (const [id, { button }] of tiles) button.setAttribute('aria-pressed', m.many ? look[m.key].includes(id) : look[m.key] === id);
     for (const [id, { button }] of prints) button.setAttribute('aria-pressed', look.logo === id);
     for (const [id, { button }] of insides) button.setAttribute('aria-pressed', look.inside === id);
-    for (const [id, b] of alphabet) b.setAttribute('aria-pressed', look.letter === id);
+    for (const [id, b] of alphabet) b.setAttribute('aria-pressed', look[lettering(m)] === id);
     for (const [how, b] of lenses) b.setAttribute('aria-pressed', shaded(look) === how);
     for (const [how, b] of flaps) b.setAttribute('aria-pressed', fastened(wearing(TOPS, 'top'), look.unbuttoned) === how);
     for (const [c, { row, own }] of dots) {
@@ -231,7 +233,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     if (offer(menu()) !== before) { const at = body.scrollTop; fill(); body.scrollTop = at; tiles.get(id).button.focus({ preventScroll: true }); }   // other colours to offer
   }
   function again() { const at = body.scrollTop; fill(); body.scrollTop = at; }   // the menu, with whatever it now has on it
-  function initial(id) { change({ ...look, letter: id }); again(); alphabet.find(([a]) => a === id)[1].focus({ preventScroll: true }); }   // the letter on a baseball hat, in place of any other
+  function initial(id) { change({ ...look, [lettering(MENU[tab])]: id }); again(); alphabet.find(([a]) => a === id)[1].focus({ preventScroll: true }); }   // the letter on a baseball hat or a crewneck, in place of any other
   function line(id) { close = false; change({ ...look, inside: id }); again(); insides.get(id).button.focus({ preventScroll: true }); }   // the t-shirt under an open top
   function print(id) { close = false; change({ ...look, logo: id }); again(); prints.get(id).button.focus({ preventScroll: true }); }   // a t-shirt's design (whose colour is named after it)
   function become(body) {   // the other body, as it was last left
@@ -248,6 +250,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     if (!['shirt', 'pinstripe', 'plaid', 'jacket', 'suit'].includes(next.top)) next.accessories = next.accessories.filter((a) => !EXTRAS[a].neck);   // by chance, a tie or a bow tie only comes with these (it can still be put on with any top)
     if (Math.random() < .5) next.colors.brim = next.colors.extra;
     if (casting && Math.random() < .6) next.letter = any(Object.keys(LETTERS));
+    if (casting && Math.random() < .6) next.initial = any(Object.keys(LETTERS));
     if (casting && Math.random() < .3) next.tinted = true;
     if (casting) { next.unbuttoned = Math.random() < .5 && any([true, 'all']); next.logo = any(Object.keys(LOGOS)); next.inside = any(['plain', ...Object.keys(LOGOS)]); }
     return tidy(next);
