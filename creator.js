@@ -198,7 +198,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     tie: (m) => m.key !== 'top' && look.accessories.some((a) => EXTRAS[a].neck), side: () => wearing(BOTTOMS, 'bottom').side, spikes: () => look.accessories.includes('bracelets'),
   };
   const colors = (m) => (m.colors || []).filter((c) => (!job || job.dye || c !== 'hair') && (!SHOWN[c] || SHOWN[c](m)));
-  const titled = (m, c) => m.names?.[c] || casting && { shirt: () => named(wearing(TOPS, 'top')), stripe: () => wearing(TOPS, 'top').logos ? LOGOS[look.logo].name : wearing(TOPS, 'top').trim, print: () => LOGOS[look.inside]?.name, lines: () => wearing(TOPS, 'top').plaid && 'Thin Lines', hatband: () => wearing(HATS, 'hat').trim, extra: () => wearing(HATS, 'hat').name, pants: () => named(wearing(BOTTOMS, 'bottom')), shoes: () => wearing(SHOES, 'footwear').name }[c]?.() || COLORS[c][0];   // what a colour is called
+  const titled = (m, c) => m.names?.[c] || casting && { shirt: () => named(wearing(TOPS, 'top')), stripe: () => wearing(TOPS, 'top').logos ? LOGOS[look.logo].name : wearing(TOPS, 'top').trim, print: () => LOGOS[look.inside]?.name, lines: () => wearing(TOPS, 'top').plaid && 'Thin Lines', side: () => typeof wearing(BOTTOMS, 'bottom').side === 'string' && wearing(BOTTOMS, 'bottom').side, hatband: () => wearing(HATS, 'hat').trim, extra: () => wearing(HATS, 'hat').name, pants: () => named(wearing(BOTTOMS, 'bottom')), shoes: () => wearing(SHOES, 'footwear').name }[c]?.() || COLORS[c][0];   // what a colour is called
   const offer = (m) => colors(m).map((c) => titled(m, c)).join() + (m.key === 'top' ? [Object.keys(wearing(TOPS, 'top').opens || {}), ajar(), !!wearing(TOPS, 'top').logos, lettering(m)].join() : m.key === 'glasses' ? look.glasses !== 'none' : '');
   function mark() {   // shows which choices he has on now
     const m = menu(); for (const c in COLORS) panel.style.setProperty('--' + c, css(look.colors[look.body === 'female' && c === 'metal' ? 'earrings' : c]));
@@ -254,6 +254,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     const next = { body, colors: Object.fromEntries(Object.keys(COLORS).map((c) => [c, any(COLORS[c][1])])) };
     for (const { key, many, seldom, list } of LISTS) { const ids = offered(list, body).filter((id) => casting || !list[id].extra); next[key] = seldom && Math.random() < .5 ? 'none' : many ? [any(ids), any(ids)].slice(0, Math.floor(Math.random() * 3)) : any(ids); }
     if (!['shirt', 'pinstripe', 'plaid', 'jacket', 'suit'].includes(next.top)) next.accessories = next.accessories.filter((a) => !EXTRAS[a].neck);   // by chance, a tie or a bow tie only comes with these (it can still be put on with any top)
+    while (BOTTOMS[next.bottom].side && next.colors.side === next.colors.pants) next.colors.side = any(COLORS.side[1]);   // (or its stripes wouldn't show)
     if (Math.random() < .5) next.colors.brim = next.colors.extra;
     for (const edge in EDGED) if (Math.random() < .5 || next.colors[edge] === next.colors[EDGED[edge]]) delete next.colors[edge];   // (then it's one that suits the letter)
     if (casting && Math.random() < .6) next.letter = any(Object.keys(LETTERS));
