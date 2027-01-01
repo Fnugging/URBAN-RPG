@@ -7,13 +7,14 @@
 import * as THREE from 'three';
 import { inked } from './inked.js';
 import { PEOPLE } from './npcs.js';
-import { LOOK, HER_LOOK, HEADS, HAIR, EYES, NOSES, BROWS, BEARDS, FACES, GLASSES, PIERCINGS, TOPS, BOTTOMS, SHOES, LOGOS, fastened, undone, shaded, lacesFor, LETTERS, letterPath, HATS, EXTRAS, createCharacter } from './character.js';
+import { LOOK, HER_LOOK, HEADS, HAIR, EYES, NOSES, BROWS, BEARDS, FACES, GLASSES, PIERCINGS, TOPS, BOTTOMS, SHOES, LOGOS, fastened, undone, shaded, lacesFor, edgeFor, LETTERS, letterPath, HATS, EXTRAS, createCharacter } from './character.js';
 
 const KEY = 'urban.look.v1', OTHER = 'urban.look.other.v1', CREW = 'urban.npcs.v1';   // the look being worn, and the one last made for the other body, and the NPCs designed
 const BODIES = { male: ['Male', LOOK], female: ['Female', HER_LOOK] };
 const HAIRS = [0x2a1a1f, 0x5b3322, 0x43265c, 0xa8431f, 0xf0b53c, 0xf7ead0, 0xf2551d, 0xff6fae, 0x2fa8a0, 0x3d5cc9];
 const CLOTH = [0xfff3dc, 0x35304a, 0xf23a3a, 0xf2551d, 0xffd42e, 0x3fd65a, 0x2fa8a0, 0x3d5cc9, 0x7d4bc4, 0xff6fae];
 const RINGS = [0xffd24a, 0xdfe4f2, 0xe59a7f, 0xf23a3a, 0xf2551d, 0xff6fae, 0x7d4bc4, 0x3d5cc9, 0x2fa8a0, 0x3fd65a, 0xfff3dc, 0x35304a];
+const EDGES = CLOTH.with(1, edgeFor(0xffffff));   // with the same dark as every other outline
 const COLORS = {   // each colour of a look: what it's called, and what to offer. Each has a wheel for any other colour too
   skin: ['Skin', [0xf9d3ae, 0xecb383, 0xd6955f, 0xc07a45, 0x9c5c36, 0x7a452b, 0x573122]], hair: ['Hair', HAIRS], band: ['Hair Tie', CLOTH],
   eyes: ['Eyes', [0x6b3f1d, 0x2b1a16, 0xb8792a, 0x3f8f4a, 0x2fa8a0, 0x3f7fd6, 0x8d93a6, 0x7d4bc4, 0xd8343a]],
@@ -21,7 +22,7 @@ const COLORS = {   // each colour of a look: what it's called, and what to offer
   lens: ['Lens Color', [0x241d33, 0x7a3f22, 0xf23a3a, 0xf2551d, 0xffb52e, 0xffe45c, 0x3fd65a, 0x2fa8a0, 0x3d5cc9, 0x7d4bc4, 0xff6fae, 0xdfe4f2]],
   metal: ['Piercings', RINGS],
   earrings: ['Earrings', RINGS],
-  shirt: ['T-Shirt', CLOTH], stripe: ['Stripe', CLOTH], pants: ['Pants', CLOTH], extra: ['Hat', CLOTH], brim: ['Brim', CLOTH], letter: ['Letter', CLOTH], tie: ['Tie', CLOTH], spikes: ['Bracelets', CLOTH], under: ['Shirt Underneath', CLOTH], print: ['Design', CLOTH], lines: ['Crossing Lines', CLOTH], buttons: ['Buttons', CLOTH], dress: ['Dress', CLOTH], side: ['Side Stripe', CLOTH], socks: ['Socks', CLOTH], hatband: ['Hat Trim', CLOTH], shoes: ['Shoes', CLOTH], laces: ['Laces', CLOTH],
+  shirt: ['T-Shirt', CLOTH], stripe: ['Stripe', CLOTH], pants: ['Pants', CLOTH], extra: ['Hat', CLOTH], brim: ['Brim', CLOTH], letter: ['Letter', CLOTH], letterEdge: ['Letter Outline', EDGES], initialEdge: ['Letter Outline', EDGES], tie: ['Tie', CLOTH], spikes: ['Bracelets', CLOTH], under: ['Shirt Underneath', CLOTH], print: ['Design', CLOTH], lines: ['Crossing Lines', CLOTH], buttons: ['Buttons', CLOTH], dress: ['Dress', CLOTH], side: ['Side Stripe', CLOTH], socks: ['Socks', CLOTH], hatband: ['Hat Trim', CLOTH], shoes: ['Shoes', CLOTH], laces: ['Laces', CLOTH],
 };
 // The menu's tabs, in order. key: the part of the look a list is for. many: any number at once. view: how its pictures are taken (how far he's turned, how near).
 // npc: only for NPCs (or, if false, only for the player), as with `extra` on the choices themselves. A view's third number is how high up it looks. wear: what else to put on for the pictures. views: the views for some of the choices
@@ -37,8 +38,8 @@ const MENU = {
   piercings: { name: 'Piercings', key: 'piercings', many: true, list: PIERCINGS, view: [.3, 1.4], colors: ['metal'], hers: { colors: ['earrings', 'metal'], names: { metal: 'Other Piercings' } } },
   beard: { name: 'Facial Hair', only: 'male', key: 'beard', list: BEARDS, view: [.3, 1.41] },
   face: { name: 'Expression', key: 'face', list: FACES, view: [0, 1.4] },
-  hat: { name: 'Hats', npc: true, key: 'hat', seldom: true, list: HATS, view: [.42, 2.1], colors: ['extra', 'brim', 'letter', 'hatband'] },
-  top: { name: 'Tops', npc: true, body: true, key: 'top', list: TOPS, view: [.35, 2.1, 1.08], colors: ['shirt', 'dress', 'stripe', 'lines', 'buttons', 'under', 'print', 'tie'] },
+  hat: { name: 'Hats', npc: true, key: 'hat', seldom: true, list: HATS, view: [.42, 2.1], colors: ['extra', 'brim', 'letter', 'letterEdge', 'hatband'] },
+  top: { name: 'Tops', npc: true, body: true, key: 'top', list: TOPS, view: [.35, 2.1, 1.08], colors: ['shirt', 'dress', 'stripe', 'initialEdge', 'lines', 'buttons', 'under', 'print', 'tie'] },
   bottom: { name: 'Bottoms', npc: true, body: true, key: 'bottom', list: BOTTOMS, view: [.55, 2.15, .47], wear: { top: 'tee' }, colors: ['pants', 'side'] },
   footwear: { name: 'Shoes', npc: true, body: true, key: 'footwear', list: SHOES, view: [.75, 1.15, .13], colors: ['shoes', 'laces', 'socks'], wear: { bottom: 'shorts' } },
   extras: { name: 'Accessories', npc: true, body: true, key: 'accessories', many: true, list: EXTRAS, view: [.25, 2, 1.12], views: { bracelets: [.6, 1.7, .78] }, colors: ['tie', 'spikes'] },
@@ -71,6 +72,7 @@ const last = (ids, is) => ids.filter((a, i) => !is(a) || !ids.slice(i + 1).some(
 const css = (hex) => '#' + hex.toString(16).padStart(6, '0'), any = (list) => list[Math.floor(Math.random() * list.length)];
 
 const WAS = { brim: 'extra', band: 'stripe', side: 'stripe', hatband: 'stripe', dress: 'shirt', buttons: 'stripe' };   // colours that used to be shared, for looks saved back then
+const EDGED = { letterEdge: 'letter', initialEdge: 'stripe' };   // the outlines of letters, and the colours of those
 // A look with anything missing or unknown put right.
 function tidy(look) {
   const from = look && typeof look === 'object' ? look : {}, body = from.body === 'female' ? 'female' : 'male', base = BODIES[body][1], out = { body };
@@ -85,7 +87,7 @@ function tidy(look) {
   if (typeof from.letter === 'string' && Object.hasOwn(LETTERS, from.letter)) out.letter = from.letter;   // the one on the front of a baseball hat
   if (typeof from.initial === 'string' && Object.hasOwn(LETTERS, from.initial)) out.initial = from.initial;   // and of a crewneck
   out.inside = LOGOS[from.inside] ? from.inside : 'plain';   // what's on the t-shirt under those
-  out.colors = Object.fromEntries(Object.entries(base.colors).map(([k, d]) => { const c = from.colors?.[k] ?? from.colors?.[WAS[k]] ?? (k === 'laces' ? lacesFor(from, base) : undefined); return [k, Number.isInteger(c) && c >= 0 && c <= 0xffffff ? c : d]; }));
+  out.colors = Object.fromEntries(Object.entries(base.colors).map(([k, d]) => { const c = from.colors?.[k] ?? from.colors?.[WAS[k]] ?? (k === 'laces' ? lacesFor(from, base) : EDGED[k] ? edgeFor(from.colors?.[EDGED[k]] ?? base.colors[EDGED[k]]) : undefined); return [k, Number.isInteger(c) && c >= 0 && c <= 0xffffff ? c : d]; }));
   return out;
 }
 // Tinted glasses are only for NPCs, until the player can buy some in the game: until then, the player's always have clear lenses.
@@ -192,7 +194,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   const ajar = () => undone(wearing(TOPS, 'top'), look.unbuttoned);   // whether a t-shirt shows under the top
   const lettering = (m) => m.key === 'hat' ? wearing(HATS, 'hat').brim && 'letter' : m.key === 'top' && wearing(TOPS, 'top').lettered && 'initial';   // which letter the open tab is for, if it is
   const SHOWN = {   // colours that are only offered for what's being worn
-    band: () => wearing(HAIR, 'hair').band, extra: () => look.hat !== 'none', brim: () => wearing(HATS, 'hat').brim, letter: () => wearing(HATS, 'hat').brim && look.letter, hatband: () => wearing(HATS, 'hat').trim, dress: () => wearing(TOPS, 'top').dress, shirt: () => !wearing(TOPS, 'top').dress, stripe: () => wearing(TOPS, 'top').trim && (!wearing(TOPS, 'top').lettered || look.initial), under: () => wearing(TOPS, 'top').under || ajar(), lens: () => look.glasses !== 'none' && shaded(look), print: () => ajar() && look.inside !== 'plain', lines: () => wearing(TOPS, 'top').argyle || wearing(TOPS, 'top').plaid, buttons: () => wearing(TOPS, 'top').buttons, socks: () => !wearing(SHOES, 'footwear').bare, laces: () => wearing(SHOES, 'footwear').laces,
+    band: () => wearing(HAIR, 'hair').band, extra: () => look.hat !== 'none', brim: () => wearing(HATS, 'hat').brim, letter: () => wearing(HATS, 'hat').brim && look.letter, letterEdge: () => wearing(HATS, 'hat').brim && look.letter, initialEdge: () => wearing(TOPS, 'top').lettered && look.initial, hatband: () => wearing(HATS, 'hat').trim, dress: () => wearing(TOPS, 'top').dress, shirt: () => !wearing(TOPS, 'top').dress, stripe: () => wearing(TOPS, 'top').trim && (!wearing(TOPS, 'top').lettered || look.initial), under: () => wearing(TOPS, 'top').under || ajar(), lens: () => look.glasses !== 'none' && shaded(look), print: () => ajar() && look.inside !== 'plain', lines: () => wearing(TOPS, 'top').argyle || wearing(TOPS, 'top').plaid, buttons: () => wearing(TOPS, 'top').buttons, socks: () => !wearing(SHOES, 'footwear').bare, laces: () => wearing(SHOES, 'footwear').laces,
     tie: (m) => m.key !== 'top' && look.accessories.some((a) => EXTRAS[a].neck), side: () => wearing(BOTTOMS, 'bottom').side, spikes: () => look.accessories.includes('bracelets'),
   };
   const colors = (m) => (m.colors || []).filter((c) => (!job || job.dye || c !== 'hair') && (!SHOWN[c] || SHOWN[c](m)));
@@ -224,7 +226,11 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     if (npc) { npc.look = look; keepCrew(); return; }
     try { localStorage.setItem(KEY, JSON.stringify(look)); } catch {}
   }
-  const dye = (c, hex) => change({ ...look, colors: { ...look.colors, [c]: hex } });
+  function dye(c, hex) {
+    const colors = { ...look.colors, [c]: hex };
+    for (const edge in EDGED) if (EDGED[edge] === c && colors[edge] === edgeFor(look.colors[c])) colors[edge] = edgeFor(hex);   // (an outline goes on suiting its letter until it's given a colour of its own)
+    change({ ...look, colors });
+  }
   function pick(id) {
     const { key, many, body: low, list } = MENU[tab]; close = !low || list[id].on === 'head';   // near for the face and head, and back for the rest of them
     const before = offer(menu());
@@ -249,6 +255,7 @@ export function createCreator(player, canvas, keys, { h, btn }) {
     for (const { key, many, seldom, list } of LISTS) { const ids = offered(list, body).filter((id) => casting || !list[id].extra); next[key] = seldom && Math.random() < .5 ? 'none' : many ? [any(ids), any(ids)].slice(0, Math.floor(Math.random() * 3)) : any(ids); }
     if (!['shirt', 'pinstripe', 'plaid', 'jacket', 'suit'].includes(next.top)) next.accessories = next.accessories.filter((a) => !EXTRAS[a].neck);   // by chance, a tie or a bow tie only comes with these (it can still be put on with any top)
     if (Math.random() < .5) next.colors.brim = next.colors.extra;
+    for (const edge in EDGED) if (Math.random() < .5 || next.colors[edge] === next.colors[EDGED[edge]]) delete next.colors[edge];   // (then it's one that suits the letter)
     if (casting && Math.random() < .6) next.letter = any(Object.keys(LETTERS));
     if (casting && Math.random() < .6) next.initial = any(Object.keys(LETTERS));
     if (casting && Math.random() < .3) next.tinted = true;

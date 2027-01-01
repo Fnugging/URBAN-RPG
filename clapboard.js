@@ -15,9 +15,9 @@ const STEPS = 6, RISE = FLOOR / STEPS, RUN = .37, LAND = 1.1, INNER = 1.02, FOOT
 // inside: how far the rooms reach to each side and to the back, their ceilings, the upper floor, and how thick the front wall is. DOOR: how wide and high the doorway is
 const IN = 3.3, REAR = -4.8, CEIL = 4.7, UP = 5, CEIL2 = 7.9, T = .2, DOOR = { w: 1.2, h: 2.17 };
 const HOLES = [[DOOR_X - DOOR.w / 2, DOOR_X + DOOR.w / 2, FLOOR, FLOOR + DOOR.h], ...ROWS.flatMap(([y, h], i) => COLUMNS.slice(i ? 0 : 1).map((x) => [x - WIDE / 2, x + WIDE / 2, y, y + h]))];   // the openings in the front wall: [x0, x1, y0, y1]
-// the stairs, along the left wall and up towards the back: their right side, foot and top, and how far the opening over them reaches
-const STAIR = { x: -2.05, z0: 3, z1: -3.2, n: 14, open: FRONT - T - 1.2 }, treadAt = (k) => { const go = (STAIR.z0 - STAIR.z1) / (STAIR.n - 1); return [-IN, STAIR.x, STAIR.z0 - k * go, STAIR.z0 - (k - 1) * go, FLOOR + k * (UP - FLOOR) / STAIR.n]; };
-const LANDING = [[STAIR.x, IN, REAR, FRONT - T], [-IN, STAIR.x, REAR, STAIR.z1], [-IN, STAIR.x, STAIR.open, FRONT - T]];   // the upper floor, round the opening over the stairs, which stops short of the front wall, so that there's room to stand at the window: [x0, x1, z0, z1]
+// the stairs, along the left wall and up towards the back: their right side, and the opening's, which is a little wider so that the two banisters clear each other; their foot and top, and how far the opening over them reaches
+const STAIR = { x: -2.05, well: -1.83, z0: 3, z1: -3.2, n: 14, open: FRONT - T - 1.2 }, treadAt = (k) => { const go = (STAIR.z0 - STAIR.z1) / (STAIR.n - 1); return [-IN, STAIR.x, STAIR.z0 - k * go, STAIR.z0 - (k - 1) * go, FLOOR + k * (UP - FLOOR) / STAIR.n]; };
+const LANDING = [[STAIR.well, IN, REAR, FRONT - T], [-IN, STAIR.well, REAR, STAIR.z1], [-IN, STAIR.well, STAIR.open, FRONT - T]];   // the upper floor, round the opening over the stairs, which stops short of the front wall, so that there's room to stand at the window: [x0, x1, z0, z1]
 const HOME = { counter: [2.6, 3.24, -4.4, -1.6, 0, .95, 2.3], couch: [-.2, .8, 4.36, 4.6, 0, .68, .68], bed: [1.05, 3.1, -4.6, -3.3, UP - FLOOR, .52, .95], dresser: [2.52, 3.12, -3.16, -2.6, UP - FLOOR, .64, .64] };   // what's in the rooms, by the numbers in walkup.js (couch: here it's the radiator): [x0, x1, z0, z1, what it stands on, height, and how high it's drawn]
 const LAMPS = [[.6, FLOOR + 2.24, 2.2], [.6, FLOOR + 2.24, -2.4], [.6, UP + 2.1, 2.2], [.6, UP + 2.1, -2.4]];   // where the bulbs hang
 const RAIL = .92, slope = (z) => FLOOR - Math.max(0, z - LAND + .1) * RISE / RUN;
@@ -42,7 +42,7 @@ export const clapboardSolid = (() => {
   for (const p of LANDING) add(...p, UP, CEIL);
   for (let k = 1; k < STAIR.n; k++) { const b = treadAt(k); piece(PIECES.crate, ...b, FLOOR, b[4]); }
   piece(PIECES.crate, -IN, STAIR.x, STAIR.z1 - .6, STAIR.z1, UP, FLOOR, UP); // (a cupboard behind the top of them)
-  add(STAIR.x - .02, STAIR.x + .06, STAIR.z1, STAIR.z0, UP + .9, undefined, FLOOR + 1.16); add(STAIR.x - .02, STAIR.x + .06, STAIR.z1, STAIR.open + .06, UP + .95, CEIL); add(-IN, STAIR.x + .06, STAIR.open - .02, STAIR.open + .06, UP + .95, CEIL);
+  add(STAIR.x - .02, STAIR.x + .06, STAIR.z1, STAIR.z0, UP + .9, undefined, FLOOR + 1.16); add(STAIR.well - .02, STAIR.well + .06, STAIR.z1, STAIR.open + .06, UP + .95, CEIL); add(STAIR.x - .02, STAIR.well + .06, STAIR.z1 - .02, STAIR.z1 + .06, UP + .95, CEIL); add(-IN, STAIR.well + .06, STAIR.open - .02, STAIR.open + .06, UP + .95, CEIL);
   ROWS.forEach(([y, h], i) => { for (const x of COLUMNS.slice(i ? 0 : 1)) { add(x - .68, x + .68, F, F + .28, y, y - .16); add(x - .72, x + .72, F, F + .24, y + h + .24, y + h + .04); } });
   add(COLUMNS[2] - .36, COLUMNS[2] + .36, F, F + .56, ROWS[1][0] + .54, ROWS[1][0]);
   add(DOOR_X - 1.2, DOOR_X + 1.2, F, F + 1.24, FLOOR + 3.37, FLOOR + 2.27, FLOOR + 2.6);
@@ -56,7 +56,7 @@ export const clapboardSolid = (() => {
   add(-HALF, HALF, F - .4, F + .72, TOP, EAVES + .1); add(-HALF, HALF, BACK, BACK + .3, EAVES + .75);
   add(1.3, 2.3, -2.8, -1.9, EAVES + 1.9, EAVES);   // (the chimney: only on the roof, not down through the rooms)
   list.home = [[-IN, IN, REAR, F - T, lift(FLOOR), lift(CEIL)], [-IN, IN, REAR, F - T, lift(UP), lift(CEIL2)]];
-  list.well = [-IN, STAIR.x, STAIR.z1, STAIR.open, lift(FLOOR), lift(CEIL2)];   // (open from the one floor to the other)
+  list.well = [-IN, STAIR.well, STAIR.z1, STAIR.open, lift(FLOOR), lift(CEIL2)];   // (open from the one floor to the other)
   list.doors = [{ x: DOOR_X, z: F - .06, turn: 0, way: 1, y: lift(FLOOR), w: DOOR.w, h: DOOR.h, color: C.redFaded, dark: C.redFadedDark, fan: true }];   // (it only opens inwards)
   return list;
 })();
@@ -187,7 +187,7 @@ export function clapboardGeometry({ seed = 1 } = {}) {
     // the floors: wide old boards
     const W = .4, rows = Math.round((Z - REAR) / W);
     const floor = (y) => { for (let i = 0; i < rows; i++) {
-      const z = REAR + i * W, x0 = y === UP && z + W > S.z1 + .01 && z < S.open - .01 ? S.x : -IN, cut = -1.6 + rand() * 4.2;
+      const z = REAR + i * W, x0 = y === UP && z + W > S.z1 + .01 && z < S.open - .01 ? S.well : -IN, cut = -1.6 + rand() * 4.2;
       for (const [a, b] of [[x0, cut], [cut, IN]]) { const k = rand(); put(k < .25 ? 0xb27650 : k < .45 ? 0x9e6440 : wood, a + .008, b - .008, y - .03, y + .004, z + .009, z + W - .009); }
     } };
     put(gap, -IN, IN, Y - .1, Y - .004, REAR, F - SKIN); floor(Y); floor(UP);
@@ -219,11 +219,11 @@ export function clapboardGeometry({ seed = 1 } = {}) {
     for (let k = 1; k < S.n; k++) { const [, , z0, z1, y] = treadAt(k), z = (z0 + z1) / 2; put(lowDark, S.x, S.x + .04, y - .05, lineAt(z) + .9, z - .02, z + .02); }
     put(lowDark, S.x - .05, S.x + .09, Y, Y + 1.15, S.z0 - .02, S.z0 + .12, -.018); put(trim, S.x - .08, S.x + .12, Y + 1.15, Y + 1.21, S.z0 - .05, S.z0 + .15, -.014);
     kit.piece = 0;
-    // and the banister round the opening upstairs, which turns in to the wall before it gets to the window
-    put(trim, S.x - .02, S.x + .06, UP + .88, UP + .96, S.z1, S.open + .06, -.016); put(trim, -IN, S.x, UP + .88, UP + .96, S.open - .02, S.open + .06, -.016); put(gap, -IN, S.x + .01, CEIL, UP + .012, S.open - .01, S.open + .015); put(gap, S.x - .015, S.x + .01, CEIL, UP + .02, S.z1, S.open); put(gap, -IN, S.x, CEIL, UP + .012, S.z1 - .015, S.z1 + .01);
-    for (let z = S.z1 + .3; z < S.open - .1; z += .24) put(lowDark, S.x, S.x + .04, UP, UP + .88, z - .02, z + .02);
-    for (let x = S.x - .24; x > -IN + .06; x -= .24) put(lowDark, x - .02, x + .02, UP, UP + .88, S.open, S.open + .04);
-    for (const z of [S.z1 + .03, S.open + .02]) { put(lowDark, S.x - .05, S.x + .09, UP, UP + 1.06, z - .07, z + .07, -.018); put(trim, S.x - .08, S.x + .12, UP + 1.06, UP + 1.12, z - .1, z + .1, -.014); }
+    // and the banister round the opening upstairs, which turns in to the wall before it gets to the window. The one on the stairs comes up beside it, and joins its first post
+    const EDGE = S.well; put(trim, EDGE - .02, EDGE + .06, UP + .88, UP + .96, S.z1, S.open + .06, -.016); put(trim, S.x - .02, EDGE, UP + .87, UP + .96, S.z1 - .03, S.z1 + .05, -.016); put(trim, -IN, EDGE, UP + .88, UP + .96, S.open - .02, S.open + .06, -.016); put(gap, -IN, EDGE + .01, CEIL, UP + .012, S.open - .01, S.open + .015); put(gap, EDGE - .015, EDGE + .01, CEIL, UP + .02, S.z1, S.open); put(gap, -IN, EDGE, CEIL, UP + .012, S.z1 - .015, S.z1 + .01);
+    for (let z = S.z1 + .3; z < S.open - .1; z += .24) put(lowDark, EDGE, EDGE + .04, UP, UP + .88, z - .02, z + .02);
+    for (let x = EDGE - .24; x > -IN + .06; x -= .24) put(lowDark, x - .02, x + .02, UP, UP + .88, S.open, S.open + .04);
+    for (const z of [S.z1 + .03, S.open + .02]) { put(lowDark, EDGE - .05, EDGE + .09, UP, UP + 1.06, z - .07, z + .07, -.018); put(trim, EDGE - .08, EDGE + .12, UP + 1.06, UP + 1.12, z - .1, z + .1, -.014); }
 
     // upstairs, a plain wooden bed
     { const [a, b, c, d, y, h] = HOME.bed; kit.piece = PIECES.bed; const p = (hex, x0, x1, y0, y1, z0, z1) => put(hex, x0, x1, Y + y + y0, Y + y + y1, z0, z1, -.02); p(0x8a5440, a, b, .14, .32, c, d); for (const x of [a + .02, b - .12]) for (const z of [c + .02, d - .12]) p(0x8a5440, x, x + .1, 0, .14, z, z + .1); p(0x8a5440, b - .06, b + .02, .14, .95, c, d); p(enamel, a + .04, b - .06, .32, h, c + .04, d - .04); p(C.boardDark, a + .02, b - .75, .34, h + .05, c + .01, d - .01); p(C.boardLight, b - .86, b - .66, .36, h + .075, c + .005, d - .005); p(0xf4ead8, b - .56, b - .14, h, h + .14, c + .22, d - .22); }
