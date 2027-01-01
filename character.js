@@ -868,15 +868,21 @@ function folded(hex, rings, her, { seam, tip, high, off = .009, rise = .032, fla
 function inlay(geo, rings, bulge = () => 0) {
   const p = [...geo.attributes.position.array], at = [...geo.index.array], lift = Array(p.length / 3).fill(0), shirt = at.length / 3, named = [];
   const radii = (y) => { let i = 0; while (i < rings.length - 2 && rings[i + 1][0] < y) i++; const [A, B] = [rings[i], rings[i + 1]], f = (y - A[0]) / (B[0] - A[0]); return [A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f]; };
-  const patch = (rows, cols, spot, off, name, least = 0) => {   // least: it lies flat across the middle, this far to each side
+  const patch = (rows, cols, spot, by, name, least = 0) => {   // by: how far off the cloth it is, or a function: how far at each height. least: it lies flat across the middle, this far to each side
    
     const n = p.length / 3, W = cols + 1;
-    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const [a, y] = spot(j / rows * 2 - 1, i / cols * 2 - 1), [rx, rz] = radii(y), x = (rx + off) * Math.cos(a), z = (rz + off) * Math.sin(a); p.push(x, y, z + (z > 0 ? bulge(Math.max(least, Math.abs(x)), y) * Math.min(1, z / .06) : 0)); lift.push(off); }
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const [a, y] = spot(j / rows * 2 - 1, i / cols * 2 - 1), off = typeof by === 'function' ? by(j / rows * 2 - 1) : by, [rx, rz] = radii(y), x = (rx + off) * Math.cos(a), z = (rz + off) * Math.sin(a); p.push(x, y, z + (z > 0 ? bulge(Math.max(least, Math.abs(x)), y) * Math.min(1, z / .06) : 0)); lift.push(off); }
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const q = n + j * W + i; const as = typeof name === 'function' ? name(j, i) : name; if (!as) continue; at.push(q, q + W, q + 1, q + 1, q + W, q + W + 1); named.push(as, as); }
   };
   const box = (x0, x1, y0, y1, off, name) => patch(6, 6, (v, u) => { const y = y0 + (y1 - y0) * (v + 1) / 2; return [Math.acos((x1 + (x0 - x1) * (u + 1) / 2) / radii(y)[0]), y]; }, off, name);   // between these places across the front
   const done = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(at); g.computeVertexNormals(); g.userData.lift = lift; g.userData.sewnFrom = shirt * 3; return { geo: g, dye: (plain, colors) => (x, y, z, n) => n < shirt ? plain(x, y, z, n) : colors[named[n - shirt]] }; };
   return { patch, box, done, radius: (y) => radii(y)[0] };
+}
+// A t-shirt's neck: a plain, slim band round an opening that dips in front, with skin inside it. front, behind: how high its lower edge is there (it comes up in a round curve to the sides), and tall: how high the band is
+function crewneck({ patch }, { front, behind, tall }, top) {
+  const N = 72, low = (a) => front + (behind - front) * (1 - Math.max(0, Math.sin(a))) ** .85, round = (u) => Math.PI / 2 + u * Math.PI;
+  patch(5, N, (v, u) => { const a = round(u), from = low(a) + tall * .6; return [a, from + (Math.max(top, from) - from) * (v + 1) / 2]; }, .0045, 'bare');
+  patch(8, N, (v, u) => { const a = round(u); return [a, Math.min(top, low(a) + tall * (v + 1) / 2)]; }, (v) => .003 + .0065 * Math.sqrt(Math.max(0, 1 - v ** 4)), (j) => j ? 'band' : 'bandEdge');
 }
 // Thin stripes from top to bottom, all the way round but for the strip with the buttons.
 function pinstripes({ patch }, [low, high, w], from = 1) { for (let i = from; i <= 18 - from; i++) patch(24, 1, (v, u) => [Math.PI / 2 + i * Math.PI / 9 + u * w, (low + high) / 2 + v * (high - low) / 2], .007, 'stripe'); }
@@ -1027,7 +1033,7 @@ function cables({ patch }, { at, low, tall, twists, wide }) {
   }
 }
 export const TOPS = {
-  tee: { name: 'T-Shirt', trim: 'Stripe', logos: true, sleeves: 'short', at: [[], ACROSS], dye: (C, her, wide, logo) => (a, y) => logo === 'stripe' && y > (her ? ACROSS[0] : .06) && y < (her ? ACROSS[1] : .17) ? C.stripe : C.shirt },
+  tee: { name: 'T-Shirt', trim: 'Stripe', logos: true, crew: [{ front: .375, behind: .425, tall: .012 }, { front: .37, behind: .416, tall: .0105 }], sleeves: 'short', at: [[], ACROSS], dye: (C, her, wide, logo) => (a, y) => logo === 'stripe' && y > (her ? ACROSS[0] : .06) && y < (her ? ACROSS[1] : .17) ? C.stripe : C.shirt },
   stripes: { name: 'Striped Shirt', trim: 'Stripes', sleeves: 'long', banded: true, at: [BANDS[0], BANDS[1]], dye: (C, her) => (a, y) => banded(her, y) ? C.stripe : C.shirt },
   hoodie: { name: 'Hoodie', hooded: true, trim: 'Strings', sleeves: 'long', cuffs: 'dark', pouch: [[-.115, .065, .135, .075], [.066, .165, .092, .052]], at: [[-.13], [.055]], dye: (C, her) => (a, y) => y < (her ? .055 : -.13) ? darker(C.shirt) : y > (her ? .39 : .4) ? darker(C.shirt, .1) : C.shirt,
     more: (C, her) => { const k = her ? .84 : 1; return [[print([[0, -.075 * k], [.075 * k, .055], [-.075 * k, .055]], her ? TEE : LOOSE, .378, .012, her ? BUST : undefined), darker(C.shirt, .5)], ...hood(C.shirt, k), ...[-1, 1].flatMap((s) => [[strand([[s * .045, .4, .105 * k], [s * .052, .34, .155 * k], [s * .054, .25, her ? .192 : .172]], [.009, .009, .009]), C.stripe], [blob(s * .054, .245, her ? .192 : .172, .013, .018, .013), C.stripe]])]; } },
@@ -1043,8 +1049,7 @@ export const TOPS = {
     rings: [...LOOSE.slice(0, 8), [.33, .215, .145], [.375, .165, .122], [.398, .105, .09], [.412, .067, .066]], herRings: [...TEE.slice(0, 5), [.33, .178, .131], [.37, .145, .11], [.395, .09, .08], [.41, .058, .057]],
     dye: (C, her, wide) => (a) => a > wide * (her ? 2 : 1) && a < wide * (her ? 4 : 3) ? C.stripe : C.shirt,
     more: (C, her) => pointed(C.shirt, TOPS.button[her ? 'herRings' : 'rings'], her, her ? { gap: .01, x: .067, y: .318, fold: SLIM[1] } : { gap: .012, x: .086, y: .31, fold: SLIM[0] }) },
-  fitted: { name: 'Fitted T-Shirt', only: 'male', sleeves: 'close', at: [[], []], rings: [[-.11, .186, .146], [-.095, .199, .158], [0, .191, .149], [.12, .186, .143], [.24, .199, .145], [.33, .198, .137], [.39, .154, .118], [.414, .108, .098]], dye: (C) => () => C.shirt,
-    more: (C) => [[new THREE.TorusGeometry(.099, .015, 8, 28).rotateX(Math.PI / 2 - .12).translate(0, .413, .002), darker(C.shirt, .9), .8]] },
+  fitted: { name: 'Fitted T-Shirt', only: 'male', sleeves: 'close', at: [[], []], rings: [[-.11, .186, .146], [-.095, .199, .158], [0, .191, .149], [.12, .186, .143], [.24, .199, .145], [.33, .198, .137], [.39, .154, .118], [.414, .108, .098], [.436, .08, .076]], crew: [{ front: .371, behind: .419, tall: .0115 }], dye: (C) => () => C.shirt },
   // placket: how its front laps over (see there), for him and for her. crisp: with the low, pointed collar. tail: its hem is a curve, this much higher at the sides than in front and behind. opens: the ways its front can be worn, and what `unbuttoned` is in the look for each. With this one's top button undone, that's out of sight, showing a V of skin between a wider collar
   shirt: { name: 'Button-Up', crisp: true, oxford: [true, false], opens: { Closed: false, 'Top Button': true, Open: 'all' }, tail: [.1, .075], placket: [{ half: .031, low: -.222, high: .398, s: -1, neck: [.316, 1.83] }, { half: .025, low: -.121, high: .395, s: 1, neck: [.322, 2.02] }], buttons: [[-.12, -.02, .08, .18, .28, .38], [-.002, .074, .15, .226, .302, .366]], pocket: [[.078, .172, .112, .225], [.056, .122, .134, .212]],
     rings: [[-.215, .252, .19], [-.198, .278, .208], [-.15, .272, .203], [-.1, .264, .196], [-.05, .256, .19], [0, .248, .184], [.06, .243, .178], [.17, .2265, .164], [.2, .222, .16], [.33, .215, .145], [.37, .16, .12], [.388, .1, .088], [.41, .073, .07]],
@@ -1247,7 +1252,7 @@ function build(root, look) {
 
   // his t-shirt, a size too big, and hers, fitted and only down to the waist, each with one of the LOGOS on it
   const RIM = .01;   // how far down from its top an open shirt is skin in front, or the edge of its cloth shows as a line across the neck
-  const wide = 360 / (her ? 40 : 28), logo = top.layer ? look.inside : LOGOS[look.logo] ? look.logo : BASE.logo, printed = LOGOS[logo]?.lay, dye = top.dye(C, her, wide, logo), hue = (x, y, z, n) => { const a = Math.abs((Math.floor(n / 2) + .5) * wide % 360 - 90); return top.crisp && (open || !top.oxford?.[her ? 1 : 0]) && y > (open ? outline.at(-1)[0] - (Math.min(a, 360 - a) < 40 ? RIM + .0005 : .001) : outline.at(-2)[0]) ? C.skin : dye(Math.min(a, 360 - a), y, Math.floor(n / 2)); };   // (a: how far round the front of the shirt a triangle's strip is, in degrees)
+  const wide = 360 / (her ? 40 : 28), logo = top.layer ? look.inside : LOGOS[look.logo] ? look.logo : BASE.logo, printed = LOGOS[logo]?.lay, dye = top.dye(C, her, wide, logo), hue = (x, y, z, n) => { const a = Math.abs((Math.floor(n / 2) + .5) * wide % 360 - 90); return top.crew && y > outline.at(-1)[0] - .004 || top.crisp && (open || !top.oxford?.[her ? 1 : 0]) && y > (open ? outline.at(-1)[0] - (Math.min(a, 360 - a) < 40 ? RIM + .0005 : .001) : outline.at(-2)[0]) ? C.skin : dye(Math.min(a, 360 - a), y, Math.floor(n / 2)); };   // (a: how far round the front of the shirt a triangle's strip is, in degrees)
   // her chest: a soft shape under the shirt, which hangs across it
   const bust = BUST;
   const fitted = () => {
@@ -1256,24 +1261,24 @@ function build(root, look) {
     g.computeVertexNormals(); return g;
   };
   const open = !!fastened(chosen, look.unbuttoned), studs = (top.buttons?.[her ? 1 : 0] || []).slice(0, open || top.crisp && worn.some((a) => ACCESSORIES[a].neck) ? -1 : undefined), outline = her ? top.herRings || TEE : top.rings || LOOSE;   // how high its buttons are (but for a top one that's undone, or behind a tie), and its shape
-  const rim = () => top.crisp && open ? [outline.at(-1)[0] - RIM] : [];
+  const rim = () => top.crisp && open ? [outline.at(-1)[0] - RIM] : top.crew ? [outline.at(-1)[0] - .004] : [];
   const crest = top.lettered && Object.hasOwn(LETTERS, look.initial ?? '');
   const plain = her ? fitted() : loft(cut(top.rings || LOOSE, [...top.at[0], ...studs, ...rim(), ...(top.parted ? [0, .2, .4, .6, .8].map((k) => top.parted.from + (top.rings[0][0] - top.parted.from) * k) : [])]), top.parted ? 84 : top.cables ? 56 : 28);
   if (top.hooded) { const p = plain.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, Math.min(p.getY(i), THREE.MathUtils.mapLinear(THREE.MathUtils.clamp(p.getZ(i), -.02, .06), -.02, .06, .356, .45))); plain.computeVertexNormals(); }   // (behind, its neck stays down under the lining of the hood)
-  const laid = (top.argyle || top.cables || crest || top.front || top.pin || top.plaid || top.pocket || top.pouch || top.placket || top.logos && !her && printed) && inlay(plain, outline, her ? bust : undefined), k = her ? 1 : 0;
-  if (top.logos && laid) printed(laid, her); if (top.argyle) argyle(laid, top.argyle[k]); if (top.cables) cables(laid, top.cables[k]); if (crest) crested(laid, look.initial, top.lettered[k]); if (top.front) tailored(laid, top.front[k]); if (top.pin) pinstripes(laid, top.pin[k]); if (top.plaid) plaid(laid, top.plaid[k]); if (top.pocket) breastPocket(laid, top.pocket[k]); if (top.pouch) pouch(laid, top.pouch[k], laid.radius); if (top.placket) placket(laid, { ...top.placket[k], neck: open && top.placket[k].neck, plaid: top.plaid?.[k] }, studs);
-  const knitted = laid && laid.done(), tag = top.logos && her && printed && inlay(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3)).setIndex([]), outline, bust); if (tag) printed(tag, her);   // (hers is on its own, as her shirt fits too closely for an outline round it)
-  const tagged = tag && tag.done();
+  const laid = (top.argyle || top.cables || crest || top.front || top.pin || top.plaid || top.pocket || top.pouch || top.placket || (top.logos && printed || top.crew) && !her) && inlay(plain, outline, her ? bust : undefined), k = her ? 1 : 0;
+  if (top.logos && laid && printed) printed(laid, her); if (top.crew && laid) crewneck(laid, top.crew[k], outline.at(-1)[0]); if (top.argyle) argyle(laid, top.argyle[k]); if (top.cables) cables(laid, top.cables[k]); if (crest) crested(laid, look.initial, top.lettered[k]); if (top.front) tailored(laid, top.front[k]); if (top.pin) pinstripes(laid, top.pin[k]); if (top.plaid) plaid(laid, top.plaid[k]); if (top.pocket) breastPocket(laid, top.pocket[k]); if (top.pouch) pouch(laid, top.pouch[k], laid.radius); if (top.placket) placket(laid, { ...top.placket[k], neck: open && top.placket[k].neck, plaid: top.plaid?.[k] }, studs);
+  const knitted = laid && laid.done(), tag = her && (top.logos && printed || top.crew) && inlay(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3)).setIndex([]), outline, bust); if (tag && printed) printed(tag, her); if (tag && top.crew) crewneck(tag, top.crew[k], outline.at(-1)[0]);   // (hers is on its own, as her shirt fits too closely for an outline round it)
+  const tagged = tag && tag.done(), necked = { bare: C.skin, band: darker(C.shirt, .92), bandEdge: darker(C.shirt, .5) };
   const row = studs.length > 0 && part(calm(studs.flatMap((y) => { let i = 0; while (i < outline.length - 2 && outline[i + 1][0] < y) i++; return [...(top.placket ? [[blob(0, y, THREE.MathUtils.mapLinear(y, outline[i][0], outline[i + 1][0], outline[i][2], outline[i + 1][2]) + (her ? bust(top.placket[1].half, y) : 0) + .0135, .0022, .0235, .003), darker(C.shirt, .4), 0]] : []), ...button(0, y, THREE.MathUtils.mapLinear(y, outline[i][0], outline[i + 1][0], outline[i][2], outline[i + 1][2]) + (her ? bust(top.placket ? top.placket[1].half : 0, y) : 0) + (top.placket ? .015 : .004), .0155, C.buttons)]; })));
   if (row) row.userData.heights = studs;
-  const [weave, tint] = knitted ? [knitted.geo, knitted.dye(hue, { logo: top.layer ? C.print : C.stripe, gap: top.layer ? C.under : C.shirt, diamond: C.stripe, crest: C.stripe, crestRim: C.initialEdge, cable: C.shirt, groove: darker(C.shirt, .62), stripe: C.stripe, mix: plaidHues(C).mix, rim: darker(C.shirt, .1), edge: darker(C.shirt, .3), line: C.lines, seam: darker(C.shirt, .45), pocket: darker(C.shirt, .9), flap: C.shirt, strip: C.shirt, shade: darker(C.shirt, .78), stitch: darker(C.shirt, .68) })] : [plain, hue];
+  const [weave, tint] = knitted ? [knitted.geo, knitted.dye(hue, { ...necked, logo: top.layer ? C.print : C.stripe, gap: top.layer ? C.under : C.shirt, diamond: C.stripe, crest: C.stripe, crestRim: C.initialEdge, cable: C.shirt, groove: darker(C.shirt, .62), stripe: C.stripe, mix: plaidHues(C).mix, rim: darker(C.shirt, .1), edge: darker(C.shirt, .3), line: C.lines, seam: darker(C.shirt, .45), pocket: darker(C.shirt, .9), flap: C.shirt, strip: C.shirt, shade: darker(C.shirt, .78), stitch: darker(C.shirt, .68) })] : [plain, hue];
   if (top.parted) parted(weave, outline[0][0], top.parted);
   if (top.tail) hemmed(weave, outline[0][0], top.tail[her ? 1 : 0]);
   const shirt = top.layer || her && !top.dress && !top.herRings ? { mesh: part([[weave, tint, top.layer && 2.6]]), drape() {} } : cloth(weave, top.parted ? (x, y, z, n) => y < 0 && n >= plain.index.count / 3 - 168 && n < plain.index.count / 3 ? darker(C.shirt, .32) : tint(x, y, z, n) : tint, top.dress ? .02 : undefined, studs.length ? row : null);
   if (row && (top.layer || her && !top.dress && !top.herRings)) sew(weave, row);
   const chest = joint(hips, 0, 0, 0, shirt.mesh, ...(row ? [row] : []), part([[loft([[.38, her ? .054 : .062], [.52, her ? .054 : .062]]), C.skin]]),
     ...(top.more ? [part(calm(top.more(C, her, worn, open)), true, top.dress ? .03 : .19)] : []),
-    ...(tagged ? [part([[tagged.geo, tagged.dye(null, { logo: top.layer ? C.print : C.stripe, gap: top.layer ? C.under : C.shirt })]], false, top.layer ? .19 : worn.includes('tie') ? .193 : .225)] : []));
+    ...(tagged ? [part([[tagged.geo, tagged.dye(null, { ...necked, logo: top.layer ? C.print : C.stripe, gap: top.layer ? C.under : C.shirt })]], false, top.layer ? .19 : worn.includes('tie') ? .193 : .225)] : []));
 
   const coat = Array.isArray(top.layer) ? top.layer[k] : top.layer, sheet = coat && finer(coat.rings), squares = 80, sag = (x, y) => her ? bust(x, y) * (coat.rib === undefined ? 1 : .55) : 0, wideAt = (y, n) => { const R = coat.rings; let i = 0; while (i < R.length - 2 && R[i + 1][0] < y) i++; return THREE.MathUtils.mapLinear(y, R[i][0], R[i + 1][0], R[i][n], R[i + 1][n]); }, gap = (y) => Math.asin(Math.min(.95, coat.open(y) / wideAt(y, 1)));
   const smart = coat && coat.rib === undefined && inlay(wrap(sheet, gap, sag, squares), coat.rings.map(([y, a, b]) => [y, a + .006, b + .006]), sag); if (smart) tailored(smart, coat); if (coat?.pin) pinstripes(smart, coat.pin, 2); if (coat?.plaid) plaid(smart, coat.plaid, (y) => { const g = gap(y); return g + (Math.PI * 2 - 2 * g) / squares; }); if (coat?.pocket) breastPocket(smart, coat.pocket);   // an open jacket or shirt
@@ -1334,7 +1339,7 @@ function build(root, look) {
     return { s, upper, lower };
   });
   const front = outline, bulge = her ? bust : () => 0, depth = (y) => { let i = 0; while (i < front.length - 2 && front[i + 1][0] < y) i++; return THREE.MathUtils.mapLinear(y, front[i][0], front[i + 1][0], front[i][2], front[i + 1][2]); };
-  const fits = { low: top.low ?? (top.oxford?.[k] ? .03 : top.crisp ? .034 : 0), collar: ['shirt', 'pinstripe', 'plaid', 'button', 'suit', 'jacket'].some((id) => chosen === TOPS[id]), her, tucks: top.tucks && top.tucks[k], at: (y) => depth(y) + bulge(top.placket ? top.placket[k].half : 0, y) + (top.placket ? .013 : 0), lay: (points, high, off) => print(points, front, high, off + (top.placket ? .013 : 0), bulge), r: top.sleeves === 'long' ? (her ? .051 : .07) : her ? .036 : .044 };
+  const fits = { low: top.low ?? (top.oxford?.[k] ? .03 : top.crisp ? .034 : 0), collar: ['shirt', 'pinstripe', 'plaid', 'button', 'suit', 'jacket'].some((id) => chosen === TOPS[id]), her, tucks: top.tucks && top.tucks[k], at: (y) => depth(y) + bulge(top.placket ? top.placket[k].half : 0, y) + (top.placket || top.crew ? .013 : 0), lay: (points, high, off) => print(points, front, high, off + (top.placket ? .013 : 0), bulge), r: top.sleeves === 'long' ? (her ? .051 : .07) : her ? .036 : .044 };
   for (const a of worn) { const { on, build: make } = ACCESSORIES[a]; for (const place of on === 'wrists' ? arms.map((l) => l.lower) : [{ head, chest }[on]]) place.add((on === 'head' ? fit : part)((on === 'chest' ? calm : neat)(make(C, fits, look)))); }
 
   // the two halves of a leg have no outline where they meet, or it would draw a line across the knee
