@@ -9,7 +9,7 @@ import { clock } from './models.js';
 // What a character looks like: one from each of the lists below, any piercings and accessories, and colours.
 export const LOOK = {
   body: 'male', brows: 'natural', head: 'classic', hair: 'curls', eyes: 'easy', nose: 'round', beard: 'none', glasses: 'none', face: 'smile', piercings: [], accessories: [], top: 'tee', logo: 'stripe', bottom: 'pants', footwear: 'sneakers', hat: 'none',
-  colors: { skin: 0xc07a45, hair: 0x43265c, eyes: 0x6b3f1d, metal: 0xffd24a, earrings: 0xffd24a, frames: 0x35304a, lens: 0x241d33, shirt: 0xffd42e, stripe: 0xf2551d, pants: 0x3d5cc9, shoes: 0xf23a3a, extra: 0x3fd65a, tie: 0xf23a3a, spikes: 0x35304a, band: 0xf23a3a, under: 0xfff3dc, print: 0xf2551d, dress: 0x2fa8a0, side: 0xfff3dc, socks: 0xfffaf0, lines: 0xfff3dc, hatband: 0xf23a3a, buttons: 0xfff3dc, laces: 0xfff3dc },   // stripe: a top's details. extra: hats and bags. band: hair ties. lens: tinted glasses. under: the shirt under an open top, and print: the design on it. side: a stripe down the legs
+  colors: { skin: 0xc07a45, hair: 0x43265c, eyes: 0x6b3f1d, metal: 0xffd24a, earrings: 0xffd24a, frames: 0x35304a, lens: 0x241d33, shirt: 0xffd42e, stripe: 0xf2551d, pants: 0x3d5cc9, shoes: 0xf23a3a, extra: 0x3fd65a, brim: 0x3fd65a, letter: 0xfff3dc, tie: 0xf23a3a, spikes: 0x35304a, band: 0xf23a3a, under: 0xfff3dc, print: 0xf2551d, dress: 0x2fa8a0, side: 0xfff3dc, socks: 0xfffaf0, lines: 0xfff3dc, hatband: 0xf23a3a, buttons: 0xfff3dc, laces: 0xfff3dc },   // stripe: a top's details. extra: hats and bags. band: hair ties. lens: tinted glasses. under: the shirt under an open top, and print: the design on it. side: a stripe down the legs
 };
 export const HER_LOOK = {
   body: 'female', brows: 'natural', head: 'oval', hair: 'pigtails', eyes: 'round', nose: 'button', beard: 'none', glasses: 'none', face: 'smile', piercings: ['hoops'], accessories: [], top: 'tee', logo: 'star', bottom: 'pants', footwear: 'sneakers', hat: 'none',
@@ -104,7 +104,7 @@ function print(corners, rings, high, off, bulge = () => 0, mid = 0) {   // bulge
 }
 const blob = (x, y, z, rx, ry = rx, rz = rx, tilt = 0) => new THREE.SphereGeometry(1, 14, 10).scale(rx, ry, rz).rotateZ(tilt).translate(x, y, z);
 // a cap's bill, arched from side to side
-const bill = () => { const g = new THREE.SphereGeometry(1, 28, 12).scale(.2, .02, .155), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - 1.75 * p.getX(i) ** 2); g.translate(0, .378, .25).computeVertexNormals(); return g; };
+const bill = () => { const g = new THREE.SphereGeometry(1, 28, 12).scale(.2, .0125, .155), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - 1.75 * p.getX(i) ** 2); g.translate(0, .378, .25).computeVertexNormals(); return g; };
 // the rest of the cap, its front edge raised to follow the bill's arch, so that there's only skin below
 const aboveBill = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > .02 && Math.hypot(p.getX(i), p.getZ(i)) > .1) p.setY(i, Math.max(p.getY(i), .358 - 1.75 * p.getX(i) ** 2)); g.computeVertexNormals(); return g; };
 // shapes with their colours, as one mesh; with its outline, unless it's a mark drawn on something else
@@ -661,8 +661,75 @@ const RIBS = 26, ribbed = (rings, hex, high) => {
   g.computeVertexNormals();
   return [g, (x, y, z, n) => { const j = Math.floor(n / 2) % EACH; return n < (rings.length - 1) * sides * 2 && (j === 0 || j === EACH - 1) ? groove : hex; }];
 };
+// ---- varsity letters ----
+// Chunky block capitals with slabs on their ends and cut-off corners, each 6 high: as shapes with no dents in them, lying edge to edge or over one another
+const T = 1.3, box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], post = (x, y0 = 0, y1 = 6) => box(x, y0, x + T, y1), slab = (x, y, more = .5) => box(x - more, y, x + T + more, y + .85), HIGH = 5.15;
+// some sides (t, r, b, l) of a box with cut-off corners. ends: where a side stops short, as [from, to]
+const bend8 = (x0, y0, x1, y1, sides, ends = {}) => {
+  const K = T + .4, c = 1.05, has = (s) => sides.includes(s), [l0, l1] = ends.l || [y0, y1], [r0, r1] = ends.r || [y0, y1], out = [], X = (s, d) => s ? x1 - d : x0 + d, Y = (s, d) => s ? y1 - d : y0 + d;
+  const joined = { '00': has('b') && has('l') && l0 <= y0, '10': has('b') && has('r') && r0 <= y0, '01': has('t') && has('l') && l1 >= y1, '11': has('t') && has('r') && r1 >= y1 };
+  for (const [k, on] of Object.entries(joined)) if (on) { const a = +k[0], b = +k[1]; out.push([[X(a, 0), Y(b, c)], [X(a, c), Y(b, 0)], [X(a, K), Y(b, 0)], [X(a, K), Y(b, T)], [X(a, T), Y(b, K)], [X(a, 0), Y(b, K)]]); }
+  if (has('l')) out.push(box(x0, joined['00'] ? y0 + K : l0, x0 + T, joined['01'] ? y1 - K : l1)); if (has('r')) out.push(box(x1 - T, joined['10'] ? y0 + K : r0, x1, joined['11'] ? y1 - K : r1));
+  if (has('b')) out.push(box(joined['00'] ? x0 + K : x0, y0, joined['10'] ? x1 - K : x1, y0 + T)); if (has('t')) out.push(box(joined['01'] ? x0 + K : x0, y1 - T, joined['11'] ? x1 - K : x1, y1));
+  return out;
+};
+const flip = (w, list) => list.map((q) => q.map(([x, y]) => [w - x, y])), twice = (w, list) => [...list, ...flip(w, list)];
+export const LETTERS = {   // each: how wide it is, and its shapes
+  A: [5.2, [...bend8(.5, 0, 4.7, 6, 'ltr'), box(1, 1.75, 4.2, 2.95), slab(.5, 0, .45), slab(3.4, 0, .45)]],
+  B: [5, [...bend8(.6, 2.35, 4.75, 6, 'trb'), ...bend8(.6, 0, 5, 3.65, 'trb'), post(.6), box(0, 0, 1, T), box(0, 6 - T, 1, 6)]],
+  C: [5, [...bend8(0, 0, 5, 6, 'tlb'), ...bend8(0, 0, 5, 6, 'tr', { r: [3.9, 6] }), ...bend8(0, 0, 5, 6, 'br', { r: [0, 2.1] })]],
+  D: [5, [...bend8(0, 0, 5, 6, 'trb'), post(.6)]],
+  E: [4.9, [post(.6), box(0, 0, 4.9, T), box(0, 6 - T, 4.8, 6), box(1, 2.4, 3.3, 3.6), box(2.9, 1.95, 3.7, 4.05), box(4, 0, 4.9, 2.1), box(3.9, 4, 4.8, 6)]],
+  F: [4.8, [post(.6), slab(.6, 0, .6), box(0, 6 - T, 4.8, 6), box(1, 2.3, 3.3, 3.5), box(2.9, 1.85, 3.7, 3.95), box(3.9, 3.9, 4.8, 6)]],
+  G: [5.2, [...bend8(0, 0, 5, 6, 'tlb'), ...bend8(0, 0, 5, 6, 'tr', { r: [4.1, 6] }), ...bend8(0, 0, 5, 6, 'br', { r: [0, 2.9] }), box(2.7, 1.9, 5.2, 3.05)]],
+  H: [5.2, [...twice(5.2, [post(.45), slab(.45, 0, .45), slab(.45, HIGH, .45)]), box(1, 2.4, 4.2, 3.6)]],
+  I: [2.9, [post(.8), slab(.8, 0, .8), slab(.8, HIGH, .8)]],
+  J: [4.7, [...bend8(0, 0, 4, 6, 'lbr', { l: [0, 2.4] }), slab(2.7, HIGH, .7)]],
+  K: [5.3, [post(.5), slab(.5, 0, .5), slab(.5, HIGH, .5), [[1.6, 2], [3, 3.3], [4.9, 5.6], [3.2, 5.6], [1.6, 3.7]], [[2, 3.1], [3.5, .4], [5.1, .4], [3.1, 3.9]], box(2.9, HIGH, 5.2, 6), box(3, 0, 5.3, .85)]],
+  L: [4.8, [post(.6), slab(.6, HIGH, .6), box(0, 0, 4.8, T), box(3.9, 0, 4.8, 2.3)]],
+  M: [6.4, twice(6.4, [post(.45), slab(.45, 0, .45), box(0, HIGH, 1.75, 6), [[.5, 6], [1.9, 6], [3.85, 2.3], [3.2, 1.5], [2.55, 2.3]]])],
+  N: [5.5, [post(.45), post(3.75), slab(.45, 0, .45), slab(3.75, HIGH, .45), box(0, HIGH, 1.75, 6), [[.45, 6], [1.9, 6], [5.05, 0], [3.6, 0]]]],
+  O: [5, bend8(0, 0, 5, 6, 'trbl')],
+  P: [4.9, [...bend8(.6, 2, 4.9, 6, 'trb'), box(0, 6 - T, 1, 6), post(.6), slab(.6, 0, .6)]],
+  Q: [5.2, [...bend8(0, 0, 5, 6, 'trbl'), [[2.3, 2.2], [4.3, 0], [5.3, .5], [3.3, 2.8]]]],
+  R: [5.3, [...bend8(.6, 2.3, 4.9, 6, 'trb'), box(0, 6 - T, 1, 6), post(.6), slab(.6, 0, .6), [[2.3, 2.8], [3.5, .3], [5, .3], [3.8, 2.8]], box(3.1, 0, 5.3, .85)]],
+  S: [5, [...bend8(0, 2.35, 5, 6, 'tlb'), ...bend8(0, 2.35, 5, 6, 'tr', { r: [4.2, 6] }), ...bend8(0, 0, 5, 3.65, 'trb'), ...bend8(0, 0, 5, 3.65, 'bl', { l: [0, 1.8] })]],
+  T: [5, [box(0, 6 - T, 5, 6), post(1.85), slab(1.85, 0, .6), ...twice(5, [box(0, 3.9, .9, 6)])]],
+  U: [5.2, [...bend8(.45, 0, 4.75, 6, 'lbr'), ...twice(5.2, [slab(.45, HIGH, .45)])]],
+  V: [5.4, twice(5.4, [[[.4, 6], [1.85, 6], [3.3, 0], [2.1, 0]], box(0, HIGH, 2.3, 6)])],
+  W: [7.2, twice(7.2, [[[.4, 6], [1.8, 6], [2.9, 0], [1.6, 0]], [[1.6, 0], [2.9, 0], [4.15, 4.8], [3.05, 4.8]], box(0, HIGH, 2.25, 6)])],
+  X: [5.4, twice(5.4, [[[.4, 6], [2, 6], [5, 0], [3.4, 0]], box(0, HIGH, 2.3, 6), box(0, 0, 2.3, .85)])],
+  Y: [5.4, [...twice(5.4, [[[.4, 6], [1.9, 6], [3.35, 2.4], [2.05, 2.4]], box(0, HIGH, 2.25, 6)]), post(2.05, 0, 3), slab(2.05, 0, .6)]],
+  Z: [5, [box(.1, 6 - T, 5, 6), box(0, 0, 5, T), [[0, 1], [1.8, 1], [5, 5], [3.2, 5]], box(.1, 3.9, 1, 6), box(4.1, 0, 5, 2.1)]],
+};
+// A shape with straight sides, this much bigger all round
+const grown = (q, by) => { const turn = q.reduce((sum, [x, y], i) => { const [X, Y] = q[(i + 1) % q.length]; return sum + x * Y - X * y; }, 0) < 0, list = turn ? q.toReversed() : q, n = list.length;
+  const side = (i) => { const [x, y] = list[i % n], [X, Y] = list[(i + 1) % n], d = Math.hypot(X - x, Y - y); return [(Y - y) / d, (x - X) / d]; };
+  return list.map(([x, y], i) => { const a = side(i + n - 1), b = side(i), k = by / Math.max(.35, 1 + a[0] * b[0] + a[1] * b[1]); return [x + (a[0] + b[0]) * k, y + (a[1] + b[1]) * k]; }); };
+// The same, for a picture of one in the menu
+export const letterPath = (id, by = 0) => LETTERS[id][1].map((q) => 'M' + grown(q, by).map(([x, y]) => `${x.toFixed(2)} ${(6 - y).toFixed(2)}`).join('L') + 'z').join('');
+// A baseball hat: six panels that puff out between their seams, each with an eyelet, a button on top, a brim of its own colour with rows of stitching, and a letter on the front if there is one
+const CROWN = [[.301, .22, .214, -.008], [.336, .223, .217, -.009], [.376, .219, .2125, -.01], [.416, .208, .201, -.012], [.45, .19, .183, -.0145], [.481, .163, .156, -.017], [.505, .125, .119, -.019], [.522, .082, .078, -.02], [.533, .02, .02, -.02]];
+const onCrown = (a, y, off = 0) => { let i = 0; while (i < CROWN.length - 2 && CROWN[i + 1][0] < y) i++; const [A, B] = [CROWN[i], CROWN[i + 1]], f = (y - A[0]) / (B[0] - A[0]), [rx, rz, z] = [1, 2, 3].map((n) => A[n] + (B[n] - A[n]) * f), puff = 1 + .03 * Math.abs(Math.cos(a * 3)) ** .6 * Math.min(1, Math.max(0, (y - .31) / .07)); return [(rx * puff + off) * Math.cos(a), y, z + (rz * puff + off) * Math.sin(a)]; };
+function baseballHat(C, letter) {
+  const crown = loft(CROWN, 72), p = crown.attributes.position, seam = darker(C.extra, .5), rise = (x) => .334 - 1.75 * x * x; for (let i = 0; i < (CROWN.length - 1) * 72; i++) p.setXYZ(i, ...onCrown(i % 72 / 72 * Math.PI * 2, CROWN[Math.floor(i / 72)][0]));
+  aboveBill(crown.translate(0, .024, 0)).translate(0, -.024, 0);
+  const sew = (points, r, hex) => [strand(points, Array(points.length).fill(r)), hex, 0], out = [[crown, C.extra], [bill().translate(0, -.024, 0), C.brim, .55], [blob(0, .533, -.02, .024, .014), darker(C.extra)]];
+  for (let n = 0; n < 6; n++) { const a = Math.PI / 6 + n * Math.PI / 3, low = n === 1 ? .345 : .306, e = a + Math.PI / 6; out.push(sew(Array.from({ length: 12 }, (_, i) => onCrown(a, low + (.528 - low) * i / 11, .0006)), .0026, seam), [blob(...onCrown(e, .462, .0005), .0075, .0075, .0075), seam, 0]); }
+  for (const t of [.58, .74, .9]) out.push(sew(Array.from({ length: 17 }, (_, i) => { const b = .25 + (Math.PI - .5) * i / 16, x = .2 * t * Math.cos(b); return [x, .354 + .0125 * Math.sqrt(1 - t * t) - 1.75 * x * x, .25 + .155 * t * Math.sin(b)]; }), .0019, darker(C.brim, .62)));
+  if (LETTERS[letter]) {
+    const [wide, shapes] = LETTERS[letter], size = .0143, mid = .435, pale = new THREE.Color(C.letter).getHSL({}).l > .42;
+    const stitched = (by, off, hex) => { const p = [], at = [];
+      const put = (x, y) => { const Y = mid + (y - 3) * size, X = (x - wide / 2) * size; let a = Math.PI / 2; for (let n = 0; n < 6; n++) { const [px] = onCrown(a, Y, off); a += (px - X) / .2; } p.push(...onCrown(a, Y, off)); return p.length / 3 - 1; };
+      const fill = (a, b, c, deep) => { if (!deep) { at.push(put(...a), put(...b), put(...c)); return; } const [ab, bc, ca] = [[a, b], [b, c], [c, a]].map(([m, n]) => [(m[0] + n[0]) / 2, (m[1] + n[1]) / 2]); fill(a, ab, ca, deep - 1); fill(ab, b, bc, deep - 1); fill(ca, bc, c, deep - 1); fill(ab, bc, ca, deep - 1); };
+      for (const q of shapes) { const g = grown(q, by); for (let i = 1; i < g.length - 1; i++) fill(g[0], g[i], g[i + 1], 3); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(at); g.computeVertexNormals(); return [g, hex, 0]; };
+    out.push(stitched(.42, .0035, pale ? INK : 0xfff3dc), stitched(0, .0075, C.letter));   // (a dark edge round a pale letter, or a pale one round a dark one)
+  }
+  return out;
+}
 export const ACCESSORIES = {
-  cap: { name: 'Cap', on: 'head', hat: true, edge: (x, z) => z > .02 ? Math.max(.301, .334 - 1.75 * x * x) : .301, room: [[.301, .22, .214, -.008], [.336, .223, .217, -.009], [.416, .211, .204, -.012], [.481, .166, .158, -.017], [.521, .092, .087, -.02]], build: (C) => [[aboveBill(loft([[.325, .22, .214, -.008], [.36, .223, .217, -.009], [.44, .211, .204, -.012], [.505, .166, .158, -.017], [.545, .092, .087, -.02], [.557, .02, .02, -.02]], 36).translate(0, -.024, 0)), C.extra], [bill().translate(0, -.024, 0), darker(C.extra)], [blob(0, .533, -.02, .024, .014), darker(C.extra)]] },
+  cap: { name: 'Cap', on: 'head', hat: true, edge: (x, z) => z > .02 ? Math.max(.301, .334 - 1.75 * x * x) : .301, room: [[.301, .22, .214, -.008], [.336, .223, .217, -.009], [.416, .211, .204, -.012], [.481, .166, .158, -.017], [.521, .092, .087, -.02]], brim: true, build: (C, fits, look) => baseballHat(C, look.letter) },
   fedora: { name: 'Fedora', on: 'head', hat: true, edge: () => .35, room: [[.37, .238, .23, -.008], [.43, .23, .222, -.008], [.52, .206, .206, -.01], [.572, .182, .19, -.012], [.585, .12, .13, -.014]], build: (C) => [[loft([[.35, .325, .335, 0], [.357, .356, .366, 0], [.372, .354, .364, 0], [.38, .32, .33, 0], [.384, .235, .23, -.005]], 28), C.extra], [loft([[.37, .238, .23, -.008], [.43, .23, .222, -.008], [.52, .206, .206, -.01], [.572, .182, .19, -.012], [.588, .15, .165, -.014], [.574, .06, .12, -.014]], 24), C.extra], [loft([[.382, .238, .23, -.008], [.386, .247, .239, -.008], [.43, .24, .232, -.008], [.434, .23, .222, -.008]], 24), C.hatband]] },
   beanie: { name: 'Beanie', on: 'head', hat: true, edge: () => .325, room: [[.325, .235, .226, -.012], [.405, .236, .227, -.014], [.48, .226, .216, -.022], [.58, .196, .188, -.036], [.65, .145, .14, -.052], [.695, .08, .078, -.064]], build: (C) => { const fold = darker(C.extra, .8); return [
     ribbed([[.38, .235, .226, -.015], [.43, .235, .225, -.018], [.48, .226, .216, -.022], [.53, .213, .204, -.028], [.58, .196, .188, -.036], [.62, .172, .165, -.045], [.65, .145, .14, -.052], [.675, .114, .111, -.059], [.695, .08, .078, -.064], [.708, .025, .025, -.068]], C.extra, .009),
@@ -845,6 +912,23 @@ function placket({ patch, radius }, { half, low, high, s, neck, plaid }, studs) 
   lay(half - .0095, half - .007, low + .006, .0145, 'stitch'); lay(-half, -half + .0035, low + .002, .0145, 'stitch');
   const rows = plaid ? checks(...plaid) : []; rows.forEach(([y, kind], i) => { const to = rows[i + 1]?.[0] ?? plaid[1], from = Math.max(y, low); if (kind && to > from && to < (neck ? neck[0] : high)) patch(1, 2, (v, u) => [Math.acos(-u * half / radius(y)), v < 0 ? from : to], .0138, kind, half); });   // (the bands run on across it)
 }
+// A hood that's down, in one piece with the collar: a soft roll round the front of the neck, which opens wide behind the head into an empty hood that sags down the back. k: how big it is, his being 1
+function hood(hex, k) {
+  // the cloth from inside the neck, over its edge and down the outside, as [how far out, height]: in front (from the middle of the roll) and behind. The first few are its lining
+  const FRONT = [[.083, -.012], [.083, .004], [.086, .018], [.094, .03], [.106, .038], [.12, .042], [.137, .04], [.153, .03], [.165, .01], [.166, -.01], [.155, -.03], [.135, -.041], [.11, -.039]];
+  const BEHIND = [[.088, .458], [.113, .428], [.14, .4], [.158, .388], [.174, .388], [.186, .391], [.198, .384], [.213, .35], [.217, .298], [.207, .243], [.186, .198], [.145, .168], [.1, .2]];
+  const LINED = 4, R = 48, N = 72, S = THREE.MathUtils.smoothstep, L = THREE.MathUtils.lerp, [front, behind] = [FRONT, BEHIND].map((list) => new THREE.CatmullRomCurve3(list.map(([r, y]) => new THREE.Vector3(r, y, 0))));
+  const fronts = Array.from({ length: R + 1 }, (_, j) => front.getPoint(j / R)), behinds = Array.from({ length: R + 1 }, (_, j) => behind.getPoint(j / R));
+  const spot = (j, a) => {   // a: how far round from the front, either way
+    const off = Math.abs(a) > Math.PI ? Math.PI * 2 - Math.abs(a) : Math.abs(a), c = Math.cos(a), g = S(off, 1.15, 2.95), A = fronts[j], B = behinds[j], v = j / R, low = S(v, .5, .85);
+    const r = L(A.x, B.x, g ** (1 - .35 * (1 - low))) + .005 * Math.sin(off * 7 + 1) * g * low, y = L(.415 + .035 * c + A.y, B.y - .018 * Math.exp(-(((Math.PI - off) / .3) ** 2)) * low, g);   // (it opens out before it hangs down, with soft folds, and comes to a blunt point)
+    return [Math.sin(a) * r * 1.05 * k, .415 + (y - .415) * k, c * r * .92 * k - .012]; };
+  const p = [], at = []; for (let j = 0; j <= R; j++) for (let i = 0; i < N; i++) { p.push(...spot(j, i / N * Math.PI * 2)); if (j < R) { const q = j * N + i, w = j * N + (i + 1) % N; at.push(q, q + N, w, w, q + N, w + N); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(at); g.computeVertexNormals(); dip(g, .06 * k, .1 * k);
+  const line = (points) => { const out = new THREE.Vector3(); return [strand(points.map(([x, y, z]) => { out.set(x, 0, z + .012).normalize().multiplyScalar(.001); return [x + out.x, y, z + out.z]; }), Array(points.length).fill(.0028)), darker(hex, .6), 0]; }, edge = Math.round(R * 6.9 / 12);
+  return [[g, (x, y, z, n) => { const v = Math.floor(n / 2 / N) / R * 12; return v < LINED ? darker(hex, L(.4, .1, S(v, .2, 2.4))) : hex; }, (x, y, z, i) => 2 + L(0, 1, Math.max(S(z, -.03, .05), S([0, 1, 0, 0, 1, 1][i % 6] + Math.floor(i / 6 / N), R * .5, R * .68)))],   // (its lining is darker the deeper it goes; and there's no ink where its edge crosses that)
+    line(Array.from({ length: 15 }, (_, i) => spot(Math.round(R * (5.4 + i * .37) / 12), Math.PI))), line(Array.from({ length: 25 }, (_, i) => spot(edge, Math.PI + (i / 12 - 1) * 1.35)))];   // (a seam down the middle, and the hem along its edge)
+}
 // A hoodie's front pocket: wide below, with a slanted opening for each hand.
 function pouch({ patch }, [low, high, wide, narrow], radius) {
   const mid = (low + high) / 2, h = (high - low) / 2, half = (v, more) => (v < -.35 ? wide : wide + (narrow - wide) * (v + .35) / 1.35) + more, sew = (more, off, name) => patch(20, 12, (v, u) => { const y = mid + v * (h + more); return [Math.acos(-u * half(v, more) / radius(y)), y]; }, off, name);
@@ -927,8 +1011,8 @@ function ribbon(s) {
 export const TOPS = {
   tee: { name: 'T-Shirt', trim: 'Stripe', logos: true, sleeves: 'short', at: [[], ACROSS], dye: (C, her, wide, logo) => (a, y) => logo === 'stripe' && y > (her ? ACROSS[0] : .06) && y < (her ? ACROSS[1] : .17) ? C.stripe : C.shirt },
   stripes: { name: 'Striped Shirt', trim: 'Stripes', sleeves: 'long', banded: true, at: [BANDS[0], BANDS[1]], dye: (C, her) => (a, y) => banded(her, y) ? C.stripe : C.shirt },
-  hoodie: { name: 'Hoodie', trim: 'Strings', sleeves: 'long', cuffs: 'dark', pouch: [[-.115, .065, .135, .075], [.066, .165, .092, .052]], at: [[-.13], [.055]], dye: (C, her) => (a, y) => y < (her ? .055 : -.13) ? darker(C.shirt) : C.shirt,
-    more: (C, her) => { const k = her ? .84 : 1; return [[dip(new THREE.TorusGeometry(.125 * k, .042 * k, 8, 40).rotateX(Math.PI / 2 - .28).scale(1.05, 1, .92).translate(0, .415, -.012), .06 * k, .1 * k), C.shirt], [print([[0, -.075 * k], [.075 * k, .055], [-.075 * k, .055]], her ? TEE : LOOSE, .378, .012, her ? BUST : undefined), darker(C.shirt, .5)], [blob(0, .375, -.125 * k, .135 * k, .1, .062), C.shirt], ...[-1, 1].flatMap((s) => [[strand([[s * .045, .4, .105 * k], [s * .052, .34, .155 * k], [s * .054, .25, her ? .192 : .172]], [.009, .009, .009]), C.stripe], [blob(s * .054, .245, her ? .192 : .172, .013, .018, .013), C.stripe]])]; } },
+  hoodie: { name: 'Hoodie', trim: 'Strings', sleeves: 'long', cuffs: 'dark', pouch: [[-.115, .065, .135, .075], [.066, .165, .092, .052]], at: [[-.13], [.055]], dye: (C, her) => (a, y) => y < (her ? .055 : -.13) ? darker(C.shirt) : y > (her ? .39 : .4) ? darker(C.shirt, .14) : C.shirt,
+    more: (C, her) => { const k = her ? .84 : 1; return [[print([[0, -.075 * k], [.075 * k, .055], [-.075 * k, .055]], her ? TEE : LOOSE, .378, .012, her ? BUST : undefined), darker(C.shirt, .5)], ...hood(C.shirt, k), ...[-1, 1].flatMap((s) => [[strand([[s * .045, .4, .105 * k], [s * .052, .34, .155 * k], [s * .054, .25, her ? .192 : .172]], [.009, .009, .009]), C.stripe], [blob(s * .054, .245, her ? .192 : .172, .013, .018, .013), C.stripe]])]; } },
   // buttoned at the waist and open above, over a shirt. herRings: her shirt's shape, if it isn't the fitted one
   jacket: { name: 'Army Jacket', opens: { Closed: false, Open: true }, under: true, tucks: [[.256, .33, .024], [.286, .34, .02]], buttons: [[], []], placket: [{ half: .029, low: -.2, high: .25, s: -1 }, { half: .024, low: -.068, high: .28, s: 1 }], sleeves: 'long', cuffs: 'turned', low: .034, at: [[.394, .398], [.391, .395]],
     rings: [[-.225, .25, .19], [-.207, .28, .212], [-.15, .272, .203], [-.1, .264, .196], [-.05, .256, .19], [0, .248, .184], [.06, .24, .177], [.17, .2265, .164], [.2, .222, .16], [.33, .215, .145], [.375, .165, .122], [.398, .106, .09], [.412, .069, .066]],
@@ -1051,6 +1135,8 @@ function toecap(rings, from, off, hex) {
 const upright = (y, rx, front, k, out = 0) => { const back = -.087 * k - out; return [y, rx, (front - back) / 2, (front + back) / 2]; };
 // The colour of the laces in a look that doesn't say: pale, or dark in pale shoes
 export const lacesFor = (look, base) => { const shoes = look.colors?.shoes ?? base.colors.shoes; return new THREE.Color(shoes).getHSL({}).l > .55 ? 0x35304a : 0xfff3dc; };
+// The strap a boot is pulled on by: a flat loop that stands up behind it, from the outside over to the inside, so that it's open to the sides. y: the top of the boot, and back: how far behind the leg that is
+const pull = (y, back, hex) => [strand([[-.046, .004], [-.014, -.006], [.012, -.018], [.03, -.017], [.039, -.003], [.03, .011], [.01, .014], [-.012, .014]].map(([h, z]) => [0, y + h, z - back]), Array(8).fill(.005)).scale(2.5, 1, 1), hex, .4];
 export const SHOES = {
   sneakers: { name: 'Sneakers' },
   // canvas, with a flat-sided rubber sole and toecap, a straight heel, and laces all the way down
@@ -1075,16 +1161,34 @@ export const SHOES = {
       [loft([[-.02, .07 * k, .118 * k, .036], [.012, .069 * k, .104 * k, .024], [.036, .062 * k, .078 * k, .006], [.07, .052 * k, .056 * k, -.006]], 24), C.socks, .35],
       [loft([[-ANKLE + .008, .1 * k, .206 * k, .113], [-ANKLE + .013, .106 * k, .214 * k, .113], [-ANKLE + .027, .105 * k, .212 * k, .113]], 28), 0x35283f], [loft([[-ANKLE, .064 * k, .06 * k, -.03], [-ANKLE + .03, .068 * k, .062 * k, -.03]], 20), 0x35283f]]; } },
   // leather lace-ups: a slim foot with a toecap, an even sole, a straight back, and a close shaft with a cuff round the top
-  boots: { name: 'Boots', laces: true, leg: (C, k) => { const shaft = [upright(-.36, .062 * k, .07 * k, k), upright(-.325, .064 * k, .074 * k, k), upright(-.26, .0725 * k, .0785 * k, k), upright(-.19, .0825 * k, .0865 * k, k)];
-      return [[loft(shaft, 24), C.shoes], [loft([[-.212, .077 * k, .084 * k, -.003], [-.208, .086 * k, .093 * k, -.003], [-.186, .087 * k, .094 * k, -.003], [-.182, .07 * k, .077 * k, -.003]], 24), darker(C.shoes, .7)], [strand([[-.016, -.222, -.09 * k], [-.019, -.19, -.099 * k], [-.017, -.158, -.103 * k], [0, -.14, -.103 * k], [.017, -.158, -.103 * k], [.019, -.19, -.099 * k], [.016, -.222, -.09 * k]], [.007, .0078, .0078, .0085, .0078, .0078, .007]), darker(C.shoes, .55), .5], ...laces(C, [...shaft.slice(0, 3), upright(-.216, .08 * k, .0835 * k, k), [-.208, .086 * k, .093 * k, -.003], [-.18, .087 * k, .094 * k, -.003]], [-.198], .024 * k, 2), ...crossed(C, [...shaft.slice(0, 3), upright(-.216, .08 * k, .0835 * k, k), [-.208, .086 * k, .093 * k, -.003], [-.18, .087 * k, .094 * k, -.003]], -.326, -.204, 3, .035 * k)]; },   // right up to the top, where they're tied
+  boots: { name: 'Combat Boots', laces: true, leg: (C, k) => { const shaft = [upright(-.36, .062 * k, .07 * k, k), upright(-.325, .064 * k, .074 * k, k), upright(-.26, .0725 * k, .0785 * k, k), upright(-.19, .0825 * k, .0865 * k, k)];
+      return [[loft(shaft, 24), C.shoes], [loft([[-.212, .077 * k, .084 * k, -.003], [-.208, .086 * k, .093 * k, -.003], [-.186, .087 * k, .094 * k, -.003], [-.182, .07 * k, .077 * k, -.003]], 24), darker(C.shoes, .7)], pull(-.182, .097 * k, darker(C.shoes, .55)), ...laces(C, [...shaft.slice(0, 3), upright(-.216, .08 * k, .0835 * k, k), [-.208, .086 * k, .093 * k, -.003], [-.18, .087 * k, .094 * k, -.003]], [-.198], .024 * k, 2), ...crossed(C, [...shaft.slice(0, 3), upright(-.216, .08 * k, .0835 * k, k), [-.208, .086 * k, .093 * k, -.003], [-.18, .087 * k, .094 * k, -.003]], -.326, -.204, 3, .035 * k)]; },   // right up to the top, where they're tied
     build: (C, k) => { const top = [upright(-ANKLE + .028, .095 * k, .11 + .2 * k, k), upright(-.034, .096 * k, .106 + .194 * k, k), upright(-.008, .087 * k, .074 + .162 * k, k), upright(.02, .075 * k, .034 + .118 * k, k), upright(.048, .067 * k, .006 + .086 * k, k), upright(.075, .062 * k, .072 * k - .002, k)];
       return [[loft(top, 24), C.shoes], [blob(0, -.043, .1 + .142 * k, .083 * k, .034, .074 * k), darker(C.shoes, .78)], ...crossed(C, top, .006, .052, 3, .035 * k),
         [loft([upright(-ANKLE + .034, .1 * k, .111 + .206 * k, k, .006), upright(-ANKLE + .037, .105 * k, .111 + .212 * k, k, .01), upright(-ANKLE + .046, .104 * k, .111 + .21 * k, k, .009)], 28), darker(C.shoes, .5)], [loft([upright(-ANKLE, .101 * k, .112 + .208 * k, k, .009), upright(-ANKLE + .003, .104 * k, .112 + .212 * k, k, .012), upright(-ANKLE + .036, .104 * k, .112 + .212 * k, k, .012)], 28), 0x35283f]]; } },
+  // Chelsea boots: a slim foot that runs out to a point, a stretchy panel up each side of the ankle, a tab behind to pull them on by, and a low heel
+  chelsea: { name: 'Chelsea Boots', leg: (C, k) => {
+    const shaft = [upright(-.365, .062 * k, .07 * k, k), upright(-.335, .067 * k, .086 * k, k), upright(-.29, .074 * k, .087 * k, k), upright(-.235, .079 * k, .088 * k, k)], S = THREE.MathUtils.smoothstep, M = 12, N = 14;
+    const at = (a, y, off) => { let i = 0; while (i < shaft.length - 2 && shaft[i + 1][0] < y) i++; const f = (y - shaft[i][0]) / (shaft[i + 1][0] - shaft[i][0]), [rx, rz, z] = [1, 2, 3].map((n) => shaft[i][n] + (shaft[i + 1][n] - shaft[i][n]) * f); return [(rx + off) * Math.cos(a), y, z + (rz + off) * Math.sin(a)]; };
+    const panels = [0, Math.PI].flatMap((side) => {
+      const half = (v) => (.4 + .24 * v) * Math.sqrt(1 - (1 - Math.min(1, v / .3)) ** 2), y = (v) => -.334 + .094 * v, p = [], index = [];   // wide at the top, and round at the bottom
+      for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const v = (j / M) ** 1.4; p.push(...at(side + (i / N * 2 - 1) * half(v), y(v), .0045)); if (i < N && j < M) { const q = j * (N + 1) + i; index.push(q, q + N + 1, q + 1, q + 1, q + N + 1, q + N + 2); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(index); g.computeVertexNormals();
+      const edge = [...Array.from({ length: 11 }, (_, i) => [-1, 1 - i / 10]), ...Array.from({ length: 10 }, (_, i) => [1, (i + 1) / 10])].map(([s, t]) => at(side + s * half(t * t), y(t * t), .0045));
+      return [[g, (x, y, z, n) => Math.floor(n / 2) % 2 ? darker(C.shoes, .34) : darker(C.shoes, .56), 0], [strand(edge, Array(21).fill(.0034)), darker(C.shoes, .3), 0]];
+    });
+    return [[loft(shaft, 24), C.shoes], ...panels, [loft([upright(-.243, .0785 * k, .087 * k, k), upright(-.24, .084 * k, .093 * k, k, .004), upright(-.231, .085 * k, .094 * k, k, .004), upright(-.228, .074 * k, .08 * k, k, -.004)], 24), darker(C.shoes, .72), 0],
+      pull(-.228, .093 * k, darker(C.shoes, .5))]; },
+    build: (C, k, bottom) => {
+      const tip = .125 + .225 * k, point = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = Math.max(0, (p.getZ(i) - .07 * k) / (tip - .07 * k)); p.setX(i, p.getX(i) * (1 - .5 * Math.min(1, t) ** 1.5)); const y = p.getY(i); p.setY(i, y + .024 * (1 - S(p.getZ(i), .01 * k, .15 * k)) * (1 - S(y, -.062, .01))); } g.computeVertexNormals(); return g; }, S = THREE.MathUtils.smoothstep;   // narrower and narrower towards the toe, and up off the ground from there back to the heel
+      const top = [upright(-ANKLE + .022, .094 * k, tip - .012, k), upright(-.045, .096 * k, tip - .02, k), upright(-.026, .091 * k, tip - .07, k), upright(-.002, .078 * k, .05 + .15 * k, k), upright(.022, .067 * k, .018 + .108 * k, k), ...(bottom.short ? [upright(.034, .05 * k, .05 * k, k, -.02)] : [upright(.045, .062 * k, .002 + .08 * k, k), upright(.07, .055 * k, .066 * k, k)])];
+      return [[point(loft(top, 32)), C.shoes], [point(loft([upright(-ANKLE + .002, .095 * k, tip - .006, k, .004), upright(-ANKLE + .006, .101 * k, tip, k, .008), upright(-ANKLE + .025, .1 * k, tip - .001, k, .008)], 32)), 0x35283f],
+        [loft([upright(-ANKLE, .063 * k, .004 * k, k, .001), upright(-ANKLE + .004, .066 * k, .008 * k, k, .004), upright(-ANKLE + .036, .075 * k, .016 * k, k, .007)], 20), 0x35283f]]; } },
 };
 
 // The body and its joints, dressed as `look` says.
 function build(root, look) {
-  const her = look.body === 'female', BASE = her ? HER_LOOK : LOOK, C = { ...BASE.colors, laces: lacesFor(look, BASE), ...look.colors }, of = (list, k) => list[look[k]] || list[BASE[k]], shape = { ...of(HEADS, 'head') }, face = of(FACES, 'face'), looks = of(EYES, 'eyes'), eye = shaded(look) ? { ...looks, wide: Math.min(looks.wide, .85), tall: Math.min(looks.tall, .6) } : looks, nose = of(NOSES, 'nose'), beard = of(BEARDS, 'beard'), worn = [...(look.accessories || []), look.hat].filter((a) => ACCESSORIES[a]), chosen = of(TOPS, 'top'), top = undone(chosen, look.unbuttoned) ? chosen.undone : chosen, bottom = top.dress ? BOTTOMS.skirt : of(BOTTOMS, 'bottom'), shoe = of(SHOES, 'footwear');
+  const her = look.body === 'female', BASE = her ? HER_LOOK : LOOK, C = { ...BASE.colors, laces: lacesFor(look, BASE), brim: look.colors?.extra ?? BASE.colors.extra, ...look.colors }, of = (list, k) => list[look[k]] || list[BASE[k]], shape = { ...of(HEADS, 'head') }, face = of(FACES, 'face'), looks = of(EYES, 'eyes'), eye = shaded(look) ? { ...looks, wide: Math.min(looks.wide, .85), tall: Math.min(looks.tall, .6) } : looks, nose = of(NOSES, 'nose'), beard = of(BEARDS, 'beard'), worn = [...(look.accessories || []), look.hat].filter((a) => ACCESSORIES[a]), chosen = of(TOPS, 'top'), top = undone(chosen, look.unbuttoned) ? chosen.undone : chosen, bottom = top.dress ? BOTTOMS.skirt : of(BOTTOMS, 'bottom'), shoe = of(SHOES, 'footwear');
   // (behind tinted lenses the eyes are smaller, or they'd show round the edges)
   if (top.dress) C.pants = C.shirt = C.dress; if (shoe.bare) { C.socks = C.skin; C.barefoot = true; }
   const hips = joint(root, 0, THIGH + SHIN + ANKLE, 0);
@@ -1190,7 +1294,7 @@ function build(root, look) {
   });
   const front = outline, bulge = her ? bust : () => 0, depth = (y) => { let i = 0; while (i < front.length - 2 && front[i + 1][0] < y) i++; return THREE.MathUtils.mapLinear(y, front[i][0], front[i + 1][0], front[i][2], front[i + 1][2]); };
   const fits = { low: top.low ?? (top.oxford?.[k] ? .03 : top.crisp ? .034 : 0), collar: ['shirt', 'pinstripe', 'plaid', 'button', 'suit', 'jacket'].some((id) => chosen === TOPS[id]), her, tucks: top.tucks && top.tucks[k], at: (y) => depth(y) + bulge(top.placket ? top.placket[k].half : 0, y) + (top.placket ? .013 : 0), lay: (points, high, off) => print(points, front, high, off + (top.placket ? .013 : 0), bulge), r: top.sleeves === 'long' ? (her ? .051 : .07) : her ? .036 : .044 };
-  for (const a of worn) { const { on, build: make } = ACCESSORIES[a]; for (const place of on === 'wrists' ? arms.map((l) => l.lower) : [{ head, chest }[on]]) place.add((on === 'head' ? fit : part)((on === 'chest' ? calm : neat)(make(C, fits)))); }
+  for (const a of worn) { const { on, build: make } = ACCESSORIES[a]; for (const place of on === 'wrists' ? arms.map((l) => l.lower) : [{ head, chest }[on]]) place.add((on === 'head' ? fit : part)((on === 'chest' ? calm : neat)(make(C, fits, look)))); }
 
   // the two halves of a leg have no outline where they meet, or it would draw a line across the knee
   const aboveKnee = (y) => THREE.MathUtils.smoothstep(y, -.41, -.35), belowKnee = (y) => 1 - THREE.MathUtils.smoothstep(y, -.03, .05);
