@@ -1,19 +1,24 @@
 // ---------- Street map ----------
 // The map on the phone (see phone.js): the streets seen from above with their names, and an arrow where the player is. It's drawn from the map being played
 // (roads, sidewalks and buildings from what's solid of them), so it's right whatever is built, and a street's name comes from the signs on its corners.
-// It opens on the player, can be dragged about, and the wheel zooms.
+// It opens on the player, can be dragged about, and the wheel zooms. Pointing at a building, a wall or a station says what it is.
 import { MODELS } from './models.js';
 import { solidOf } from './solid.js';
 import { glyphs } from './shapes.js';
 
-const C = { ink: '#1a1024', ground: '#d8ab7c', road: '#53467c', dash: '#ffc24d', walk: '#a9b4dc', wall: '#a03a3c', plate: '#006446', letters: '#ffe9bd', brick: '#c65a34' };
+const C = { ink: '#1a1024', ground: '#d8ab7c', road: '#53467c', dash: '#ffc24d', walk: '#a9b4dc', wall: '#a03a3c', subway: '#35c46a', plate: '#006446', letters: '#ffe9bd', brick: '#c65a34' };
 const ROOFS = { brownstone: '#b8433a', brownstoneMirrored: '#b8433a', roundBrownstone: '#8a5a40', roundBrownstoneMirrored: '#8a5a40', yellowBrownstone: '#e2c67e', yellowBrownstoneMirrored: '#e2c67e', townhouse: '#d0744c', townhouseMirrored: '#d0744c', rowhouse: '#e0383e',   // much the colour each building looks in the dusk light
   clapboard: '#4c7296', walkup: '#a33434', tenement: '#c9503c', redcorner: '#a8283a', pharmacy: '#b8383a', greentrim: '#e6dcc0', reddoor: '#96423a', creamcorner: '#d8c4a0', grandflats: '#b0303c', tanloft: '#b8834e', balconyflats: '#b84a3c', orangeflats: '#d86a3c', redflats: '#c03a38', cornerflats: '#b03a3c', loft: { 1: '#b8443a', 2: '#ead9c0' }, shopflats: { 1: '#c4553c', 2: '#dd9a5c', 3: '#7c3a40' } };
+// what a place is called when it's pointed at, and what goes under that. Anything else goes by its model's name. By `seed` where that decides which shops it has
+const PLACES = { clapboard: ['Home', 'Clapboard house'], walkup: ['Bodega & deli', 'Corner walkup'], tenement: ['Coffee shop', 'Corner tenement'], pharmacy: ['Pharmacy', 'Corner building'], creamcorner: ['Grocery', 'Corner building'], cornerflats: ['Butcher', 'Corner flats'], redflats: ['Arched flats, red'],
+  shopflats: { 1: ['Tattoos & noodles', 'Flats over shops'], 2: ['Pizza & flowers', 'Flats over shops'], 3: ['Barber & records', 'Flats over shops'] }, subway: ['Carp Street Uptown'], subwayPaved: ['Carp Street Downtown'] };
+const placeOf = (o) => { const p = PLACES[o.type]; return (Array.isArray(p) ? p : p?.[o.seed]) || [MODELS[o.type].name.replace(/, mirrored$/, '')]; };
+const within = (p, x, z) => p.reduce((odd, [ax, az], i) => { const [bx, bz] = p[(i || p.length) - 1]; return (az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax ? !odd : odd; }, false);
 const ROAD = 4.6, MARGIN = 4, WORDS = { ST: 'STREET', PL: 'PLACE', AVE: 'AVENUE', RD: 'ROAD' };   // ROAD: half how wide a road is drawn
 const fullName = (sign) => sign.replace(/\w+$/, (w) => WORDS[w] || w);
 
 export function createStreetMap({ h }, items, player) {
-  const canvas = h('canvas'), you = h('div', { class: 'sm-you' }), sheet = h('div', { class: 'sm-sheet' }, canvas, you), el = h('div', { class: 'street-map' }, sheet), mid = { x: 0, z: 0 };   // mid: what's in the middle of the screen
+  const canvas = h('canvas'), you = h('div', { class: 'sm-you' }), sheet = h('div', { class: 'sm-sheet' }, canvas, you), tip = h('div', { class: 'sm-tip', role: 'tooltip', hidden: true }), el = h('div', { class: 'street-map' }, sheet, tip), mid = { x: 0, z: 0 };   // mid: what's in the middle of the screen
   let zoom = 0, grow = 1, held = null, plan = null;   // zoom: 1 shows all of it (0: not chosen yet). grow: how much bigger the city is than a neighborhood, which is what it opens on
   you.innerHTML = '<svg viewBox="-16 -16 32 32" aria-hidden="true"><path d="M0-12 9.500 9.500 0 4.500-9.500 9.500z"/></svg>';
   const view = { x: 0, z: 0, w: 1, d: 1, k: 1 };   // the world's corner at the top left, how much of it is shown, and pixels to the metre
@@ -26,8 +31,9 @@ export function createStreetMap({ h }, items, player) {
   const part = (o, enough) => solidOf(MODELS[o.type], o.seed).filter(enough).map((b) => corners(o, b));
   function survey() {
     const things = items().filter((o) => !o.points && MODELS[o.type]), roads = items().filter((o) => o.type === 'road').map((o) => ({ points: o.points, plain: o.plain }));
-    const buildings = things.filter((o) => MODELS[o.type].category === 'Buildings').map((o) => ({ at: part(o, ([x0, x1, z0, z1, top]) => top > 3 && Math.min(x1 - x0, z1 - z0) > 1.5), color: (typeof ROOFS[o.type] === 'object' ? ROOFS[o.type][o.seed] : ROOFS[o.type]) || C.brick }));
+    const buildings = things.filter((o) => MODELS[o.type].category === 'Buildings').map((o) => ({ name: placeOf(o), at: part(o, ([x0, x1, z0, z1, top]) => top > 3 && Math.min(x1 - x0, z1 - z0) > 1.5), color: (typeof ROOFS[o.type] === 'object' ? ROOFS[o.type][o.seed] : ROOFS[o.type]) || C.brick }));
     const walks = things.filter((o) => /^sidewalk/.test(o.type)).flatMap((o) => part(o, () => true)), walls = things.filter((o) => o.type === 'alleyWall').flatMap((o) => part(o, () => true));
+    const subways = things.flatMap((o) => (solidOf(MODELS[o.type], o.seed).pits || []).map((b) => corners(o, b)));   // the entrances, each as big as its railings go round
     // where roads cross. Each is cut there, so that its name can go on its longest stretch
     const legs = roads.map((r) => r.points.slice(1).map((p, i) => [r.points[i], p])), cross = [];
     legs.forEach((a, i) => legs.forEach((b, j) => { if (i !== j) for (const [p, q] of a) for (const [r, s] of b) {
@@ -54,7 +60,8 @@ export function createStreetMap({ h }, items, player) {
       const mid = (best[0] + best[1]) / 2; let turn = Math.atan2(uz, ux); if (turn >= Math.PI / 2 - .01) turn -= Math.PI; if (turn < -Math.PI / 2 - .01) turn += Math.PI;
       return { name, x: a[0] + ux * mid, z: a[1] + uz * mid, turn, long };
     });
-    return { roads, buildings, walks, walls, labels };
+    const spots = [...things.filter((o) => MODELS[o.type].category !== 'Buildings').flatMap((o) => { const pits = solidOf(MODELS[o.type], o.seed).pits; return pits ? [{ name: placeOf(o), at: pits.map((b) => corners(o, b)), station: true }] : o.type === 'alleyWall' ? [{ name: placeOf(o), at: part(o, () => true) }] : []; }), ...buildings];   // what can be pointed at, the stations first
+    return { roads, buildings, walks, walls, subways, labels, spots };
   }
 
   function settle() {   // puts `mid` in the middle of the screen, or as near as it can without going off the edge
@@ -62,12 +69,25 @@ export function createStreetMap({ h }, items, player) {
     mid.x = within(mid.x, view.x + w, view.x + view.w - w); mid.z = within(mid.z, view.z + d, view.z + view.d - d);
     sheet.style.transform = `translate(${((view.x + w - mid.x) * view.k).toFixed(1)}px,${((view.z + d - mid.z) * view.k).toFixed(1)}px)`;
   }
-  el.addEventListener('pointerdown', (e) => { if (held || e.button) return; held = { id: e.pointerId, x: e.clientX, y: e.clientY }; el.setPointerCapture?.(e.pointerId); e.preventDefault(); });
+  // The name of what's under the pointer, above it, or below where there's no room
+  let last = null;
+  function point(e) {
+    last = e && { clientX: e.clientX, clientY: e.clientY }; const r = el.getBoundingClientRect(), W = el.clientWidth, H = el.clientHeight;
+    const px = e && (e.clientX - r.left) * W / r.width, py = e && (e.clientY - r.top) * H / r.height, x = mid.x + (px - W / 2) / view.k, z = mid.z + (py - H / 2) / view.k;
+    const spot = e && plan && !held && px >= 0 && py >= 0 && px <= W && py <= H && plan.spots.find((s) => s.at.some((p) => within(p, x, z)));
+    tip.hidden = !spot; if (!spot) return;
+    tip.classList.toggle('station', !!spot.station); tip.replaceChildren(h('b', {}, spot.name[0]), ...(spot.name[1] ? [h('span', {}, spot.name[1])] : []));
+    const w = tip.offsetWidth, d = tip.offsetHeight, top = py - d - 10;
+    tip.style.left = Math.max(6, Math.min(W - w - 6, px - w / 2)).toFixed(1) + 'px'; tip.style.top = (top < 6 ? py + 34 : top).toFixed(1) + 'px';
+  }
+  el.addEventListener('pointermove', (e) => { if (!held) point(e); });
+  el.addEventListener('pointerleave', () => point(null));
+  el.addEventListener('pointerdown', (e) => { if (held || e.button) return; tip.hidden = true; held = { id: e.pointerId, x: e.clientX, y: e.clientY }; el.setPointerCapture?.(e.pointerId); e.preventDefault(); });
   el.addEventListener('pointermove', (e) => { if (held?.id !== e.pointerId) return; mid.x -= (e.clientX - held.x) / view.k; mid.z -= (e.clientY - held.y) / view.k; Object.assign(held, { x: e.clientX, y: e.clientY }); settle(); });
-  for (const over of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(over, (e) => { if (held?.id === e.pointerId) held = null; });
+  for (const over of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(over, (e) => { if (held?.id === e.pointerId) { held = null; point(e); } });
   el.addEventListener('wheel', (e) => {   // what's under the cursor stays there
     e.preventDefault(); const r = el.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, x = mid.x + dx / view.k, z = mid.z + dy / view.k;
-    zoom = Math.max(1, Math.min(4 * grow, zoom * Math.exp(-e.deltaY * .0015))); draw(); mid.x = x - dx / view.k; mid.z = z - dy / view.k; settle();
+    zoom = Math.max(1, Math.min(4 * grow, zoom * Math.exp(-e.deltaY * .0015))); draw(); mid.x = x - dx / view.k; mid.z = z - dy / view.k; settle(); if (last) point(e);
   }, { passive: false });
   function draw() {
     if (!plan) { plan = survey(); plan.all = { ...view }; }
@@ -78,10 +98,10 @@ export function createStreetMap({ h }, items, player) {
     canvas.width = W * sharp; canvas.height = H * sharp; sheet.style.width = W + 'px'; sheet.style.height = H + 'px'; settle();
     const g = canvas.getContext('2d'), ink = Math.max(1.5, k * .5); g.scale(sharp, sharp); g.lineJoin = 'round';
     const X = (x) => (x - view.x) * k, Z = (z) => (z - view.z) * k, trace = (p, shut = true) => { g.beginPath(); p.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Z(z))); if (shut) g.closePath(); };
-    const shape = (list, color) => { g.strokeStyle = C.ink; g.lineWidth = ink * 2; for (const p of list) { trace(p); g.stroke(); } g.fillStyle = color; for (const p of list) { trace(p); g.fill(); } };
+    const shape = (list, color, line = ink) => { g.strokeStyle = C.ink; g.lineWidth = line * 2; for (const p of list) { trace(p); g.stroke(); } g.fillStyle = color; for (const p of list) { trace(p); g.fill(); } };
     g.fillStyle = C.ground; g.fillRect(0, 0, W, H);
     for (const [wide, color] of [[ROAD * 2 * k + ink * 2, C.ink], [ROAD * 2 * k, C.road]]) for (const r of s.roads) { g.strokeStyle = color; g.lineWidth = wide; trace(r.points, false); g.stroke(); }
-    shape(s.walks, C.walk); shape(s.walls, C.wall);
+    shape(s.walks, C.walk); shape(s.walls, C.wall); shape(s.subways, C.subway, ink * .6);
     // the roads' lines, and the crossings clear of them
     g.setLineDash([k * 2.2, k * 2.2]); g.strokeStyle = C.dash; g.lineWidth = Math.max(1, k * .3); for (const r of s.roads) if (!r.plain) { trace(r.points, false); g.stroke(); } g.setLineDash([]);
     for (const b of s.buildings) shape(b.at, b.color);
@@ -98,7 +118,7 @@ export function createStreetMap({ h }, items, player) {
 
   return {
     el, resize: draw,
-    open() { plan = null; const p = player.root.position; mid.x = p.x; mid.z = p.z; draw(); },
+    open() { plan = null; point(null); const p = player.root.position; mid.x = p.x; mid.z = p.z; draw(); },
     frame() {   // moves the arrow. Off the map, it waits at the edge
       const p = player.root.position, inside = (v, most) => Math.max(10, Math.min(most - 10, v)), x = inside((p.x - view.x) * view.k, view.w * view.k), y = inside((p.z - view.z) * view.k, view.d * view.k);
       you.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(Math.PI - player.root.rotation.y).toFixed(3)}rad)`;
