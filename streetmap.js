@@ -12,7 +12,7 @@ const ROOFS = { brownstone: '#b8433a', brownstoneMirrored: '#b8433a', roundBrown
 // What a place is called when it's pointed at, and its kind, which picks the colors (.sm-tip in phone.css): food, goods (clothes and furniture), ink (tattoos and piercings), home, station (with 'end' after it at the end of the line), or none of those.
 // A building with two businesses has the one on its left first, and each half says its own; `seed` decides which those are. A building that isn't here has no business, and says nothing, but for the player's home.
 const PLACES = { clapboard: [['HOME', 'home']], walkup: [['Bodega', 'food']], tenement: [['Coffee Shop', 'food']], pharmacy: [['Pharmacy']], creamcorner: [['Grocery', 'food']], cornerflats: [['Butcher', 'food']],
-  shopflats: { 1: [['Tattoos', 'ink'], ['Noodles', 'food']], 2: [['Pizza', 'food'], ['Flowers']], 3: [['Barber'], ['Records']] }, subway: [['Carp Street Uptown', 'station']], subwayPaved: [['Carp Street Downtown', 'station', 'end']], alleyWall: [['Brick wall']] };
+  shopflats: { 1: [['Tattoos', 'ink'], ['Noodles', 'food']], 2: [['Pizza', 'food'], ['Flowers']], 3: [['Barber'], ['Records']] }, subway: [['Carp Street Uptown', 'station']], subwayPaved: [['Carp Street Terminus', 'station', 'end']], alleyWall: [['Brick wall']] };
 const placesOf = (o) => { const p = PLACES[o.type]; return (Array.isArray(p) ? p : p?.[o.seed]) || []; };
 const within = (p, x, z) => p.reduce((odd, [ax, az], i) => { const [bx, bz] = p[(i || p.length) - 1]; return (az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax ? !odd : odd; }, false);
 const ROAD = 4.6, MARGIN = 4, WORDS = { ST: 'STREET', PL: 'PLACE', AVE: 'AVENUE', RD: 'ROAD' };   // ROAD: half how wide a road is drawn
