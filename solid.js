@@ -3,7 +3,7 @@
 // bottom (what's under it is open), end (its top slopes from `top` at z0 to this at z1), frame ({ x, z, turn }: the box is given in a frame of its own)
 // and wall (true: the camera can't go through it, however thin; 'air': only the camera can't),
 // A list can have pits too: [x0, x1, z0, z1], where there's no ground but what's in the list, and deep: the same, but only for whoever is down under it.
-// piece (a piece of furniture, by number: the camera goes through it, and it fades away) and how high that's drawn. A list can also have doors and ladders: see walkup.js.
+// piece (a piece of furniture, by number: the camera goes through it, and it fades away) and how high that's drawn. A list can also have doors and ladders: see walkup.js, and turnstiles: see subway.js.
 // Whatever is no higher than a step above the feet is ground to stand on, and anything else is a wall. So steps, ledges, railings and roofs all work the same way.
 import { roadSurface } from './roads.js';
 
@@ -12,7 +12,7 @@ export const STEP = .36, TALL = 1.85, SWING = 1.72, FOOT = .15;   // FOOT: how f
 export const solidOf = ({ solid = [] }, seed) => typeof solid === 'function' ? solid(seed) : solid;   // (some models are built differently inside, by seed)
 
 export function createSolids(surfaceY, bounds) {
-  let pits = [], deep = [], homes = [], boxes = [], ladders = [], doors = [], tight = [], asphalt = () => 0;
+  let pits = [], deep = [], homes = [], boxes = [], ladders = [], doors = [], turnstiles = [], tight = [], asphalt = () => 0;
   const toLocal = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return [dx * b.c - dz * b.s, dx * b.s + dz * b.c]; };
   // eye: for the camera, which goes through furniture, small props, and thin things like banisters, fences and doors that stand open
   const around = (x, z, r, eye = false) => boxes.filter((b) => (eye ? !b.small && (b.wall || Math.min(b.hx, b.hz) > .12) : b.wall !== 'air') && Math.abs(b.x - x) < b.r + r && Math.abs(b.z - z) < b.r + r);
@@ -21,6 +21,7 @@ export function createSolids(surfaceY, bounds) {
   const place = (x, z, turn, from) => { const c = Math.cos(from.turn), s = Math.sin(from.turn); return { x: from.x + x * c + z * s, z: from.z - x * s + z * c, turn: from.turn + turn }; };
   return {
     get doors() { return doors; },
+    get turnstiles() { return turnstiles; },
     get pits() { return pits; },   // (in the world's own directions: for a model turned by quarters)
     // opens a door inwards (1) or outwards (-1), or closes it (0)
     swing(d, to) {
@@ -29,7 +30,7 @@ export function createSolids(surfaceY, bounds) {
       Object.assign(d.box, { x: d.x - c * w + Math.cos(a) * w, z: d.z + s * w - Math.sin(a) * w, c: Math.cos(a), s: Math.sin(a), wall: !to });
     },
     set(items, models) {
-      pits = []; deep = []; homes = []; boxes = []; ladders = []; doors = []; tight = []; asphalt = roadSurface(items.filter((o) => o.type === 'road'));
+      pits = []; deep = []; homes = []; boxes = []; ladders = []; doors = []; turnstiles = []; tight = []; asphalt = roadSurface(items.filter((o) => o.type === 'road'));
       for (const o of items) {
        const list = o.points ? [] : solidOf(models[o.type], o.seed), whole = { x: o.x, z: o.z, turn: o.yaw * Math.PI / 180 };
        for (const [to, all] of [[pits, list.pits], [deep, list.deep]]) for (const [x0, x1, z0, z1] of all || []) { const a = place(x0, z0, 0, whole), b = place(x1, z1, 0, whole); to.push({ x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z) }); }
@@ -41,6 +42,7 @@ export function createSolids(surfaceY, bounds) {
         const cut = set.corner && place(...set.corner, whole), nx = cut && Math.sin(cut.turn), nz = cut && Math.cos(cut.turn);
         homes.push(Object.assign(set.map(world), { well: set === list.home && list.well && world(list.well), joined: !!set.joined, corner: cut && { x: nx, z: nz, far: nx * cut.x + nz * cut.z } }));
        }
+       for (const t of list.turnstiles || []) { const p = place(t.x, t.z, 0, whole), box = { x: p.x, z: p.z, c: Math.cos(p.turn), s: Math.sin(p.turn), hx: .04, hz: t.half, r: t.half + .04, top: 0, bottom: 0, slope: 0, small: true }; boxes.push(box); turnstiles.push({ ...p, y: o.y + t.y, box }); }   // (turnstile.js says when its arm is in the way)
        for (const d of list.doors || []) { const p = place(d.x, d.z, d.turn, whole), box = { x: p.x, z: p.z, c: Math.cos(p.turn), s: Math.sin(p.turn), hx: d.w / 2, hz: .06, r: d.w, top: o.y + d.y + d.h, bottom: o.y + d.y, slope: 0, wall: true }; boxes.push(box); doors.push({ ...d, ...p, y: o.y + d.y, box, open: 0, leads: d.leads && { ...place(d.leads[0], d.leads[1], d.leads[3], whole), y: o.y + d.leads[2] } }); }
        for (const [x0, x1, z0, z1, top, bottom = -Infinity, end = top, frame, wall, piece, drawn] of list) {
         let at = whole;

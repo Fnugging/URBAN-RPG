@@ -34,7 +34,7 @@ import { tanloftGeometry, tanloftSolid, TANLOFT_WIDTH } from './tanloft.js';
 import { balconyflatsGeometry, balconyflatsSolid, BALCONYFLATS_WIDTH } from './balconyflats.js';
 import { orangeflatsGeometry, orangeflatsSolid, redflatsGeometry, redflatsSolid, ARCHFLATS_WIDTH } from './archflats.js';
 import { cornerGeometry, cornerSolid, cornerNarrowSolid, sidewalkNarrowSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, sidewalkEndGeometry, sidewalkEndSolid, sidewalkShortGeometry, sidewalkShortSolid, lampSolid, signGeometry, manholeGeometry, manholeSolid } from './street.js';
-import { subwayGeometry, subwaySolid, subwayPavedSolid } from './subway.js';
+import { subwayGeometry, subwaySolid, subwayPavedSolid, subwayTunnelGeometry, subwayTunnelSolid, subwayTunnelEndSolid } from './subway.js';
 import { alleyWallGeometry, alleyWallSolid, alleyFenceGeometry, alleyFenceSolid, tallFenceSolid } from './alley.js';
 
 // A model the other way round, left for right: for the far side of a street, where its doors then face the ones across from them.
@@ -82,7 +82,9 @@ export const MODELS = {
   sidewalkNarrow: { name: 'Sidewalk, narrow', category: 'Street', search: 'pavement curb kerb drain slate path empty block', rooted: true, wear: true, row: WIDTH, join: { sidewalk: [[WIDTH, 0], [-WIDTH, 0]] }, solid: sidewalkNarrowSolid, build: (o) => sidewalkGeometry({ ...o, narrow: true }) },
   sidewalkCornerNarrow: { name: 'Sidewalk corner, narrow', category: 'Street', search: 'pavement curb kerb slate path empty block', rooted: true, join: { sidewalkNarrow: [[6.5, 0]] }, solid: cornerNarrowSolid, build: (o) => cornerGeometry({ ...o, narrow: true }) },
   sidewalkCornerNarrowMirrored: { name: 'Sidewalk corner, narrow, mirrored', category: 'Street', search: 'pavement curb kerb slate path empty block opposite flipped', rooted: true, join: { sidewalkNarrow: [[-6.5, 0]] }, solid: mirroredSolid(cornerNarrowSolid), build: mirrored((o) => cornerGeometry({ ...o, narrow: true })) },
-  subway: { name: 'Subway station', category: 'Street', search: 'metro underground entrance platform train track stairs green railing globe', rooted: true, solid: subwaySolid, build: () => subwayGeometry() },
+  subway: { name: 'Subway station', category: 'Street', search: 'metro underground entrance platform train track stairs green railing globe', rooted: true, solid: subwaySolid, build: () => subwayGeometry({ open: true }) },
+  subwayTunnel: { name: 'Subway tunnel', category: 'Street', search: 'metro underground train track', rooted: true, row: 14, solid: subwayTunnelSolid, build: () => subwayTunnelGeometry() },
+  subwayTunnelEnd: { name: 'Subway tunnel, end', category: 'Street', search: 'metro underground train track', rooted: true, join: { subwayTunnel: [[-14, 0]] }, solid: subwayTunnelEndSolid, build: () => subwayTunnelGeometry({ end: true }) },
   subwayPaved: { name: 'Subway station, with paving', category: 'Street', search: 'metro underground entrance platform train track stairs green railing globe', rooted: true, solid: subwayPavedSolid, build: () => subwayGeometry({ paved: true }) },
   sidewalkEnd: { name: 'Sidewalk end', category: 'Street', search: 'pavement curb kerb slate path dead end wall gap', rooted: true, join: { sidewalk: [[-4.725, 0], [4.725, 0]] }, solid: sidewalkEndSolid, build: sidewalkEndGeometry },
   sidewalkShort: { name: 'Short sidewalk', category: 'Street', search: 'pavement curb kerb slate path dead end', rooted: true, join: { sidewalk: [[-5.175, 0], [5.175, 0]] }, solid: sidewalkShortSolid, build: sidewalkShortGeometry },
