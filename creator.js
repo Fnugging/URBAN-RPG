@@ -186,11 +186,11 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   const wearing = (list, key) => list[look[key]], named = (thing) => look.body === 'female' && thing.hers || thing.name;
   const ajar = () => undone(wearing(TOPS, 'top'), look.unbuttoned);   // whether a t-shirt shows under the top
   const SHOWN = {   // colours that are only offered for what's being worn
-    band: () => wearing(HAIR, 'hair').band, extra: () => look.hat !== 'none', hatband: () => wearing(HATS, 'hat').trim, dress: () => wearing(TOPS, 'top').dress, shirt: () => !wearing(TOPS, 'top').dress, stripe: () => wearing(TOPS, 'top').trim, under: () => wearing(TOPS, 'top').under || ajar(), lens: () => look.glasses !== 'none' && shaded(look), print: () => ajar() && look.inside !== 'plain', lines: () => wearing(TOPS, 'top').argyle, buttons: () => wearing(TOPS, 'top').buttons, socks: () => !wearing(SHOES, 'footwear').bare, laces: () => wearing(SHOES, 'footwear').laces,
+    band: () => wearing(HAIR, 'hair').band, extra: () => look.hat !== 'none', hatband: () => wearing(HATS, 'hat').trim, dress: () => wearing(TOPS, 'top').dress, shirt: () => !wearing(TOPS, 'top').dress, stripe: () => wearing(TOPS, 'top').trim, under: () => wearing(TOPS, 'top').under || ajar(), lens: () => look.glasses !== 'none' && shaded(look), print: () => ajar() && look.inside !== 'plain', lines: () => wearing(TOPS, 'top').argyle || wearing(TOPS, 'top').plaid, buttons: () => wearing(TOPS, 'top').buttons, socks: () => !wearing(SHOES, 'footwear').bare, laces: () => wearing(SHOES, 'footwear').laces,
     tie: (m) => m.key !== 'top' && look.accessories.some((a) => EXTRAS[a].neck), side: () => wearing(BOTTOMS, 'bottom').side, spikes: () => look.accessories.includes('bracelets'),
   };
   const colors = (m) => (m.colors || []).filter((c) => (!job || job.dye || c !== 'hair') && (!SHOWN[c] || SHOWN[c](m)));
-  const titled = (m, c) => m.names?.[c] || casting && { shirt: () => named(wearing(TOPS, 'top')), stripe: () => wearing(TOPS, 'top').logos ? LOGOS[look.logo].name : wearing(TOPS, 'top').trim, print: () => LOGOS[look.inside]?.name, hatband: () => wearing(HATS, 'hat').trim, extra: () => wearing(HATS, 'hat').name, pants: () => named(wearing(BOTTOMS, 'bottom')), shoes: () => wearing(SHOES, 'footwear').name }[c]?.() || COLORS[c][0];   // what a colour is called
+  const titled = (m, c) => m.names?.[c] || casting && { shirt: () => named(wearing(TOPS, 'top')), stripe: () => wearing(TOPS, 'top').logos ? LOGOS[look.logo].name : wearing(TOPS, 'top').trim, print: () => LOGOS[look.inside]?.name, lines: () => wearing(TOPS, 'top').plaid && 'Thin Lines', hatband: () => wearing(HATS, 'hat').trim, extra: () => wearing(HATS, 'hat').name, pants: () => named(wearing(BOTTOMS, 'bottom')), shoes: () => wearing(SHOES, 'footwear').name }[c]?.() || COLORS[c][0];   // what a colour is called
   const offer = (m) => colors(m).map((c) => titled(m, c)).join() + (m.key === 'top' ? [Object.keys(wearing(TOPS, 'top').opens || {}), ajar(), !!wearing(TOPS, 'top').logos].join() : m.key === 'glasses' ? look.glasses !== 'none' : '');
   function mark() {   // shows which choices he has on now
     const m = menu(); for (const c in COLORS) panel.style.setProperty('--' + c, css(look.colors[look.body === 'female' && c === 'metal' ? 'earrings' : c]));
@@ -239,15 +239,23 @@ export function createCreator(player, canvas, keys, { h, btn }) {
   function chance(body) {
     const next = { body, colors: Object.fromEntries(Object.keys(COLORS).map((c) => [c, any(COLORS[c][1])])) };
     for (const { key, many, seldom, list } of LISTS) { const ids = offered(list, body).filter((id) => casting || !list[id].extra); next[key] = seldom && Math.random() < .5 ? 'none' : many ? [any(ids), any(ids)].slice(0, Math.floor(Math.random() * 3)) : any(ids); }
-    if (!['shirt', 'pinstripe', 'jacket', 'suit'].includes(next.top)) next.accessories = next.accessories.filter((a) => !EXTRAS[a].neck);   // by chance, a tie or a bow tie only comes with these (it can still be put on with any top)
+    if (!['shirt', 'pinstripe', 'plaid', 'jacket', 'suit'].includes(next.top)) next.accessories = next.accessories.filter((a) => !EXTRAS[a].neck);   // by chance, a tie or a bow tie only comes with these (it can still be put on with any top)
     if (casting && Math.random() < .3) next.tinted = true;
     if (casting) { next.unbuttoned = Math.random() < .5 && any([true, 'all']); next.logo = any(Object.keys(LOGOS)); next.inside = any(['plain', ...Object.keys(LOGOS)]); }
     return tidy(next);
   }
-  function randomize() { const next = chance(look.body); change(npc ? bare(next) : { ...next, top: look.top, logo: look.logo, bottom: look.bottom, footwear: look.footwear, hat: look.hat, accessories: look.accessories }); if (npc || tab === 'hair') fill(); }
+  function randomize() {
+    const next = chance(look.body);
+    if (job) {   // at the barber's, only what's being paid for
+      const some = { ...look, colors: { ...look.colors } };
+      for (const m of job.tabs.map((id) => MENU[id]).filter(shows)) { if (m.key) some[m.key] = next[m.key]; for (const c of m.colors || []) if (job.dye || c !== 'hair') some.colors[c] = next.colors[c]; }
+      change(some); fill(); return;
+    }
+    change(npc ? bare(next) : { ...next, top: look.top, logo: look.logo, bottom: look.bottom, footwear: look.footwear, hat: look.hat, accessories: look.accessories }); if (npc || tab === 'hair') fill();
+  }
   function open(designing = false, work = null) {   // designing: NPCs, and not the player. work: a job at the barber's
     if (on) return;
-    job = work; before = look; panel.classList.toggle('barber', !!job); sexes.hidden = roulette.hidden = !!job; back.hidden = !job; done.textContent = job ? 'Finished' : 'Done';
+    job = work; before = look; panel.classList.toggle('barber', !!job); sexes.hidden = !!job; back.hidden = !job; done.textContent = job ? 'Finished' : 'Done';
     on = true; fresh = false; casting = designing; spin = aim = time = 0; tab = job ? job.tabs[0] : 'head'; close = !!job; keys.clear(); player.mouse(false, false); player.sit(true);
     heading.textContent = job ? job.title : designing ? 'NPC Designer' : 'Who Are You?'; panel.setAttribute('aria-label', job ? job.title : designing ? 'NPC Designer' : 'Create Your Character'); cast.hidden = copy.hidden = !designing;
     document.body.classList.add('creating'); panel.hidden = false;

@@ -26,7 +26,7 @@ const SHOP = { x: 1.35, z: 1.2, right: 2.1, back: -1, top: 3.1 }, DOOR = { x: 3.
 // what's in it, for both its shape and what's in the way: [piece, x0, x1, z0, z1, height, how high it's drawn, and how high up it starts], as in shopflats.js
 const SEAT = .56, SETS = { a: [22, -3.65, -2.95, 1.8, 2.5], b: [23, -3.65, -2.95, 4.45, 5.15], c: [24, -.95, -.25, 6.3, 7, true] };   // the tables, each between two chairs. true: they're to its left and right
 const chairs = ([, x0, x1, z0, z1, wide]) => { const x = (x0 + x1) / 2, z = (z0 + z1) / 2, h = SEAT / 2, o = .82; return [-1, 1].map((d) => wide ? [x + d * o - h, x + d * o + h, z - h, z + h, d, 0] : [x - h, x + h, z + d * o - h, z + d * o + h, 0, d]); };
-const LAID = { counter: [20, .2, .8, .4, 4.4, 1.0, 1.5], bar: [21, 1.5, 1.96, .4, 4.2, .95, 1.55], mugs: [29, 1.78, 2.1, .6, 4, 2, 2, 1.62], couch: [25, -4.25, -1.65, -.86, .16, .54, 1.22], low: [26, -3.6, -2.3, .62, 1.3, .48, .66], plant: [28, 1.45, 2.05, 7.42, 8.02, 1.7] };
+const LAID = { counter: [20, .2, .8, .4, 4.4, 1.0, 1.5], bar: [21, 1.5, 1.96, .4, 4.2, .95, 1.55], mugs: [29, 1.78, 2.1, .6, 4, 2, 2, 1.62], couch: [25, -4.25, -1.65, -.86, .16, .54, 1.22], low: [26, -3.6, -2.3, .62, 1.3, .48, .66], plant: [28, 1.15, 1.75, 6.97, 7.57, 1.7] };
 // Those are given, and drawn, as if the bar were along the wall on +x and the couch along the back one. TURNS: how each is then turned a quarter and moved: [way, x, z].
 // The bar runs along the back wall, facing the door, with room to stand behind the counter and to get in round its end. The couch faces into the shop from the wall on +x
 const TURNS = { counter: [1, -2.35, 1.35], bar: [1, -2.35, 1.1], mugs: [1, -2.35, 1.1], couch: [-1, 1.17, 7.35], low: [-1, 1.17, 7.35] };
@@ -231,7 +231,7 @@ export function tenementGeometry({ seed = 1 } = {}) {
     // the menu, in chalk above the mugs
     turn = TURNS.mugs; inside(C.woodDark, X1 - .05, X1, 2.2, 2.96, .6, 4, -.02); inside(0x1d3a34, X1 - .06, X1 - .05, 2.25, 2.91, .66, 3.94); for (let k = 0; k < 2; k++) for (let i = 0; i < 3; i++) { const z = .85 + k * 1.6, y = 2.74 - i * .19; inside(C.cream, X1 - .07, X1 - .06, y, y + .05, z, z + .75 - (i + k) % 2 * .15); inside(C.yellow, X1 - .07, X1 - .06, y, y + .05, z + .95, z + 1.15); }
     turn = null;
-    for (const [x, z] of [[-1.1, 5.4], [-1.1, 1.6], [.5, 2.6]]) { kit.light = 0; box(null, INK, x - .012, x + .012, 2.72, Y, z - .012, z + .012, 0); kit.light = 3.5; add(new THREE.CylinderGeometry(.08, .3, .2, 10).translate(x, 2.64, z), C.shopLight, null, -.02); kit.light = 4.5; ball(null, C.yellow, x, 2.54, z, .11, 0); kit.light = 0; }
+    for (const [x, z] of [[-1.1, 5.8], [-1.1, 1.25]]) { kit.light = 0; box(null, INK, x - .012, x + .012, 2.72, Y, z - .012, z + .012, 0); kit.light = 3.5; add(new THREE.CylinderGeometry(.08, .3, .2, 10).translate(x, 2.64, z), C.shopLight, null, -.02); kit.light = 4.5; ball(null, C.yellow, x, 2.54, z, .11, 0); kit.light = 0; }
   }
 
   // ---- the front door of the flats, under the fire escape ----
@@ -247,6 +247,6 @@ export function tenementGeometry({ seed = 1 } = {}) {
   for (const x of [-.9, -3.4]) { const m = put(side, x, 1.15, 0); lit(1.35, () => box(m, C.glass, -.75, .75, 0, 1.2, 0, .05, .05)); for (const u of [-.5, -.25, 0, .25, .5]) box(m, C.sash, u - .025, u + .025, 0, 1.2, .08, .13, 0); box(m, C.stoneLight, -.95, .95, -.18, 0, 0, .24); box(m, C.stone, -.95, .95, 1.22, 1.5, 0, .18); }
 
   const out = kit.finish();
-  out.userData.rooms = [[-1.1, 2.4, 5.4], [-1.1, 2.4, 1.6]].map(([x, y, z]) => [x, y + PAVEMENT, z]);   // where the shop's lamps hang, for lamplight.js
+  out.userData.rooms = [[-1.1, 2.4, 5.8], [-1.1, 2.4, 1.25]].map(([x, y, z]) => [x, y + PAVEMENT, z]);   // where the shop's lamps hang, for lamplight.js
   return out;
 }
