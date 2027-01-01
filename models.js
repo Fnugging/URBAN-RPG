@@ -33,7 +33,8 @@ import { grandflatsGeometry, grandflatsSolid, GRANDFLATS_WIDTH } from './grandfl
 import { tanloftGeometry, tanloftSolid, TANLOFT_WIDTH } from './tanloft.js';
 import { balconyflatsGeometry, balconyflatsSolid, BALCONYFLATS_WIDTH } from './balconyflats.js';
 import { orangeflatsGeometry, orangeflatsSolid, redflatsGeometry, redflatsSolid, ARCHFLATS_WIDTH } from './archflats.js';
-import { cornerGeometry, cornerSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, sidewalkEndGeometry, sidewalkEndSolid, sidewalkShortGeometry, sidewalkShortSolid, lampSolid, signGeometry, manholeGeometry, manholeSolid } from './street.js';
+import { cornerGeometry, cornerSolid, cornerNarrowSolid, sidewalkNarrowSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, sidewalkEndGeometry, sidewalkEndSolid, sidewalkShortGeometry, sidewalkShortSolid, lampSolid, signGeometry, manholeGeometry, manholeSolid } from './street.js';
+import { subwayGeometry, subwaySolid, subwayPavedSolid } from './subway.js';
 import { alleyWallGeometry, alleyWallSolid, alleyFenceGeometry, alleyFenceSolid, tallFenceSolid } from './alley.js';
 
 // A model the other way round, left for right: for the far side of a street, where its doors then face the ones across from them.
@@ -78,6 +79,11 @@ export const MODELS = {
   sidewalk: { name: 'Sidewalk', category: 'Street', search: 'pavement curb kerb drain slate path', rooted: true, wear: true, row: WIDTH, join: { brownstone: [[0, 8.55]], brownstoneMirrored: [[0, 8.55]], townhouse: [[0, 8.55]], yellowBrownstone: [[0, 8.55]], yellowBrownstoneMirrored: [[0, 8.55]], roundBrownstone: [[0, 8.55]], roundBrownstoneMirrored: [[0, 8.55]] }, solid: sidewalkSolid, build: sidewalkGeometry },
   sidewalkCut: { name: 'Sidewalk with curb cut', category: 'Street', search: 'pavement kerb ramp slope end', rooted: true, join: { sidewalk: [[-WIDTH, 0]] }, solid: sidewalkCutSolid, build: (o) => sidewalkGeometry({ ...o, cut: true }) },
   sidewalkCutMirrored: { name: 'Sidewalk with curb cut, mirrored', category: 'Street', search: 'pavement kerb ramp slope end opposite flipped', rooted: true, join: { sidewalk: [[WIDTH, 0]] }, solid: mirroredSolid(sidewalkCutSolid), build: mirrored((o) => sidewalkGeometry({ ...o, cut: true })) },
+  sidewalkNarrow: { name: 'Sidewalk, narrow', category: 'Street', search: 'pavement curb kerb drain slate path empty block', rooted: true, wear: true, row: WIDTH, join: { sidewalk: [[WIDTH, 0], [-WIDTH, 0]] }, solid: sidewalkNarrowSolid, build: (o) => sidewalkGeometry({ ...o, narrow: true }) },
+  sidewalkCornerNarrow: { name: 'Sidewalk corner, narrow', category: 'Street', search: 'pavement curb kerb slate path empty block', rooted: true, join: { sidewalkNarrow: [[6.5, 0]] }, solid: cornerNarrowSolid, build: (o) => cornerGeometry({ ...o, narrow: true }) },
+  sidewalkCornerNarrowMirrored: { name: 'Sidewalk corner, narrow, mirrored', category: 'Street', search: 'pavement curb kerb slate path empty block opposite flipped', rooted: true, join: { sidewalkNarrow: [[-6.5, 0]] }, solid: mirroredSolid(cornerNarrowSolid), build: mirrored((o) => cornerGeometry({ ...o, narrow: true })) },
+  subway: { name: 'Subway station', category: 'Street', search: 'metro underground entrance platform train track stairs green railing globe', rooted: true, solid: subwaySolid, build: () => subwayGeometry() },
+  subwayPaved: { name: 'Subway station, with paving', category: 'Street', search: 'metro underground entrance platform train track stairs green railing globe', rooted: true, solid: subwayPavedSolid, build: () => subwayGeometry({ paved: true }) },
   sidewalkEnd: { name: 'Sidewalk end', category: 'Street', search: 'pavement curb kerb slate path dead end wall gap', rooted: true, join: { sidewalk: [[-4.725, 0], [4.725, 0]] }, solid: sidewalkEndSolid, build: sidewalkEndGeometry },
   sidewalkShort: { name: 'Short sidewalk', category: 'Street', search: 'pavement curb kerb slate path dead end', rooted: true, join: { sidewalk: [[-5.175, 0], [5.175, 0]] }, solid: sidewalkShortSolid, build: sidewalkShortGeometry },
   sidewalkCorner: { name: 'Sidewalk corner', category: 'Street', search: 'pavement curb kerb slate path', rooted: true, join: { sidewalk: [[6.5, 0]] }, solid: cornerSolid, build: cornerGeometry },

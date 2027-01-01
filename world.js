@@ -91,15 +91,16 @@ export function buildLand(scene) {
     }
     return Number.isFinite(low)?low:surfaceY(x,z);
   }
-  const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true }), pits = { value: Array.from({ length: 8 }, () => new THREE.Vector4()) };   // pits: where there's no ground, as [x0, z0, x1, z1], for stairs that go down through it
   // Painted ground is laid over the ground's own colour, from the two paint maps below.
   groundMat.onBeforeCompile = (sh) => {
-    sh.uniforms.uPaint = weights; sh.uniforms.uHills = hills;
+    sh.uniforms.uPits = pits; sh.uniforms.uPaint = weights; sh.uniforms.uHills = hills;
     sh.vertexShader = 'varying vec2 vAt;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAt = position.xz;');
-    sh.fragmentShader = `varying vec2 vAt; uniform sampler2D uPaint, uHills;
+    sh.fragmentShader = `varying vec2 vAt; uniform sampler2D uPaint, uHills; uniform vec4 uPits[8];
       float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gHash(i), gHash(i + vec2(1, 0)), f.x), mix(gHash(i + vec2(0, 1)), gHash(i + vec2(1, 1)), f.x), f.y); }
     ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      for (int i = 0; i < 8; i++) if (all(greaterThan(vAt, uPits[i].xy)) && all(lessThan(vAt, uPits[i].zw))) discard;
       vec4 paint = texture2D(uPaint, (vAt + 512.) / 1024.), hill = texture2D(uHills, (vAt + 512.) / 1024.);
       float coverage = dot(paint, vec4(1.)) + hill.a;
       if (coverage > 0.) {
@@ -474,6 +475,6 @@ export function buildLand(scene) {
   // era: goes up with every replay, which makes the logs from before it useless.
   // painted: goes up with every brush mark. eachDirt: every square metre of painted dirt (tracks and bare patches), for the maps
   const eachDirt=f=>{for(const [id,p] of detail)if(p.tool==='dirt'&&p.d>0){const j=((id+5000)%10000+10000)%10000-5000;f((id-j)/10000,j);}};
-  const api={ useMask:true,painted:0,era:0,begin,end,revert,keep,keepIn,eachDirt,weights,hillSample:(x,z)=>woodlandColour(x,z,0,47).getHexString(),stamp,flush,replay,lakeY,tiles, surfaceY, surfaceFloor };return api;
+  const api={ dig(list){ pits.value.forEach((p,i)=>list[i]?p.set(list[i].x0,list[i].z0,list[i].x1,list[i].z1):p.set(0,0,0,0)); }, useMask:true,painted:0,era:0,begin,end,revert,keep,keepIn,eachDirt,weights,hillSample:(x,z)=>woodlandColour(x,z,0,47).getHexString(),stamp,flush,replay,lakeY,tiles, surfaceY, surfaceFloor };return api;
 }
 

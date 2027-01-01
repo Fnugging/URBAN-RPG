@@ -206,8 +206,11 @@ export function createPlayer(scene, camera, solids, keys) {
       const enough = 1.5 + .3 * snug;
       let tilt = 0, best = reach(view.pitch);
       if (best < enough && !view.first && view.pitch > -.2) for (const more of [.35, .7, 1.05]) { const p = Math.min(1.35, view.pitch + more), far = reach(p); if (far > best + .1) { best = far; tilt = p - view.pitch; } if (best >= enough) break; }
+      // and on his way up out of the subway, where the ceiling slopes down behind him, from lower down, along the stairs
+      const climb = y < -1 && !view.first && solids.tight(at.x, at.z, y) && solids.floor(at.x - Math.sin(view.yaw) * .9, at.z - Math.cos(view.yaw) * .9, y, .9) > y + .3;
+      if (climb) tilt = Math.min(0, -.5 - view.pitch);
       if (stairs && !view.first && view.pitch > -.2) for (let p = view.pitch; p < 1.45; p += .07) { reach(p); if (solids.clear(eyeA.copy(eye).setY(eye.y - .45), to, .1, false, PIECES.crate) === 1) break; tilt = Math.min(1.45, p + .07) - view.pitch; }
-      { const by = (tilt - (view.tilt || 0)) * ease(7 - 5.7 * snug), most = landed && well ? 2.4 * dt : 9; view.tilt = (view.tilt || 0) + THREE.MathUtils.clamp(by, -most, most); }   // (in a house it never swings up in a hurry)
+      { const by = (tilt - (view.tilt || 0)) * ease(climb ? 9 : 7 - 5.7 * snug), most = landed && well ? 2.4 * dt : 9; view.tilt = (view.tilt || 0) + THREE.MathUtils.clamp(by, -most, most); }   // (in a house it never swings up in a hurry)
       // It comes in quickly and goes out slowly, once there's been room for a moment. It feels for walls on both sides too, to come in little by
       // little as it gets round to them, and takes no notice of small differences. It only ever moves at once to stay out of a wall
       let want = view.far;

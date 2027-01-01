@@ -7,6 +7,9 @@ const SLATE = [0x5b7da8, 0x53749e, 0x6486b1, 0x4c6c95], JOINT = 0x2a3860, CURB =
 // ---- Sidewalk ----
 // A 7 m stretch of slate-blue slabs, z -3.65 (under the houses) to 3.65, where its curb drops to the road. With an odd seed, a
 // storm drain opens in the curb's upright face: give neighbours odd and even ones by turns, or there are too many.
+// NARROW: where the back of a narrow one is, two slabs deep instead of four: for blocks with nothing built on them yet, where no stoops or steps cover the other two.
+const NARROW = -.175;
+export const sidewalkNarrowSolid = [[-3.5, 3.5, NARROW, 3.65, PAVEMENT]];
 export const sidewalkSolid = [[-3.5, 3.5, -3.65, 3.65, PAVEMENT]], lampSolid = [   // the lamp's stepped base, its column, the ring half way, and the arm and bell over the street
   [-.3, .3, -.3, .3, .46], [-.19, .19, -.19, .19, 1.08], [-.1, .1, -.1, .1, 6.32], [-.2, .2, -.2, .2, 5.41, 5.15], [-.07, .07, -.06, .14, 6.6, 6.1], [-.07, .07, .14, .7, 6.8, 6.1], [-.07, .07, .7, .9, 6.6, 5.9],
   [-.22, .22, .62, 1.06, 5.76, 5.42], [-.13, .13, .71, .97, 6, 5.42],
@@ -14,7 +17,7 @@ export const sidewalkSolid = [[-3.5, 3.5, -3.65, 3.65, PAVEMENT]], lampSolid = [
 // With a curb cut, its -x end has a curb too, and a ramp down through it with flared sides. CUT: where that starts along x, how far it and its flares reach along z, and how low it goes.
 const CUT = { x: -1.9, z0: .4, z1: 2.2, out0: -.15, out1: 2.75, low: .1 };
 export const sidewalkCutSolid = [[CUT.x, 3.5, -3.65, 3.65, PAVEMENT], [-3.5, CUT.x, -3.65, .12, PAVEMENT], [-3.5, CUT.x, 2.48, 3.65, PAVEMENT], [-1.18, 1.18, 0, 3.5 + CUT.x, CUT.low, undefined, PAVEMENT, { x: -3.5, z: 1.3, turn: Math.PI / 2 }]];
-export function sidewalkGeometry({ seed = 1, cut = false, wear = .3 } = {}) {   // wear: over .5, its slabs are cracked and mended
+export function sidewalkGeometry({ seed = 1, cut = false, wear = .3, narrow = false } = {}) {   // wear: over .5, its slabs are cracked and mended
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
   rand();
   const kit = shapes({ half: 3.5 }), { box, at, add } = kit, m = at(0, 0, 0), H = PAVEMENT, BACK = -3.65, EDGE = 3.3, FACE = 3.65, COLS = 4, ROWS = 4;
@@ -25,9 +28,11 @@ export function sidewalkGeometry({ seed = 1, cut = false, wear = .3 } = {}) {   
     if (z0 < CUT.out0 - .05) box(m, hex, x0, end, y0, y1, z0, CUT.out0, 0);
     if (z1 > CUT.out1 + .05) box(m, hex, x0, end, y0, y1, CUT.out1, z1, 0);
   };
-  lay(JOINT, -3.5, 3.5, -1, H - .02, BACK, EDGE);
+  const FIRST = narrow ? 2 : 0;   // (its first row of slabs)
+  const LOWEST = narrow ? -.12 : -1;   // (there may be stairs going down right under a narrow one: see subway.js)
+  lay(JOINT, -3.5, 3.5, LOWEST, H - .02, narrow ? NARROW : BACK, EDGE);
   const w = 7 / COLS, d = (EDGE - BACK) / ROWS, gap = .025;
-  for (let i = 0; i < COLS; i++) for (let k = 0; k < ROWS; k++) {
+  for (let i = 0; i < COLS; i++) for (let k = FIRST; k < ROWS; k++) {
     const x = -3.5 + i * w, z = BACK + k * d;
     lay(SLATE[Math.floor(rand() * SLATE.length)], x + gap, x + w - gap, H - .1, H - rand() * .008, z + gap, z + d - gap);
   }
@@ -35,7 +40,7 @@ export function sidewalkGeometry({ seed = 1, cut = false, wear = .3 } = {}) {   
     let q = (seed * 104729 + 7) % 2147483647; const luck = () => (q = q * 16807 % 2147483647) / 2147483647, between = (a, b) => a + (b - a) * luck(); luck();
     const flat = (hex, p, y) => { const at = []; for (let i = 1; i < p.length - 1; i++) for (const [x, z] of [p[0], p[i + 1], p[i]]) at.push(x, y, z); add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)), hex, m, 0); };   // (its corners go round by way of +x, then +z)
     const much = (wear - .5) * 2, TAR = 0x3a4468;
-    for (let i = 0; i < COLS; i++) for (let k = 0; k < ROWS; k++) {
+    for (let i = 0; i < COLS; i++) for (let k = FIRST; k < ROWS; k++) {
       const x0 = -3.5 + i * w + gap, z0 = BACK + k * d + gap, x1 = x0 + w - gap * 2, z1 = z0 + d - gap * 2, pick = luck() / much;
       if (pick < .14) flat(TAR, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], H + .003);   // one filled in with tar
       else if (pick < .26) flat(0x8a93a8, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], H + .003);   // or relaid in plain cement
@@ -51,7 +56,7 @@ export function sidewalkGeometry({ seed = 1, cut = false, wear = .3 } = {}) {   
   const X = 1.75, W = .62;   // the drain's middle, and half its width
   const drain = seed % 2 === 1;
   for (const [x0, x1] of drain ? [[-3.5, -gap], [0, X - W], [X + W, 3.5]] : [[-3.5, -gap], [0, 3.5]]) {
-    box(m, CURB_FACE, x0, x1, -1, H - .05, EDGE + gap, FACE, 0);
+    box(m, CURB_FACE, x0, x1, LOWEST, H - .05, EDGE + gap, FACE, 0);
     box(m, CURB, x0, x1, H - .05, H + .015, EDGE + gap, FACE + .02, 0);
   }
   box(m, INK, -3.5, 3.5, -.02, .012, FACE - .1, FACE + .03, 0);   // the line where it meets the road
@@ -104,18 +109,22 @@ export function sidewalkEndGeometry({ seed = 1, half: END = 1.225, back: END_BAC
 // ---- Sidewalk corner ----
 // Where two sidewalks meet: 6 m along x and as deep as a sidewalk, with its curb along +z, round the corner and along +x.
 export const cornerSolid = [[-3, 1.9, -3.65, 3.65], [1.9, 3, -3.65, 2.55], [1.9, 2.35, 2.55, 3.5], [2.35, 2.7, 2.55, 3.3], [2.7, 2.9, 2.55, 2.95]].map((b) => [...b, PAVEMENT + .022]);   // (the last three fill in the rounded corner)
-export function cornerGeometry({ seed = 1 } = {}) {
+// A narrow one goes round the corner two slabs deep, as an L
+const INNER = -.825;
+export const cornerNarrowSolid = [[-3, 1.9, NARROW, 3.65, PAVEMENT + .022], [INNER, 1.9, -3.65, NARROW, PAVEMENT + .022], ...cornerSolid.slice(1)];
+export function cornerGeometry({ seed = 1, narrow = false } = {}) {
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
   rand();
   const kit = shapes(), { box } = kit, H = PAVEMENT, X = 3, Z = 3.65, W = .35, R = 1.1;
-  const round = (e, r) => [[-X, -Z], [X - e, -Z], ...Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI / 2; return [X - e - r + r * Math.cos(a), Z - e - r + r * Math.sin(a)]; }), [-X, Z - e]];
-  kit.storey(CURB_FACE, round(0, R), -1, H - .05); kit.storey(CURB, round(-.02, R), H - .05, H + .015); kit.storey(INK, round(-.03, R), -.02, .012);
+  const back = narrow ? [[-X, NARROW], [INNER, NARROW], [INNER, -Z]] : [[-X, -Z]], round = (e, r) => [...back, [X - e, -Z], ...Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI / 2; return [X - e - r + r * Math.cos(a), Z - e - r + r * Math.sin(a)]; }), [-X, Z - e]];
+  kit.storey(CURB_FACE, round(0, R), narrow ? -.12 : -1, H - .05); kit.storey(CURB, round(-.02, R), H - .05, H + .015); kit.storey(INK, round(-.03, R), -.02, .012);
   kit.storey(JOINT, round(W, R - W), H - .05, H + .017);
   const w = (X * 2 - W) / 3, d = (Z * 2 - W) / 4, gap = .025;
   for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) {
-    const x = -X + i * w, z = -Z + k * d, hex = SLATE[Math.floor(rand() * SLATE.length)], y = H + .021 + rand() * .004;
-    if (i < 2 || k < 3) box(null, hex, x + gap, x + w - gap, H - .05, y, z + gap, z + d - gap, 0);
-    else kit.storey(hex, [[x + gap, z + gap], [x + w - gap, z + gap], ...round(W + gap, R - W).slice(2, 11), [x + gap, z + d - gap]], H - .05, y);
+    if (narrow && !i && k < 2) continue;
+    const at = (n) => narrow && n ? INNER + (n - 1) * (X - W - INNER) / 2 : -X + n * w, x = at(i), w_ = at(i + 1) - x, z = -Z + k * d, hex = SLATE[Math.floor(rand() * SLATE.length)], y = H + .021 + rand() * .004;
+    if (i < 2 || k < 3) box(null, hex, x + gap, x + w_ - gap, H - .05, y, z + gap, z + d - gap, 0);
+    else kit.storey(hex, [[x + gap, z + gap], [x + w_ - gap, z + gap], ...round(W + gap, R - W).slice(back.length + 1, back.length + 10), [x + gap, z + d - gap]], H - .05, y);
   }
   return kit.finish();
 }

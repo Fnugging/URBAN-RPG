@@ -2,6 +2,7 @@
 // The placed map as boxes, given for each model in models.js (`solid`) in its own frame: [x0, x1, z0, z1, top] and then, if it needs them,
 // bottom (what's under it is open), end (its top slopes from `top` at z0 to this at z1), frame ({ x, z, turn }: the box is given in a frame of its own)
 // and wall (true: the camera can't go through it, however thin; 'air': only the camera can't),
+// A list can have pits too: [x0, x1, z0, z1], where there's no ground but what's in the list, and deep: the same, but only for whoever is down under it.
 // piece (a piece of furniture, by number: the camera goes through it, and it fades away) and how high that's drawn. A list can also have doors and ladders: see walkup.js.
 // Whatever is no higher than a step above the feet is ground to stand on, and anything else is a wall. So steps, ledges, railings and roofs all work the same way.
 import { roadSurface } from './roads.js';
@@ -11,7 +12,7 @@ export const STEP = .36, TALL = 1.85, SWING = 1.72, FOOT = .15;   // FOOT: how f
 export const solidOf = ({ solid = [] }, seed) => typeof solid === 'function' ? solid(seed) : solid;   // (some models are built differently inside, by seed)
 
 export function createSolids(surfaceY, bounds) {
-  let homes = [], boxes = [], ladders = [], doors = [], tight = [], asphalt = () => 0;
+  let pits = [], deep = [], homes = [], boxes = [], ladders = [], doors = [], tight = [], asphalt = () => 0;
   const toLocal = (b, x, z) => { const dx = x - b.x, dz = z - b.z; return [dx * b.c - dz * b.s, dx * b.s + dz * b.c]; };
   // eye: for the camera, which goes through furniture, small props, and thin things like banisters, fences and doors that stand open
   const around = (x, z, r, eye = false) => boxes.filter((b) => (eye ? !b.small && (b.wall || Math.min(b.hx, b.hz) > .12) : b.wall !== 'air') && Math.abs(b.x - x) < b.r + r && Math.abs(b.z - z) < b.r + r);
@@ -20,6 +21,7 @@ export function createSolids(surfaceY, bounds) {
   const place = (x, z, turn, from) => { const c = Math.cos(from.turn), s = Math.sin(from.turn); return { x: from.x + x * c + z * s, z: from.z - x * s + z * c, turn: from.turn + turn }; };
   return {
     get doors() { return doors; },
+    get pits() { return pits; },   // (in the world's own directions: for a model turned by quarters)
     // opens a door inwards (1) or outwards (-1), or closes it (0)
     swing(d, to) {
       if (to && d.way) to = d.way;
@@ -27,9 +29,10 @@ export function createSolids(surfaceY, bounds) {
       Object.assign(d.box, { x: d.x - c * w + Math.cos(a) * w, z: d.z + s * w - Math.sin(a) * w, c: Math.cos(a), s: Math.sin(a), wall: !to });
     },
     set(items, models) {
-      homes = []; boxes = []; ladders = []; doors = []; tight = []; asphalt = roadSurface(items.filter((o) => o.type === 'road'));
+      pits = []; deep = []; homes = []; boxes = []; ladders = []; doors = []; tight = []; asphalt = roadSurface(items.filter((o) => o.type === 'road'));
       for (const o of items) {
        const list = o.points ? [] : solidOf(models[o.type], o.seed), whole = { x: o.x, z: o.z, turn: o.yaw * Math.PI / 180 };
+       for (const [to, all] of [[pits, list.pits], [deep, list.deep]]) for (const [x0, x1, z0, z1] of all || []) { const a = place(x0, z0, 0, whole), b = place(x1, z1, 0, whole); to.push({ x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z) }); }
        for (const l of list.ladders || []) { const p = place(l.x, l.z, l.turn, whole); ladders.push({ ...p, c: Math.cos(p.turn), s: Math.sin(p.turn), bottom: o.y + l.bottom, top: o.y + l.top }); }
        for (const [x0, x1, z0, z1, bottom, top] of list.tight || []) { const p = place((x0 + x1) / 2, (z0 + z1) / 2, 0, whole); tight.push({ ...p, c: Math.cos(p.turn), s: Math.sin(p.turn), hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, bottom: o.y + bottom, top: o.y + top }); }
        for (const set of [list.home, list.shop]) if (set) {   // (in the world's own directions: for a building turned by quarters)
@@ -46,12 +49,15 @@ export function createSolids(surfaceY, bounds) {
         boxes.push({ x, z, c: Math.cos(turn), s: Math.sin(turn), hx, hz, r: Math.hypot(hx, hz), top: o.y + top, bottom: o.y + bottom, slope: (end - top) / (z1 - z0), wall, piece, small: !!piece || !wall && Math.max(hx, hz) < .5, drawn: o.y + drawn });
        }
       }
+      // what stands on the ground over a station doesn't go on down into it
+      for (const b of boxes) if (b.bottom === -Infinity && deep.some((p) => b.x + b.r > p.x0 && b.x - b.r < p.x1 && b.z + b.r > p.z0 && b.z - b.r < p.z1)) b.bottom = surfaceY(b.x, b.z) - .2;
     },
     // someone standing at (x, z), in the way of everyone but the camera
     block(x, z, r, bottom, top) { boxes.push({ x, z, c: 1, s: 0, hx: r, hz: r, r: r * 1.42, top, bottom, slope: 0, small: true, drawn: top }); },
     // the ground under (x, z) for someone whose feet are at y
     floor(x, z, y, step = STEP, eye = false) {
-      let h = surfaceY(x, z) + asphalt(x, z);
+      const over = (p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1;
+      let h = pits.some(over) ? -50 : surfaceY(x, z) + asphalt(x, z); if (y < h - .3 && deep.some(over)) h = -50;
       for (const b of around(x, z, FOOT, eye)) { const [u, v] = toLocal(b, x, z), top = topAt(b, v); if (top <= y + step && top > h && off(b, u, v) <= FOOT) h = top; }
       return h;
     },

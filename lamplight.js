@@ -68,7 +68,8 @@ export function createLamplight(scene) {
       bulbs.forEach((b, i) => { b.intensity += ((on && i === lit ? BULB : 0) - b.intensity) * .1; });
       const near = [...lamps].sort((a, b) => a.d - b.d);
       // each light fades out as its lamp drops out of the nearest few, so none is seen to jump from lamp to lamp
-      const share = (l, n) => l ? THREE.MathUtils.clamp(((near[n]?.d ?? Infinity) - l.d) / 10, 0, 1) * flicker.value : 0;
+      const street = THREE.MathUtils.smoothstep(eye.y, -4.6, -2.7);   // (none of it reaches down into the subway)
+      const share = (l, n) => l ? street * THREE.MathUtils.clamp(((near[n]?.d ?? Infinity) - l.d) / 10, 0, 1) * flicker.value : 0;
       pools.forEach((s, i) => { const l = near[i]; s.intensity = 88 * share(l, POOLS); if (l) { s.position.copy(l.at); s.target.position.copy(p.set(0, 0, l.h.z).applyMatrix4(l.o.matrixWorld)); } });
       throws.forEach((s, i) => { const l = near[i]; s.intensity = 20 * share(l, THROWS); if (l) { s.position.copy(l.at); s.target.position.copy(p.set(0, 1.2, l.h.z - 7).applyMatrix4(l.o.matrixWorld)); } });
       spills.forEach((s, i) => { const l = near[i]; s.intensity = 1.6 * share(l, SPILLS); if (l) s.position.copy(l.at); });

@@ -66,7 +66,7 @@ function playMap(items) {
     if (!item.points) { const r = Math.PI / 180; mesh.position.set(item.x, item.y, item.z); mesh.rotation.set(item.pitch * r, item.yaw * r, item.roll * r, 'YXZ'); }
     scene.add(mesh); placed.push(mesh);
   }
-  junctions(placed.filter((m) => m.userData.item.type === 'road')); solids.set(items, MODELS); doors.set(); people.set(items);
+  junctions(placed.filter((m) => m.userData.item.type === 'road')); solids.set(items, MODELS); land.dig(solids.pits); doors.set(); people.set(items);
 }
 function resetEnvironment() { clearMap(); hooks.beforeMapReset?.(); hooks.reloadMap?.(); }
 
