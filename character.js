@@ -9,7 +9,7 @@ import { clock } from './models.js';
 // What a character looks like: one from each of the lists below, any piercings and accessories, and colours.
 export const LOOK = {
   body: 'male', brows: 'natural', head: 'classic', hair: 'curls', eyes: 'easy', nose: 'round', beard: 'none', glasses: 'none', face: 'smile', piercings: [], accessories: [], top: 'tee', logo: 'stripe', bottom: 'pants', footwear: 'sneakers', hat: 'none',
-  colors: { skin: 0xc07a45, hair: 0x43265c, eyes: 0x6b3f1d, metal: 0xffd24a, earrings: 0xffd24a, frames: 0x35304a, lens: 0x241d33, shirt: 0xffd42e, stripe: 0xf2551d, pants: 0x3d5cc9, shoes: 0xf23a3a, extra: 0x3fd65a, brim: 0x3fd65a, letter: 0xfff3dc, letterEdge: INK, initialEdge: INK, tie: 0xf23a3a, spikes: 0x35304a, band: 0xf23a3a, under: 0xfff3dc, print: 0xf2551d, dress: 0x2fa8a0, side: 0xfff3dc, socks: 0xfffaf0, lines: 0xfff3dc, hatband: 0xf23a3a, buttons: 0xfff3dc, laces: 0xfff3dc },   // stripe: a top's details. extra: hats and bags. letter: the one on a hat, and letterEdge, initialEdge: the outlines of that one and of a sweater's. band: hair ties. lens: tinted glasses. under: the shirt under an open top, and print: the design on it. side: a stripe down the legs
+  colors: { skin: 0xc07a45, hair: 0x43265c, eyes: 0x6b3f1d, metal: 0xffd24a, earrings: 0xffd24a, frames: 0x35304a, lens: 0x241d33, shirt: 0xffd42e, stripe: 0xf2551d, pants: 0x3d5cc9, shoes: 0xf23a3a, extra: 0x3fd65a, brim: 0x3fd65a, letter: 0xfff3dc, letterEdge: INK, initialEdge: INK, tie: 0xf23a3a, spikes: 0x35304a, band: 0xf23a3a, under: 0xfff3dc, print: 0xf2551d, dress: 0x2fa8a0, side: 0xfff3dc, checks: 0xffd42e, socks: 0xfffaf0, lines: 0xfff3dc, hatband: 0xf23a3a, buttons: 0xfff3dc, laces: 0xfff3dc },   // stripe: a top's details. extra: hats and bags. letter: the one on a hat, and letterEdge, initialEdge: the outlines of that one and of a sweater's. band: hair ties. lens: tinted glasses. under: the shirt under an open top, and print: the design on it. side: a stripe down the legs
 };
 export const HER_LOOK = {
   body: 'female', brows: 'natural', head: 'oval', hair: 'pigtails', eyes: 'round', nose: 'button', beard: 'none', glasses: 'none', face: 'smile', piercings: ['hoops'], accessories: [], top: 'tee', logo: 'star', bottom: 'pants', footwear: 'sneakers', hat: 'none',
@@ -497,13 +497,23 @@ export const FACES = {
   angry: { name: 'Angry', brow: .52, lift: [-.018, -.018], mouth: () => [[frown(.085, 1.3, 0, .076), INK]] },
   bored: { name: 'Bored', brow: .02, lift: [-.014, -.014], mouth: () => [[strand([[-.056, .058, .186], [0, .06, .196], [.056, .058, .186]], [.009, .011, .009]), INK]] },
 };
-// tall, wide: the eyes' size. lid: how much of the eye the eyelid covers, 0 to 1.
+// tall, wide: the eyes' size. lid: how much of the eye the eyelid covers, 0 to 1. tilt: how far the outer corners are turned up, or down if it's below 0. point: how pointed the corners are, 0 to 1. iris: the size of the coloured part
 export const EYES = {
   easy: { name: 'Relaxed', tall: .88, wide: 1, lid: .34 },
   round: { name: 'Round', tall: 1, wide: 1, lid: 0 },
   sleepy: { name: 'Sleepy', tall: .85, wide: 1, lid: .56 },
   narrow: { name: 'Narrow', tall: .56, wide: 1.15, lid: .2 },
+  almond: { name: 'Almond', tall: .8, wide: 1.24, lid: .2, tilt: .24, point: .62 },
+  droopy: { name: 'Droopy', tall: .86, wide: 1.16, lid: .36, tilt: -.34, point: .25 },
+  big: { name: 'Big', tall: 1.24, wide: 1.24, lid: 0, iris: .8 },
 };
+// A nose in one piece with its bridge, smoothly through these rings, from the bottom up. drop: how much lower its tip is than where it meets the face
+function bridged(rings, drop) {
+  const a = new THREE.CatmullRomCurve3(rings.map(([y, x, z]) => new THREE.Vector3(y, x, z))), b = new THREE.CatmullRomCurve3(rings.map(([y, , , c]) => new THREE.Vector3(y, c, 0))), N = 18;
+  const g = loft(Array.from({ length: N + 1 }, (_, i) => { const p = a.getPoint(i / N); return [p.x, Math.max(.004, p.y), Math.max(.004, p.z), b.getPoint(i / N).y]; }), 20), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - drop * THREE.MathUtils.clamp((p.getZ(i) - .2) / .07, 0, 1) * THREE.MathUtils.smoothstep(-p.getY(i), -.23, -.15));
+  g.computeVertexNormals(); return g;
+}
 // under: where a ring through the nose hangs from, as height and forward
 export const NOSES = {
   round: { name: 'Round', under: [.118, .25], build: () => [blob(0, .15, .225, .043, .038, .045)] },
@@ -512,6 +522,9 @@ export const NOSES = {
   wide: { name: 'Wide', under: [.116, .235], build: () => [blob(0, .15, .216, .042, .036, .042), blob(-.044, .14, .206, .034, .026, .03), blob(.044, .14, .206, .034, .026, .03)] },
   long: { name: 'Long', under: [.112, .29], build: () => [loft([[-.03, .034, .03], [.0, .038, .034], [.09, .024, .022], [.12, .012, .012]]).rotateX(-.55).translate(0, .148, .262), blob(0, .142, .268, .042, .034, .042)] },
   pointy: { name: 'Pointy', under: [.13, .235], build: () => [new THREE.ConeGeometry(.04, .14, 12).rotateX(Math.PI / 2 + .12).translate(0, .15, .252)] },
+  hooked: { name: 'Hooked', under: [.108, .25], build: () => [bridged([[.12, .01, .014, .236], [.127, .029, .038, .226], [.144, .041, .055, .213], [.168, .033, .063, .213], [.198, .027, .066, .21], [.226, .022, .048, .202], [.262, .012, .016, .19]], .022)] },
+  upturned: { name: 'Upturned', under: [.136, .236], build: () => [bridged([[.122, .01, .014, .212], [.128, .03, .036, .208], [.146, .038, .056, .206], [.168, .031, .056, .206], [.19, .02, .032, .2], [.235, .011, .015, .19]], -.036)] },
+  straight: { name: 'Straight', under: [.106, .244], build: () => [bridged([[.108, .012, .016, .224], [.114, .038, .04, .216], [.134, .049, .054, .21], [.158, .036, .05, .209], [.2, .025, .036, .202], [.24, .021, .024, .196], [.27, .012, .012, .188]], .004)] },
 };
 const ear = (s) => blob(s * .215, .17, -.01, .035, .055, .045), LOBE = [.226, .122, .012];   // LOBE: where an earring goes, as sideways, height and forward
 
@@ -1101,6 +1114,21 @@ for (const id of ['shirt', 'pinstripe', 'plaid', 'button']) {
 export const fastened = (top, how) => { const ways = Object.values(top.opens || { Closed: false }); return ways.includes(how) ? how : how === 'all' && ways.length > 1; }, undone = (top, how) => !!top.undone && fastened(top, how) === Object.values(top.opens).at(-1);
 // A skirt down to her ankles (its cloth is `gown`), plain or with stripes round it
 const ANKLE_LONG = { only: 'female', short: true, skirt: true, long: true, thigh: (C) => [[loft(bare(true)), C.skin]], shin: (C) => [[loft(calf(true)), C.skin], sock(C, true, -.13)] };
+// Cloth for dress pants: a loft in the pants' colour, or in plaid, which runs on from one piece of them to the next. down: how high the loft's joint is over the hips. around: how often the plaid goes round it.
+// crease: pressed in, in front and behind, as a ridge with a thin line down it
+function trouser(C, rings, { down = 0, around = 5, crease = true, plaid }) {
+  const TALL = .125, TURN = Math.PI * 2, thin = .035, rows = plaid ? checks(-TALL * 7, TALL * 2, TALL) : [], all = plaid ? cut(rings, rows.map(([y]) => y - down)) : rings;
+  let cols = plaid ? Array.from({ length: around }, (_, n) => CHECK.map(([f, kind]) => [(n + f) / around * TURN, kind])).flat() : Array.from({ length: 24 }, (_, i) => [i / 24 * TURN, 0]);
+  if (crease) for (const m of [TURN / 4, TURN * 3 / 4]) { const kind = cols.filter(([a]) => a <= m).at(-1)[1], after = cols.filter(([a]) => a <= m + thin).at(-1)[1]; cols = [...cols.filter(([a]) => Math.abs(a - m) > thin + .012), [m - thin, kind, true], [m + thin, after]].sort((a, b) => a[0] - b[0]); }
+  const N = cols.length, g = loft(all, N), p = g.attributes.position, hues = plaid && { stripe: C.side, line: C.checks, mix: new THREE.Color(C.pants).lerp(new THREE.Color(C.side), .5).getHex() };
+  all.forEach(([y, rx, rz = rx, cz = 0], i) => cols.forEach(([a], j) => { const near = crease ? Math.min(Math.abs(a - TURN / 4), Math.abs(a - TURN * 3 / 4)) : 1, out = near < thin + .01 ? 1 + .07 * THREE.MathUtils.smoothstep(-y - down, .05, .16) : 1; p.setX(i * N + j, rx * Math.cos(a)); p.setZ(i * N + j, cz + rz * Math.sin(a) * out); }));
+  g.computeVertexNormals();
+  return [g, (x, y, z, n) => { const row = Math.floor(n / 2 / N), [, kind, line] = cols[Math.floor(n / 2) % N]; if (row >= all.length - 1) return C.pants; let hex = C.pants; if (plaid) { const h = (all[row][0] + all[row + 1][0]) / 2 + down; let k = 0; while (k < rows.length - 1 && rows[k + 1][0] <= h) k++; hex = hues[meeting(rows[k][1], kind)] ?? C.pants; } return line ? darker(hex, .7) : hex; }];
+}
+// Dress pants: trim and straight, pressed, and with a hem that just rests on the shoes
+const dressy = (plaid) => ({ pressed: { plaid },
+  thigh: (C, her) => [trouser(C, her ? [[-.41, .08, .084], [-.36, .085, .09], [-.2, .097, .103], [-.12, .093, .097], [-.04, .073, .077], [.03, .043, .048]] : [[-.41, .099, .104], [-.36, .105, .11], [-.2, .115, .119], [-.12, .102, .106], [-.04, .076, .08], [.03, .045, .05]], { plaid })],
+  shin: (C, her) => { const k = her ? .8 : 1, [g, dye] = trouser(C, [[-.379, .1, .11], [-.372, .118, .13, .004], [-.34, .117, .128, .003], [-.25, .109, .117], [-.15, .104, .11], [-.02, .104, .109], [.05, .096, .1]].map(([y, x, z, c = 0]) => [y, x * k, z * (her && y < -.2 ? .88 : k), c + (her && y < -.2 ? .006 : 0)]), { down: -THIGH, plaid }); return [[cuff(g), dye]]; } });
 export const BOTTOMS = {
 
   pants: { name: 'Baggy Pants', hers: 'Bellbottoms' },
@@ -1110,6 +1138,13 @@ export const BOTTOMS = {
   jeans: { name: 'Rolled Jeans', rolled: true,
     thigh: (C, her) => [[loft(her ? [[-.41, .074, .078], [-.36, .078, .083], [-.2, .092, .098], [-.12, .091, .095], [-.04, .073, .077], [.03, .043, .048]] : [[-.41, .095, .1], [-.36, .1, .106], [-.2, .11, .114], [-.12, .1, .104], [-.04, .076, .08], [.03, .045, .05]]), C.pants]],
     shin: (C, her) => { const k = her ? .8 : 1; return [[loft([[-.27, .088 * k, .092 * k], [-.15, .092 * k, .097 * k], [-.02, .097 * k, .102 * k], [.05, .088 * k, .094 * k]]), C.pants], [loft([[-.309, .096 * k, .1 * k], [-.306, .1055 * k, .1095 * k], [-.232, .1035 * k, .1075 * k], [-.229, .094 * k, .098 * k]], 24), new THREE.Color(C.pants).lerp(new THREE.Color(WHITE), .45).getHex()], sock(C, her, -.29)]; } },
+  // the straight-leg pants in denim, as wide as those, bunched up over a deep turn-up
+  cuffed: { name: 'Cuffed Jeans', rolled: true,
+    thigh: (C, her) => BOTTOMS.straight.thigh(C, her),
+    shin: (C, her) => { const k = her ? .83 : 1, size = (rings) => rings.map(([y, x, z, c = 0]) => [y, x * k, z * k, c]); return [[loft(size([[-.262, .112, .119], [-.246, .14, .15, .005], [-.222, .142, .152, .006], [-.2, .112, .118, .002], [-.18, .133, .142, .005], [-.158, .131, .139, .004], [-.136, .109, .115], [-.112, .121, .127, .002], [-.08, .117, .122], [-.02, .117, .122], [.05, .105, .11]]), 28), C.pants],
+      [loft(size([[-.326, .13, .139], [-.322, .147, .157], [-.249, .145, .155], [-.243, .122, .13]]), 28), new THREE.Color(C.pants).lerp(new THREE.Color(WHITE), .45).getHex()], sock(C, her, -.28)]; } },
+  dress: { name: 'Dress Pants', ...dressy(false) },
+  dressPlaid: { name: 'Plaid Dress Pants', side: 'Plaid', ...dressy(true) },
   // as baggy as his own, with a big pocket on the outside of each leg
   cargo: { name: 'Cargo Pants',
     thigh: (C, her, s) => { const k = her ? .84 : 1; return [[loft([[-.41, .124 * k, .128 * k], [-.36, .13 * k, .134 * k], [-.2, .126 * k, .13 * k], [-.12, .104 * k, .108 * k], [-.04, .076, .08], [.03, .044, .049]], 20), C.pants], [pad(.036, .076, .076).translate(s * .134 * k, -.288, .004), darker(C.pants, .92), .9], [pad(.042, .024, .083).translate(s * .136 * k, -.222, .004), darker(C.pants, .78), .9], [blob(s * (.136 * k + .041), -.23, .004, .007, .011, .011), darker(C.pants, .4), .2]]; },
@@ -1241,20 +1276,21 @@ function build(root, look) {
   const hips = joint(root, 0, THIGH + SHIN + ANKLE, 0);
   hips.rotation.order = 'YXZ';
   const finer = (rings) => rings.flatMap((a, i) => i ? [.25, .5, .75, 1].map((k) => a.map((v, n) => rings[i - 1][n] * (1 - k) + v * k)) : [a]);
-  hips.add(part([[loft(her ? [[-.13, .1, .095], [-.06, .155, .124], [.05, .15, .122], [.07, .14, .114]] : [[-.13, .12, .11], [-.06, .18, .14], [.08, .18, .14]]), C.pants]], true, 0));
+  const plaidded = bottom.pressed?.plaid && { plaid: true, around: 8, crease: false }, waist = her ? [[-.13, .1, .095], [-.06, .155, .124], [.05, .15, .122], [.07, .14, .114]] : [[-.13, .12, .11], [-.06, .18, .14], [.08, .18, .14]];
+  hips.add(part([plaidded ? trouser(C, waist, plaidded) : [loft(waist), C.pants]], true, 0));
   // the seat of her jeans: one soft shape, rounded behind with a shallow fold down the middle. It's all at the back, and nowhere wider than her hips
   const seat = () => {
-    const S = THREE.MathUtils.smoothstep, g = loft(finer([[-.185, .12, .05], [-.172, .146, .09], [-.145, .161, .121], [-.11, .165, .139], [-.07, .161, .144], [-.02, .154, .135], [.05, .147, .119]]), 64), p = g.attributes.position;
+    const S = THREE.MathUtils.smoothstep, shape = finer([[-.185, .12, .05], [-.172, .146, .09], [-.145, .161, .121], [-.11, .165, .139], [-.07, .161, .144], [-.02, .154, .135], [.05, .147, .119]]), [g, dye] = plaidded ? trouser(C, shape, plaidded) : [loft(shape, 64), C.pants], p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (z >= 0) { p.setZ(i, 0); continue; }
       const off = Math.min(1.3, Math.abs(Math.abs(x) - .082) / .082), fold = Math.exp(-((x / .032) ** 2)) * S(-y, -.01, .09), under = .062 * S(-y, .06, .18) * off * off;   // each side curves in underneath
       p.setXYZ(i, x, y + under, z * (1 - .16 * fold) * (1 + .1 * Math.min(1, (x / .11) ** 2)));   // (fuller towards the sides than a plain oval, so it's one broad curve)
     }
-    g.computeVertexNormals(); return g;
+    g.computeVertexNormals(); return [g, dye];
   };
   const skirt = bottom.skirt && !top.dress && (bottom.long ? gown(C.pants, .02, bottom.side && C.side) : cloth(loft([[-.275, .225, .215], [-.262, .238, .226], [-.2, .214, .2], [-.12, .187, .174], [-.05, .168, .155], [.02, .154, .138], [.07, .143, .118]], 28), (x, y, z, n) => bottom.pleats && Math.floor(n / 2) % 2 ? darker(C.pants, .8) : C.pants, .02));
   if (skirt) hips.add(skirt.mesh);
-  if (her && !bottom.skirt) hips.add(part([[seat(), C.pants]], true, 0, (y) => THREE.MathUtils.smoothstep(-y, -.04, .02) * (1 - .7 * THREE.MathUtils.smoothstep(-y, .1, .15))));
+  if (her && !bottom.skirt) hips.add(part([seat()], true, 0, (y) => THREE.MathUtils.smoothstep(-y, -.04, .02) * (1 - .7 * THREE.MathUtils.smoothstep(-y, .1, .15))));
 
   // his t-shirt, a size too big, and hers, fitted and only down to the waist, each with one of the LOGOS on it
   const RIM = .01;   // how far down from its top an open shirt is skin in front, or the edge of its cloth shows as a line across the neck
@@ -1317,12 +1353,14 @@ function build(root, look) {
   const [lx, ly, lz] = place(...LOBE), earrings = wears(true).map((g) => { g.computeBoundingBox(); const s = Math.sign(g.boundingBox.min.x + g.boundingBox.max.x); return [g.translate(s * (lx - LOBE[0] - (style.long ? .038 : 0)), ly - LOBE[1], lz - LOBE[2]), her ? C.earrings : C.metal]; });
   if (earrings.length) head.add(part(earrings));   // moved to where the ears are, but not bent
   const frames = of(GLASSES, 'glasses'); if (frames.w) head.add(part(spectacles(frames, C.frames, place(.082, .235, .183), place(...(style.long ? [.15, .235, .06] : [.226, .235, -.02])), shaded(look) ? C.lens : undefined), true, .19, () => .36));
+  // an eye's shape: drawn in towards its corners, and turned
+  const pinch = (x, y) => y * (1 - (eye.point || 0) * Math.min(1, (x / (.056 * eye.wide)) ** 2)), shaped = (g, s) => { if (eye.point) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, pinch(p.getX(i), p.getY(i))); } return eye.tilt ? g.rotateZ(s * eye.tilt) : g; }, iris = eye.iris || 1;
   const eyes = [-1, 1].map((s) => joint(head, ...place(s * .082, .235, .183),
-    part([[blob(0, 0, 0, .056 * eye.wide, .072 * eye.tall, .03), WHITE]]),
-    part([[blob(-s * .012, -.006, .026, .031, Math.min(.041, .062 * eye.tall), .01), C.eyes], [blob(-s * .012, -.006, .032, .016, Math.min(.024, .042 * eye.tall), .008), INK]], false),
-    ...(her ? [part([[.03, .5], [.054, .95]].map(([y, a]) => [blob(s * (y < .04 ? .062 : .047) * eye.wide, y * eye.tall, .012, .021, .0065, .008, s * a), INK]), false)] : []),   // lashes
+    part([[shaped(blob(0, 0, 0, .056 * eye.wide, .072 * eye.tall, .03), s), WHITE]]),
+    part([[blob(-s * .012, -.006, .026, .031 * iris, Math.min(.041, .062 * eye.tall) * iris, .01), C.eyes], [blob(-s * .012, -.006, .032, .016 * iris, Math.min(.024, .042 * eye.tall) * iris, .008), INK]], false),
+    ...(her ? [part([[.03, .5], [.054, .95]].map(([y, a]) => { const x = (y < .04 ? .062 : .047) * eye.wide, g = blob(s * x, pinch(x, y * eye.tall), .012, .021, .0065, .008, s * a); return [eye.tilt ? g.rotateZ(s * eye.tilt) : g, INK]; }), false)] : []),   // lashes
     // the eyelid lies flat over the top of the eye, no bigger than the eye itself
-    ...(eye.lid ? [part([[new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, Math.acos(1 - 2 * eye.lid)).scale(.058 * eye.wide, .074 * eye.tall, .044), C.skin]])] : [])));
+    ...(eye.lid ? [part([[shaped(new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, Math.acos(1 - 2 * eye.lid)).scale(.058 * eye.wide, .074 * eye.tall, .044), s), C.skin]])] : [])));
   const brows = [-1, 1].map((s) => joint(head, ...place(s * .085, worn.includes('cap') ? .313 : .335, .198), part(her ? of(BROWS, 'brows').build(s).map((g) => [g.rotateZ(s * face.brow), C.hair]) : [[blob(0, 0, 0, .052, .015, .018, s * face.brow), C.hair]], false)));
 
   brows.forEach((b, i) => { b.userData.y = b.position.y + (face.lift ? face.lift[i] * (worn.includes('cap') ? .3 : 1) : 0); });   // (kept below a cap's bill)

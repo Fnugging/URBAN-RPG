@@ -9,10 +9,10 @@ import { glyphs } from './shapes.js';
 const C = { ink: '#1a1024', ground: '#d8ab7c', road: '#53467c', dash: '#ffc24d', walk: '#a9b4dc', wall: '#a03a3c', subway: '#35c46a', plate: '#006446', letters: '#ffe9bd', brick: '#c65a34' };
 const ROOFS = { brownstone: '#b8433a', brownstoneMirrored: '#b8433a', roundBrownstone: '#8a5a40', roundBrownstoneMirrored: '#8a5a40', yellowBrownstone: '#e2c67e', yellowBrownstoneMirrored: '#e2c67e', townhouse: '#d0744c', townhouseMirrored: '#d0744c', rowhouse: '#e0383e',   // much the colour each building looks in the dusk light
   clapboard: '#4c7296', walkup: '#a33434', tenement: '#c9503c', redcorner: '#a8283a', pharmacy: '#b8383a', greentrim: '#e6dcc0', reddoor: '#96423a', creamcorner: '#d8c4a0', grandflats: '#b0303c', tanloft: '#b8834e', balconyflats: '#b84a3c', orangeflats: '#d86a3c', redflats: '#c03a38', cornerflats: '#b03a3c', loft: { 1: '#b8443a', 2: '#ead9c0' }, shopflats: { 1: '#c4553c', 2: '#dd9a5c', 3: '#7c3a40' } };
-// What a place is called when it's pointed at, and its kind, which picks the colors (.sm-tip in phone.css): food, goods (clothes and furniture), station, or none of those.
-// A building with two businesses has the one on its left first, and each half says its own; `seed` decides which those are. A building that isn't here has no business, and says nothing.
-const PLACES = { walkup: [['Bodega', 'food']], tenement: [['Coffee Shop', 'food']], pharmacy: [['Pharmacy']], creamcorner: [['Grocery', 'food']], cornerflats: [['Butcher', 'food']],
-  shopflats: { 1: [['Tattoos'], ['Noodles', 'food']], 2: [['Pizza', 'food'], ['Flowers']], 3: [['Barber'], ['Records']] }, subway: [['Carp Street Uptown', 'station']], subwayPaved: [['Carp Street Downtown', 'station']], alleyWall: [['Brick wall']] };
+// What a place is called when it's pointed at, and its kind, which picks the colors (.sm-tip in phone.css): food, goods (clothes and furniture), ink (tattoos and piercings), home, station (with 'end' after it at the end of the line), or none of those.
+// A building with two businesses has the one on its left first, and each half says its own; `seed` decides which those are. A building that isn't here has no business, and says nothing, but for the player's home.
+const PLACES = { clapboard: [['HOME', 'home']], walkup: [['Bodega', 'food']], tenement: [['Coffee Shop', 'food']], pharmacy: [['Pharmacy']], creamcorner: [['Grocery', 'food']], cornerflats: [['Butcher', 'food']],
+  shopflats: { 1: [['Tattoos', 'ink'], ['Noodles', 'food']], 2: [['Pizza', 'food'], ['Flowers']], 3: [['Barber'], ['Records']] }, subway: [['Carp Street Uptown', 'station']], subwayPaved: [['Carp Street Downtown', 'station', 'end']], alleyWall: [['Brick wall']] };
 const placesOf = (o) => { const p = PLACES[o.type]; return (Array.isArray(p) ? p : p?.[o.seed]) || []; };
 const within = (p, x, z) => p.reduce((odd, [ax, az], i) => { const [bx, bz] = p[(i || p.length) - 1]; return (az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax ? !odd : odd; }, false);
 const ROAD = 4.6, MARGIN = 4, WORDS = { ST: 'STREET', PL: 'PLACE', AVE: 'AVENUE', RD: 'ROAD' };   // ROAD: half how wide a road is drawn
@@ -62,7 +62,7 @@ export function createStreetMap({ h }, items, player) {
       return { name, x: a[0] + ux * mid, z: a[1] + uz * mid, turn, long };
     });
     const spots = [...things.filter((o) => MODELS[o.type].category !== 'Buildings' && PLACES[o.type]).map((o) => ({ o, at: solidOf(MODELS[o.type], o.seed).pits?.map((b) => corners(o, b)) || part(o, () => true) })), ...buildings]
-      .flatMap(({ o, at }) => placesOf(o).map(([name, kind = ''], i, { length }) => ({ name, kind, at, half: length > 1 && corners(o, i ? [0, 99, -99, 99] : [-99, 0, -99, 99]) })));   // what can be pointed at
+      .flatMap(({ o, at }) => placesOf(o).map(([name, kind = '', end], i, { length }) => ({ name, kind, end, at, way: kind === 'station' ? Math.PI - o.yaw * Math.PI / 180 : null, half: length > 1 && corners(o, i ? [0, 99, -99, 99] : [-99, 0, -99, 99]) })));   // what can be pointed at. way: which way a station's trains go (on from the foot of its stairs), as an angle on the map
     return { roads, buildings, walks, walls, subways, labels, spots };
   }
 
@@ -79,6 +79,8 @@ export function createStreetMap({ h }, items, player) {
     const spot = e && plan && !held && px >= 0 && py >= 0 && px <= W && py <= H && plan.spots.find((s) => (!s.half || within(s.half, x, z)) && s.at.some((p) => within(p, x, z)));
     tip.hidden = !spot; if (!spot) return;
     tip.className = 'sm-tip ' + spot.kind; tip.textContent = spot.name;
+    if (spot.end) tip.append(h('i', { class: 'end' }));   // a red circle: the trains go no farther
+    else if (spot.way !== null) { const arrow = h('i'), left = Math.cos(spot.way) < -.01; arrow.innerHTML = '<svg viewBox="0 0 24 20" aria-hidden="true"><path d="M2 7h10V1l11 9-11 9v-6H2z"/></svg>'; arrow.style.transform = `rotate(${spot.way.toFixed(3)}rad)`; tip[left ? 'prepend' : 'append'](arrow); }
     const w = tip.offsetWidth, d = tip.offsetHeight, top = py - d - 10;
     tip.style.left = Math.max(6, Math.min(W - w - 6, px - w / 2)).toFixed(1) + 'px'; tip.style.top = (top < 6 ? py + 34 : top).toFixed(1) + 'px';
   }

@@ -11,7 +11,7 @@ import { LOW_PIECES } from './shopflats.js';
 
 const WALK = 2.3, RUN = 5.6, SPRINT = 8.6, BREATH = 5, REST = 4,   // seconds of sprinting, and to get his breath back
   BACKING = .65, TURN = Math.PI, RADIUS = .45,   // BACKING: how much slower he goes backwards
-  JUMP = 5.454, GRAVITY = 15, CROUCH = .1, CLIMB = 2.1;   // (a jump is 1 m high, after a tenth of a second's crouch, and he scrambles up the last step's height)
+  JUMP = 5.454, GRAVITY = 15, CROUCH = .1, GRACE = .15, CLIMB = 2.1;   // (a jump is 1 m high, after a tenth of a second's crouch, and he scrambles up the last step's height. GRACE: how long after running off an edge he can still jump, and how long before landing it can be asked for)
 
 const NEAREST = 1.4, EYES = 1.5;   // how near the camera comes before it goes in, and how high his eyes are
 const FEEL = [.07, .14, .22, .31, .41, .52, .64, .78, .92];   // how far round to either side of the camera, as angles
@@ -24,7 +24,7 @@ const LOWEST = -1.5, HIGHEST = 1.2, SKY = .6;   // how far the camera tilts, loo
 export function createPlayer(scene, camera, solids, keys) {
   const hide = new Float32Array(gone.value.length);
   const body = createCharacter(), { root, pose, setLook, cell } = body, at = { x: 0, z: 0 }, eye = new THREE.Vector3(), to = new THREE.Vector3(), eyeA = new THREE.Vector3(), eyeB = new THREE.Vector3(), slide = new THREE.Vector3(), jolt = new THREE.Vector3(), rel = new THREE.Vector3(), aside = { x: 0, z: 0 }, pivot = { x: 0, z: 0 };
-  let foot = 0, y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, vx = 0, vz = 0, landed = false, side0 = 0, climbing = false, high0 = 1;
+  let foot = 0, y = 0, rise = 0, air = false, held = false, back = false, off = 0, flung = false, left = false, right = false, auto = false, lock = false, stroll = false, slash = false, breath = BREATH, spent = false, sprint = false, facing = 0, was = 0, wind = 0, heading = 0, speed = 0, late = 0, asked = 0, vx = 0, vz = 0, landed = false, side0 = 0, climbing = false, high0 = 1;
   const view = { yaw: 0, pitch: .16, far: 5, now: 5, first: false, into: 0, follow: true, snug: 0, goal: 5, wait: 0, open: 0 };   // snug: how far it's changed to suit tight places, 0 to 1. goal: how far back it's heading. wait: how long there's been room to go further
       // follow: keeping behind him. first: looking out of his eyes. into: how far the camera has got to there, 0 to 1
     // yaw: which side of the player the camera is on
@@ -88,7 +88,7 @@ export function createPlayer(scene, camera, solids, keys) {
     show(v) { root.visible = v; unpeek(); },
     get y() { return y; },
     place(x, z, height = 0, way = Math.PI) {   // way: which way he faces
-      hangUp(); view.follow = true; gone.value.fill(0); Object.assign(at, { x, z }); high0 = height + 1; climbing = false; vx = vz = speed = rise = wind = 0; facing = heading = was = way; off = 0; back = auto = air = stroll = spent = false; breath = BREATH; Object.assign(view, { yaw: way - Math.PI, pitch: .16, now: view.far }); landed = false; },
+      hangUp(); view.follow = true; gone.value.fill(0); Object.assign(at, { x, z }); high0 = height + 1; climbing = false; vx = vz = speed = rise = wind = late = asked = 0; facing = heading = was = way; off = 0; back = auto = air = stroll = spent = false; breath = BREATH; Object.assign(view, { yaw: way - Math.PI, pitch: .16, now: view.far }); landed = false; },
     mouse(l, r) {   // which buttons are down. The right one turns him to face the way the camera looks
       if (r && !right) {
         const by = turnTo(facing, view.yaw + Math.PI), c = Math.cos(by), s = Math.sin(by);
@@ -109,7 +109,7 @@ export function createPlayer(scene, camera, solids, keys) {
     // stands still to be looked at in the character creator, and goes back to how he was after
     sit(v) {
       hangUp(); root.visible = true; unpeek();
-      vx = vz = speed = rise = wind = off = 0; gone.value.fill(0); air = auto = false; y = solids.floor(at.x, at.z, y);
+      vx = vz = speed = rise = wind = off = late = asked = 0; gone.value.fill(0); air = auto = false; y = solids.floor(at.x, at.z, y);
       if (!v) { camera.clearViewOffset(); heading = was = facing; view.yaw = facing + Math.PI; view.follow = true; view.now = Math.min(view.far, 2.4); return; }
       // the camera goes on whichever side of him is clear, from the street if it can
       side0 = [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI].find((a) => solids.clear(eye.set(at.x, y + 1.3, at.z), to.set(at.x + Math.sin(a) * 3.4, y + 1.3, at.z + Math.cos(a) * 3.4)) === 1) ?? 0;
@@ -163,8 +163,10 @@ export function createPlayer(scene, camera, solids, keys) {
       speed += (went - speed) * (1 - Math.exp(-14 * dt));
       const jump = keys.has('Space') && !call.on, ground = climbing ? y : solids.floor(at.x, at.z, air ? y : on);
       foot = ground;
-      if (!air && y > ground + .4) { air = true; rise = wind = 0; flung = true; }   // off an edge
-      if (!air && !climbing && jump && !held && !wind) wind = CROUCH;
+      asked = climbing ? 0 : jump && !held ? GRACE : Math.max(0, asked - dt); late = climbing ? 0 : Math.max(0, late - dt);
+      if (!air && y > ground + .4) { air = true; flung = true; rise = wind ? JUMP : 0; late = wind ? 0 : GRACE; wind = 0; }   // off an edge: if he was crouching to jump, he jumps now
+      if (!air && !climbing && asked && !wind) { wind = CROUCH; asked = 0; }
+      else if (air && late && asked) { rise = JUMP; late = asked = 0; }
       else if (wind && (wind = Math.max(0, wind - dt)) === 0) { air = true; rise = JUMP; flung = Math.hypot(vx, vz) > 1; }
       held = jump;
       if (air) { const above = y >= ground; rise -= GRAVITY * dt; y += rise * dt;
