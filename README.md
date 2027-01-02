@@ -46,6 +46,7 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `stock.js` and `builder.js`: make the shapes of everything in the background, nearest first, and draw far-off things more simply, so that the game starts fast
 - `balconyflats.js`: the red brick flats with black balconies at the far end of Carp Street, over two shops to walk into, empty for now, with a fire escape to climb
 - `rosewalkup.js`: the narrow rose-brown flats next to those, with a tan ground floor and a fire escape to climb
+- `maroonflats.js`: the plain red brick flats beside the gray corner building on Carp Street, with a maroon ground floor and no shop, and a fire escape to climb
 - `redwalkup.js`: the bright red flats at the end of that row, against the recycling depot, with slate-blue pillars round the door and a fire escape to climb
 - `garage.js`: the red garage where Carp Street turns uptown, with a garage door that says NO PARKING and rolls up. Inside is a warehouse with concrete pillars, which is going to be a recycling depot, empty for now
 - `tanloft.js`: the tan brick loft building behind the cream one on Carp Street, with a tall black shop front to walk into, empty for now

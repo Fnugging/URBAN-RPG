@@ -161,6 +161,7 @@ export default {"format":"urban-map","version":1,"base":"flat-v1","units":"metre
 {"type":"creamcorner","seed":1,"x":40,"z":90,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"pinkcorner","seed":1,"x":41.85,"z":57.95,"y":0,"yaw":-90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"roundcorner","seed":1,"x":43.35,"z":-26.55,"y":0,"yaw":-90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"maroonflats","seed":3,"x":43.6,"z":-15.3,"y":0,"yaw":-90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"firehouse","seed":1,"x":52.15,"z":59.95,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"subwayLot","seed":3,"x":41.3375,"z":28.98,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"subwayLotOpposite","seed":4,"x":41.3375,"z":3.42,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},

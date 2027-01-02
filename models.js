@@ -37,6 +37,7 @@ import { tanloftGeometry, tanloftSolid, TANLOFT_WIDTH } from './tanloft.js';
 import { balconyflatsGeometry, balconyflatsSolid, BALCONYFLATS_WIDTH } from './balconyflats.js';
 import { orangeflatsGeometry, orangeflatsSolid, redflatsGeometry, redflatsSolid, ARCHFLATS_WIDTH } from './archflats.js';
 import { rosewalkupGeometry, rosewalkupSolid, ROSEWALKUP_WIDTH } from './rosewalkup.js';
+import { maroonflatsGeometry, maroonflatsSolid, MAROONFLATS_WIDTH } from './maroonflats.js';
 import { redwalkupGeometry, redwalkupSolid, REDWALKUP_WIDTH } from './redwalkup.js';
 import { firehouseGeometry, firehouseSolid, FIREHOUSE_WIDTH } from './firehouse.js';
 import { shutterOf, whiteflatsGeometry, whiteflatsSolid, brickflatsGeometry, brickflatsSolid, WHITEFLATS_WIDTH, BRICKFLATS_WIDTH } from './shutterflats.js';
@@ -85,6 +86,7 @@ export const MODELS = {
   balconyflats: { name: 'Balcony flats', category: 'Buildings', search: 'apartment row shops store red brick black balcony awning fire escape cornice wide', rooted: true, row: BALCONYFLATS_WIDTH, solid: balconyflatsSolid, build: balconyflatsGeometry },
   tanloft: { name: 'Tan loft building', category: 'Buildings', search: 'apartment row shop store workshop tan brown brick black iron storefront arched', rooted: true, row: TANLOFT_WIDTH, solid: tanloftSolid, build: tanloftGeometry },
   rosewalkup: { name: 'Rose walk-up', category: 'Buildings', search: 'apartment row narrow brown red brick tan painted ground floor black fire escape cornice tile bands', rooted: true, row: ROSEWALKUP_WIDTH, solid: rosewalkupSolid, build: rosewalkupGeometry },
+  maroonflats: { name: 'Maroon-bottomed flats', category: 'Buildings', search: 'apartment row plain red brick gray arched windows black cornice fire escape awning door', rooted: true, row: MAROONFLATS_WIDTH, solid: maroonflatsSolid, build: maroonflatsGeometry },
   redwalkup: { name: 'Red walk-up', category: 'Buildings', search: 'apartment row narrow bright red brick slate blue pillars double doors gable black fire escape cornice', rooted: true, row: REDWALKUP_WIDTH, solid: redwalkupSolid, build: redwalkupGeometry },
   firehouse: { name: 'Old firehouse', category: 'Buildings', search: 'apartment row shop store engine red painted brick green cornice attic dormers awning', rooted: true, row: FIREHOUSE_WIDTH, solid: firehouseSolid, build: firehouseGeometry },
   whiteflats: { name: 'Shutter flats, white', category: 'Buildings', search: 'apartment row shop store white plaster red cornice sign green fire escape roller shutter', rooted: true, row: WHITEFLATS_WIDTH, join: { brickflats: [[-(WHITEFLATS_WIDTH + BRICKFLATS_WIDTH) / 2, 0]] }, solid: whiteflatsSolid, build: whiteflatsGeometry, shutter: shutterOf('white') },
