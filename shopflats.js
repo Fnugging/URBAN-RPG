@@ -324,7 +324,7 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
     b(shop.woodLight, SPLIT - .08, W, .52, .62, -.1, .16, .025); b(shop.wood, SPLIT, W, 2.12, 2.2, -.06, .06, 0); b(shop.wood, (I0 + I1) / 2 - .03, (I0 + I1) / 2 + .03, 2.2, HEAD, -.06, .05, 0);
     interior(shop, d);
     // its door
-    b(shop.wood, -W, SPLIT, DEEP, .03, R, .12, .015); b(shop.wood, -W, SPLIT, 2.2, HEAD, R, .05, .02); b(shop.wood, -W, -W + .12, DEEP, HEAD, R, .1, .025); lit(4.5, () => b(C.gold, -W + .2, SPLIT - .14, 2.28, HEAD - .06, .05, .065, .015));
+    b(shop.wood, -W, SPLIT, DEEP, .03, R, .12, .015); b(shop.wood, -W, SPLIT, 2.2, 2.28, R, .05, .012); b(shop.wood, -W, SPLIT, HEAD - .06, HEAD, R, .05, .012); b(shop.wood, -W, -W + .12, DEEP, HEAD, R, .1, .025);
     // its sign, on a board or on its awning
     if (shop.awning) {
       const [dark, light] = shop.awning, y0 = 3.3, y1 = 2.86, y2 = 2.38, O = OUT;

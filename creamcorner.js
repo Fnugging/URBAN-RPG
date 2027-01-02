@@ -122,7 +122,7 @@ export function creamcornerGeometry({ seed = 1 } = {}) {
     const bay = (m, p, q, n) => { box(m, C.shop, p, q, DEEP, .5, -T, .05, .02); for (let i = 0; i < n; i++) { const w = (q - p) / n; box(m, C.shopLight, p + i * w + .1, p + (i + 1) * w - .1, .12, .4, .05, .08, .012); } box(m, C.metal, p, q, .5, .57, -T, .1, .02); box(m, C.metal, p, q, 2.2, 2.26, -.1, .06, 0); for (let i = 1; i < n; i++) { const x = p + (q - p) * i / n; box(m, C.metal, x - .03, x + .03, .5, H, -.1, .07, 0); } };
     box(null, C.shop, L, HALF, H, LOW, F - T, F, 0); box(null, C.shop, SHOP.right + .02, HALF, H, LOW, BLACK[1], F, 0);   // over them
     post(front, L + .13); bay(front, L + .24, a - .22, 3); post(front, a - .11); post(front, b + .11); bay(front, b + .22, SPLIT - .11, 2); post(front, SPLIT);
-    box(front, C.shop, a - .02, b + .02, DOOR.h, DOOR.h + .1, -T, .06, .015); lit(4.5, () => box(front, C.cream, a, b, DOOR.h + .1, H, -.12, -.06, 0)); box(front, C.shopLight, a, b, -.4, .04, -T, .25, .02);
+    box(front, C.shop, a - .02, b + .02, DOOR.h, DOOR.h + .1, -T, .06, .015); box(front, C.shopLight, a, b, -.4, .04, -T, .25, .02);
     // a rolled-down shutter from p to q along the wall
     const shutter = (m, p, q) => {
       box(m, C.shutter, p, q, DEEP, H, -T + .02, .04, .02); for (let y = .1; y < H - .35; y += .17) box(m, C.shutterDark, p, q, y, y + .035, .04, .052, 0);

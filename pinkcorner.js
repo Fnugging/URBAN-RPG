@@ -130,7 +130,7 @@ export function pinkcornerGeometry({ seed = 1 } = {}) {
     // the corner: the door across it between two narrow windows
     storey(C.step, [[HALF - CUT, F], [HALF, F], [HALF, F - CUT]], -.4, .035); storey(C.shopLight, [[HALF - CUT, F - T], [IN, F - CUT], [IN, F - T]], H - .02, H + .04);
     const e = DOOR.w / 2; for (const d of [-1, 1]) { const [p, q] = d < 0 ? [-LONGWISE, -e] : [e, LONGWISE]; box(slant, C.shop, p, q, DEEP, .32, -T, .04, .015); box(slant, C.shopLight, p, q, .32, .39, -T, .08, .015); for (const x of [p + .05, q - .05]) box(slant, C.shop, x - .05, x + .05, .3, H, -T, .05, .012); }
-    box(slant, C.shop, -LONGWISE, LONGWISE, H - .09, H + .02, -T, .05, .01); box(slant, C.shop, -e, e, DOOR.h, DOOR.h + .09, -T, .05, .012); lit(4.5, () => box(slant, C.lamp, -e + .02, e - .02, DOOR.h + .09, H - .09, -.12, -.06, 0));
+    box(slant, C.shop, -LONGWISE, LONGWISE, H - .09, H + .02, -T, .05, .01); box(slant, C.shop, -e, e, DOOR.h, DOOR.h + .09, -T, .05, .012);
     lit(4.5, () => add(new THREE.CylinderGeometry(.13, .13, .05, 10).translate(SLANT.x + .32, H - .03, SLANT.z + .32), C.lamp));
   }
 

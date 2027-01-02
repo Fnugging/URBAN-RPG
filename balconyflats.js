@@ -128,7 +128,7 @@ export function balconyflatsGeometry({ seed = 1 } = {}) {
       box(front, C.blackLight, p, q, .5, .58, -T, .11, .02); box(front, C.black, p, q, 2.18, 2.24, -.1, .06, .008); for (let i = 1; i < m; i++) { const x = p + (q - p) * i / m; box(front, C.black, x - .04, x + .04, .5, H, -.1, .07, .01); }
     }
     for (const x of [A + .12, a - .1, b + .1, B - .12]) post(x);
-    box(front, C.black, a - .02, b + .02, DOORWAY.h, DOORWAY.h + .1, -T, .06, .015); lit(4.5, () => box(front, C.lamp, a, b, DOORWAY.h + .1, H, -.12, -.06, 0)); box(front, C.step, a, b, -.4, .04, -T, .25, .02);
+    box(front, C.black, a - .02, b + .02, DOORWAY.h, DOORWAY.h + .1, -T, .06, .015); box(front, C.step, a, b, -.4, .04, -T, .25, .02);
     // the board over it, with nothing on it yet
     if (n) { box(front, C.blackDark, A + .06, B - .02, H + .1, LOW - .26, 0, .42, .035); box(front, C.hem, A + .2, B - .16, H + .2, H + .235, .42, .44, 0); box(front, C.hem, A + .2, B - .16, LOW - .4, LOW - .365, .42, .44, 0); }
     else { box(front, C.blackLight, A + .06, B - .06, H + .14, LOW - .28, 0, .1, .025); box(front, C.black, A + .18, B - .18, H + .24, LOW - .38, .1, .13, .012); }

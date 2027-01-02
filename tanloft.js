@@ -95,8 +95,8 @@ export function tanloftGeometry({ seed = 1 } = {}) {
     // iron columns, on feet, with rivets up them
     for (const x of [-EDGE + .08, P0, P1, EDGE - .08]) { box(front, C.black, x - .09, x + .09, DEEP, H + .04, -T, .13, .025); box(front, C.blackLight, x - .13, x + .13, DEEP, .3, -.1, .19, .025); box(front, C.blackLight, x - .13, x + .13, H - .16, H + .02, -.05, .18, .02); for (let y = .55; y < H - .3; y += .42) box(front, C.blackLight, x - .025, x + .025, y, y + .05, .13, .15, 0); }
     // the bar across, and the small windows over it, each in two
-    for (const [p, q, open] of [[-EDGE + .17, P0 - .09, true], [P0 + .09, P1 - .09], [P1 + .09, EDGE - .17, true]]) {
-      box(front, C.black, p, q, BAR, BAR + .16, -T, .1, .02); if (!open) { box(front, C.black, p, q, BAR + .16, H, -T, -.12, 0); lit(4.5, () => box(front, C.lamp, p + .08, q - .08, BAR + .24, H - .08, -.12, -.08, 0)); }
+    for (const [p, q] of [[-EDGE + .17, P0 - .09], [P0 + .09, P1 - .09], [P1 + .09, EDGE - .17]]) {
+      box(front, C.black, p, q, BAR, BAR + .16, -T, .1, .02);
       box(front, C.black, (p + q) / 2 - .035, (p + q) / 2 + .035, BAR + .14, H, -.12, .05, .01);
     }
     // the glass door, between two narrow panels
@@ -114,7 +114,7 @@ export function tanloftGeometry({ seed = 1 } = {}) {
       const wall = (hex, y0, y1, z0, z1, o) => inside(hex, d < 0 ? X0 - .02 : X1 - o, d < 0 ? X0 + o : X1 + .02, y0, y1, z0, z1);
       wall(0xb8724a, 0, Y, Z0, Z1, 0); wall(0x54304a, 0, .16, Z0, Z1, .03); for (let i = 0; i < 46; i++) { const y = .3 + Math.floor(rand() * 16) * .21, z = Z0 + .2 + rand() * (Z1 - Z0 - .9); wall([0xd08a5a, 0x9a5a3e, 0xdca070][i % 3], y, y + .165, z, z + .44, .012); }
     }
-    inside(C.black, X0, X1, H, Y, Z1 - .012, Z1); for (const [p, q, y] of [[X0, P0, .72], [P0, a, BAR + .1], [b, P1, BAR + .1], [P1, X1, .72]]) inside(C.black, p, q, 0, y, Z1 - .012, Z1); inside(C.black, P0, P1, BAR + .02, H, Z1 - .012, Z1);
+    inside(C.black, X0, X1, H, Y, Z1 - .012, Z1); for (const [p, q, y] of [[X0, P0, .72], [P0, a, BAR + .1], [b, P1, BAR + .1], [P1, X1, .72]]) inside(C.black, p, q, 0, y, Z1 - .012, Z1);
     for (const z of [-1.6, 1.4]) { inside(C.black, X0, X1, Y - .24, Y, z - .09, z + .09, -.02); }   // iron beams
     for (const x of [-1.7, 1.7]) for (const z of [-2.4, .1, 2.7]) { box(null, INK, x - .012, x + .012, 2.96, Y, z - .012, z + .012, 0); kit.light = 3.5; add(new THREE.CylinderGeometry(.08, .32, .22, 10).translate(x, 2.88, z), C.black, null, -.02); kit.light = 4.5; ball(null, C.yellow, x, 2.77, z, .115, 0); kit.light = 0; }
   }

@@ -138,7 +138,7 @@ function geometry(seed, shops) {
       if (n) { pier(x0 - .02, a); pier(b, p); } else { pier(q, a); pier(b, x1 + .02); }
       box(front, wood, p, q, DEEP, .55, -T, .02, .015); box(front, light, p, q, .55, .64, -T, .12, .02); for (const [u, v, y0, y1] of [[p, p + .07, .64, H], [q - .07, q, .64, H], [p, q, H - .08, H]]) box(front, wood, u, v, y0, y1, -.14, .05, .01);
       for (let i = 1; i < across; i++) { const x = p + (q - p) * i / across; box(front, wood, x - .025, x + .025, .64, H, -.12, .03, .006); } for (let i = 1; i < high; i++) { const y = .64 + (H - .64) * i / high; box(front, wood, p, q, y - .025, y + .025, -.12, .03, .006); }
-      box(front, wood, a, b, DOORWAY.h, DOORWAY.h + .09, -T, .04, .012); lit(4.5, () => box(front, C.lamp, a, b, DOORWAY.h + .09, H, -.12, -.06, 0)); box(front, C.step, a, b, -.4, .04, -T, .22, .02);
+      box(front, wood, a, b, DOORWAY.h, DOORWAY.h + .09, -T, .04, .012); box(front, C.step, a, b, -.4, .04, -T, .22, .02);
 
       // inside: one empty room
       const inside = (hex, u, v, y0, y1, z0, z1, ink = 0, kind = 3.5) => { kit.light = kind; box(null, hex, u, v, y0, y1, z0, z1, ink); kit.light = 0; }, Z0 = BACKWALL, Z1 = F - T, Y = CEIL, [plaster, low, rail, plank, plankDark] = room;

@@ -126,7 +126,7 @@ function geometry(seed, k) {
   }
   {   // the shop's window and door
     for (const [c, d] of [[p, a], [b, q]]) if (d - c > .1) { box(front, k.post, c, d, DEEP, .5, -T, .03, .015); box(front, k.trimLight, c, d, .5, .58, -T, .09, .015); box(front, C.black, c, d, HEAD - .08, HEAD, -.14, .04, .01); for (const x of [c + .035, d - .035, ...(d - c > 1.3 ? [(c + d) / 2] : [])]) box(front, C.black, x - .035, x + .035, .58, HEAD, -.13, .04, .008); }
-    box(front, C.black, a, b, H, H + .09, -T, .05, .012); lit(4.5, () => box(front, C.lamp, a, b, H + .09, HEAD, -.12, -.06, 0)); box(front, C.step, a, b, -.4, .04, -T, .22, .02);
+    box(front, C.black, a, b, H, H + .09, -T, .05, .012); box(front, C.step, a, b, -.4, .04, -T, .22, .02);
     // the big window: a panel under it, panes in a steel frame with a shine on each, and a board over it
     box(front, k.post, u, v, DEEP, SILL - .08, -T, .03, .015); box(front, k.trimLight, u, v, SILL - .08, SILL, -T, .09, .015); box(front, k.post, u, v, top, HEAD + .1, -T, .02, 0);
     const n = Math.round((v - u) / 1.35), w = (v - u - .07) / n;

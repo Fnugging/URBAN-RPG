@@ -124,7 +124,7 @@ export function redcornerGeometry({ seed = 1 } = {}) {
     box(null, C.white, L - .06, L + .36, DEEP, H + .05, F - .36, F + .06, -.045); box(null, C.white, L - .12, L + .42, DEEP, .34, F - .42, F + .12, -.04);
     bay(front, L + .36, -E - .26, 3); bay(front, E + .26, HALF - .24, 3); for (const x of [-E - .13, E + .13]) post(front, x); post(front, HALF - .13);
     bay(side, S + .26, F - .36, 2); post(side, S + .13);
-    box(front, C.white, -E - .02, E + .02, DOOR.h, DOOR.h + .1, -T, .08, .015); lit(4.5, () => box(front, C.lamp, -E, E, DOOR.h + .1, H, -.12, -.06, 0)); for (const x of [-.22, .22]) box(front, C.white, x - .03, x + .03, DOOR.h + .1, H, -.12, .04, .01); box(front, C.stone, -E, E, -.4, .04, -T, .25, .02);
+    box(front, C.white, -E - .02, E + .02, DOOR.h, DOOR.h + .1, -T, .08, .015); for (const x of [-.22, .22]) box(front, C.white, x - .03, x + .03, DOOR.h + .1, H, -.12, .04, .01); box(front, C.stone, -E, E, -.4, .04, -T, .25, .02);
     // the sign, a black board with nothing on it yet, and a white cornice over it, round the corner
     for (const [m, a, b] of [[front, L - .1, HALF], [side, S, F + .1]]) { box(m, C.white, a, b, H + .05, 3.52, 0, .16, -.03); box(m, C.cloth, a + .14, b - .14, H + .15, 3.42, .16, .185, .012); box(m, C.white, a - .08, b + (m === side ? .08 : 0), 3.52, LOW + .04, 0, .3, -.04); }
 

@@ -100,7 +100,7 @@ export function firehouseGeometry({ seed = 1 } = {}) {
     const a = DOOR.x - DOOR.w / 2, b = DOOR.x + DOOR.w / 2, B = BAY, M = 2.7;
     for (const [p, q] of [[-B, -B + .12], [B - .12, B]]) box(front, C.black, p, q, DEEP, CEIL, -T, .08, .015);
     for (const x of [a - .05, b + .05]) box(front, C.black, x - .05, x + .05, DEEP, M, -T, .04, .01); for (const [p, q] of [[-B, a], [b, B]]) { box(front, C.black, p, q, DEEP, .3, -T, .04, .012); box(front, C.blackLight, p, q, .3, .37, -T, .08, .012); } box(front, C.black, -.84, -.78, .3, M, -.13, .02, .006);
-    box(front, C.black, a, b, DOOR.h, DOOR.h + .08, -T, .04, .01); lit(4.5, () => box(front, C.lamp, a, b, DOOR.h + .08, M, -.12, -.06, 0)); box(front, C.step, a, b, -.4, .04, -T, .24, .02);
+    box(front, C.black, a, b, DOOR.h, DOOR.h + .08, -T, .04, .01); box(front, C.step, a, b, -.4, .04, -T, .24, .02);
     box(front, C.black, -B, B, M, M + .18, -T, .1, .018); for (const x of [-.55, .55]) box(front, C.black, x - .03, x + .03, M + .18, 3.7, -.13, .02, .006); box(front, C.black, -B, B, 3.7, CEIL, -T, .05, .012); for (let y = 3.74; y < CEIL - .06; y += .12) box(front, C.blackLight, -B + .14, B - .14, y, y + .08, .05, .09, .008);
     box(front, C.black, -B - .14, B + .14, CEIL + .1, LOW - .2, 0, .26, .028); box(front, C.blackLight, -B, B, CEIL + .18, LOW - .28, .26, .275, 0);
     for (const x of [-.9, .9]) { box(front, C.blackLight, x - .025, x + .025, LOW - .18, LOW - .13, .2, .62, -.01); add(new THREE.CylinderGeometry(.05, .11, .16, 8).translate(x, LOW - .22, .62), C.blackLight, front, -.014); lit(4.5, () => ball(front, C.yellow, x, LOW - .31, .62, .065, 0)); }   // two lamps over the board

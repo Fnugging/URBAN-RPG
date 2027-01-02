@@ -171,7 +171,7 @@ export function tenementGeometry({ seed = 1 } = {}) {
     box(null, C.stone, L - .06, L + .36, DEEP, H, F - .36, F + .06, -.045); box(null, C.stoneDark, L - .12, L + .4, DEEP, .4, F - .4, F + .12, -.04);
     bay(front, edge + .22, W, 3); for (const x of [edge + .13, W]) post(front, x);
     bay(side, SHOP.z, 4.45, 3); bay(side, 4.67, F - .36, 3); for (const x of [SHOP.z, 4.56]) post(side, x);
-    box(front, C.shop, L + .36, edge + .02, ENTRY.h, H, -T, .06, .02); lit(4.5, () => box(front, C.cream, ENTRY.x - .52, ENTRY.x + .52, ENTRY.h + .12, H - .08, .06, .075, .015)); box(front, C.stoneDark, L + .36, edge + .02, -.4, .04, -T, .3, .02);
+    for (const [p, q, y0, y1] of [[L + .36, edge + .02, ENTRY.h, ENTRY.h + .12], [L + .36, edge + .02, H - .08, H], [L + .36, ENTRY.x - .52, ENTRY.h + .12, H - .08], [ENTRY.x + .52, edge + .02, ENTRY.h + .12, H - .08]]) box(front, C.shop, p, q, y0, y1, -T, .06, .01); box(front, C.stoneDark, L + .36, edge + .02, -.4, .04, -T, .3, .02);
     // the sign: a black board in a stone frame along both sides
     for (const [m, a, b] of [[front, L - .12, W + .14], [side, SHOP.z - .14, F + .12]]) { box(m, C.stone, a, b, 2.82, 3.62, 0, .2, -.05); box(m, C.shop, a + .1, b - .1, 2.92, 3.52, .2, .235, .012); lettering(kit, put(m, (a + b) / 2 - (m === front ? .55 : 0), 0, 0), 'COFFEE', .38, C.cream, 3.03, .235); }
 

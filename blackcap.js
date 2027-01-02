@@ -93,7 +93,7 @@ export function blackcapGeometry({ seed = 1 } = {}) {
     for (const x of [a - .05, b + .05]) box(front, C.metalDark, x - .05, x + .05, DEEP, M, -T, .04, .01);
     for (const [p, q] of [[-B, a], [b, B]]) { box(front, C.steelDark, p, q, DEEP, .5, -T, .04, .012); box(front, C.steel, p, q, .5, .58, -T, .09, .012); }
     for (const x of posts) { box(front, C.metalDark, x - .035, x + .035, .5, M, -.13, .02, .008); box(front, C.steelDark, x - .03, x + .03, DEEP, .5, .04, .06, 0); }
-    box(front, C.metalDark, a, b, DOOR.h, DOOR.h + .08, -T, .04, .01); lit(4.5, () => box(front, C.lamp, a, b, DOOR.h + .08, M, -.12, -.06, 0)); box(front, C.step, a, b, -.4, .04, -T, .24, .02);
+    box(front, C.metalDark, a, b, DOOR.h, DOOR.h + .08, -T, .04, .01); box(front, C.step, a, b, -.4, .04, -T, .24, .02);
     box(front, C.metalDark, -B, B, M, M + .12, -T, .06, .015); for (const x of [...posts, a - .05]) box(front, C.metalDark, x - .035, x + .035, M + .12, CEIL - .1, -.13, .02, .008); box(front, C.metalDark, -B, B, CEIL - .1, CEIL + .08, -T, .05, .012);
   }
 

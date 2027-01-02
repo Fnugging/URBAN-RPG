@@ -141,7 +141,7 @@ export function grandflatsGeometry({ seed = 1 } = {}) {
       box(front, light, p, q, .5, .58, -T, .11, .02); box(front, wood, p, q, 2.18, 2.24, -.1, .06, .008); for (let i = 1; i < m; i++) { const x = p + (q - p) * i / m; box(front, wood, x - .04, x + .04, .5, H, -.1, .07, .01); }
     }
     for (const x of [A + .12, a - .1, b + .1, B - .1]) post(x);
-    box(front, wood, a - .02, b + .02, DOORWAY.h, DOORWAY.h + .1, -T, .06, .015); lit(4.5, () => box(front, C.lamp, a, b, DOORWAY.h + .1, H, -.12, -.06, 0)); box(front, C.stoneDark, a, b, -.4, .04, -T, .25, .02);
+    box(front, wood, a - .02, b + .02, DOORWAY.h, DOORWAY.h + .1, -T, .06, .015); box(front, C.stoneDark, a, b, -.4, .04, -T, .25, .02);
     // the board over it, with nothing on it yet, and a ledge over that
     box(front, light, A + .02, B - .02, H + .06, LOW - .2, 0, .14, .03); box(front, n ? shop.board : 0xfbeed6, A + .16, B - .16, H + .18, LOW - .32, .14, .17, .012); box(front, light, A, B, LOW - .2, LOW + .04, 0, .32, .035);
     if (n) for (const x of [A + .5, B - .5]) { box(front, C.stoneLight, x - .16, x + .16, 3.06, 3.38, .17, .19, .01); box(front, C.yellow, x - .09, x + .09, 3.13, 3.31, .19, .205, 0); }   // gold squares at its ends

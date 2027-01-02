@@ -127,7 +127,7 @@ export function pharmacyGeometry({ seed = 1 } = {}) {
     box(null, C.frame, HALF - .26, HALF + .05, DEEP, H + .05, F - .26, F + .05, -.04);
     bay(front, L + .18, -E - .18, 2); bay(front, E + .18, HALF - .26, 2); for (const x of [L + .09, -E - .09, E + .09]) post(front, x);
     bay(side, -F + .26, -S - .18, 2); post(side, -S - .09);
-    box(front, C.frame, -E - .02, E + .02, DOOR.h, DOOR.h + .08, -T, .08, .015); lit(4.5, () => box(front, C.lamp, -E, E, DOOR.h + .08, H, -.12, -.06, 0)); box(front, C.stone, -E, E, -.4, .04, -T, .25, .02);
+    box(front, C.frame, -E - .02, E + .02, DOOR.h, DOOR.h + .08, -T, .08, .015); box(front, C.stone, -E, E, -.4, .04, -T, .25, .02);
     // the sign: a cream board round the corner, with a green cross at each end of the name
     for (const [m, a, b] of [[front, L, HALF + .2], [side, -F - .2, -S + .1]]) { box(m, C.red, a, b, H + .04, LOW - .02, 0, .2, -.035); box(m, C.cream, a + .1, b - .1, H + .14, LOW - .12, .2, .225, .012); }
     const cross = (m, x, y, r) => { for (const [e, hex, g] of [[.05, C.greenDark, 0], [0, C.green, .02]]) for (const [w, h] of [[r + e, r * .36 + e], [r * .36 + e, r + e]]) box(m, hex, x - w, x + w, y - h, y + h, .225, .25 + g + (w > h ? 0 : .002), 0); };

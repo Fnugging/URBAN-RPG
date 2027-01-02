@@ -42,6 +42,9 @@ import { archdoorGeometry, archdoorSolid, ARCHDOOR_WIDTH } from './archdoor.js';
 import { redwalkupGeometry, redwalkupSolid, REDWALKUP_WIDTH } from './redwalkup.js';
 import { firehouseGeometry, firehouseSolid, FIREHOUSE_WIDTH } from './firehouse.js';
 import { blackcapGeometry, blackcapSolid, BLACKCAP_WIDTH } from './blackcap.js';
+import { ovalcornerGeometry, ovalcornerSolid } from './ovalcorner.js';
+import { stripecornerGeometry, stripecornerSolid } from './stripecorner.js';
+import { navyloftGeometry, navyloftSolid, littleredGeometry, littleredSolid, NAVYLOFT_WIDTH, LITTLERED_WIDTH } from './cranberrypair.js';
 import { shutterOf, whiteflatsGeometry, whiteflatsSolid, brickflatsGeometry, brickflatsSolid, WHITEFLATS_WIDTH, BRICKFLATS_WIDTH } from './shutterflats.js';
 import { garageGeometry, garageSolid } from './garage.js';
 import { subwayLotGeometry, subwayLotSolid, subwayLotOppositeSolid, bendGeometry, bendSolid, cornerGeometry, cornerSolid, cornerNarrowSolid, sidewalkNarrowSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, sidewalkEndGeometry, sidewalkEndSolid, sidewalkShortGeometry, sidewalkShortSolid, lampSolid, signGeometry, manholeGeometry, manholeSolid } from './street.js';
@@ -93,6 +96,10 @@ export const MODELS = {
   redwalkup: { name: 'Red walk-up', category: 'Buildings', search: 'apartment row narrow bright red brick slate blue pillars double doors gable black fire escape cornice', rooted: true, row: REDWALKUP_WIDTH, solid: redwalkupSolid, build: redwalkupGeometry },
   firehouse: { name: 'Old firehouse', category: 'Buildings', search: 'apartment row shop store engine red painted brick green cornice attic dormers awning', rooted: true, row: FIREHOUSE_WIDTH, solid: firehouseSolid, build: firehouseGeometry },
   blackcap: { name: 'Black-capped flats', category: 'Buildings', search: 'apartment row shop store red brick black window caps metal sign', rooted: true, row: BLACKCAP_WIDTH, solid: blackcapSolid, build: blackcapGeometry },
+  ovalcorner: { name: 'Oval-window corner building', category: 'Buildings', search: 'apartment shop store cream plaster white stone round tower corner brown cornice gray orange fire escape', rooted: true, solid: ovalcornerSolid, build: ovalcornerGeometry },
+  stripecorner: { name: 'Striped corner building', category: 'Buildings', search: 'apartment corner shop store red brick cream stone stripes cornice two shops red fire escape awning', rooted: true, solid: stripecornerSolid, build: stripecornerGeometry },
+  navyloft: { name: 'Navy shop loft', category: 'Buildings', search: 'apartment row store yellow brick navy blue gold rosettes green cornice wide windows gray fire escape', rooted: true, row: NAVYLOFT_WIDTH, solid: navyloftSolid, build: navyloftGeometry },
+  littlered: { name: 'Little red shop', category: 'Buildings', search: 'row store small low two storey red brick white front orange panels cream gable', rooted: true, row: LITTLERED_WIDTH, solid: littleredSolid, build: littleredGeometry },
   whiteflats: { name: 'Shutter flats, white', category: 'Buildings', search: 'apartment row shop store white plaster red cornice sign green fire escape roller shutter', rooted: true, row: WHITEFLATS_WIDTH, join: { brickflats: [[-(WHITEFLATS_WIDTH + BRICKFLATS_WIDTH) / 2, 0]] }, solid: whiteflatsSolid, build: whiteflatsGeometry, shutter: shutterOf('white') },
   brickflats: { name: 'Shutter flats, brick', category: 'Buildings', search: 'apartment row shop store red brick yellow cornice sign awning green fire escape roller shutter graffiti', rooted: true, row: BRICKFLATS_WIDTH, join: { whiteflats: [[(WHITEFLATS_WIDTH + BRICKFLATS_WIDTH) / 2, 0]] }, solid: brickflatsSolid, build: brickflatsGeometry, shutter: shutterOf('brick') },
   garage: { name: 'Red garage', category: 'Buildings', search: 'warehouse shop no parking arched door painted brick low wide graffiti', rooted: true, solid: garageSolid, build: garageGeometry },
@@ -127,6 +134,10 @@ export const MODELS = {
   signMaple: { name: 'Street signs, Vinegar Street and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, same: true, solid: [], names: { along: 'VINEGAR ST', across: 'CARP ST' }, build() { return signGeometry(this.names); } },
   signWool: { name: 'Street signs, Mustard Street and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, same: true, solid: [], names: { along: 'CARP ST', across: 'MUSTARD ST' }, build() { return signGeometry(this.names); } },   // (the other way round: it hangs on a corner turned by a quarter)
   signCrumb: { name: 'Street signs, Crumb Street and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, same: true, solid: [], names: { along: 'CARP ST', across: 'CRUMB ST' }, build() { return signGeometry(this.names); } },   // (for the inside of the bend)
+  signCranberryPike: { name: 'Street signs, Cranberry Street and Pike Street', category: 'Street', search: 'name corner lamppost', rooted: true, same: true, solid: [], names: { along: 'CRANBERRY ST', across: 'PIKE ST' }, build() { return signGeometry(this.names); } },
+  signVinegarPike: { name: 'Street signs, Vinegar Street and Pike Street', category: 'Street', search: 'name corner lamppost', rooted: true, same: true, solid: [], names: { along: 'VINEGAR ST', across: 'PIKE ST' }, build() { return signGeometry(this.names); } },
+  signMustardPike: { name: 'Street signs, Mustard Street and Pike Street', category: 'Street', search: 'name corner lamppost', rooted: true, same: true, solid: [], names: { along: 'PIKE ST', across: 'MUSTARD ST' }, build() { return signGeometry(this.names); } },
+  signCrumbPike: { name: 'Street signs, Crumb Street and Pike Street', category: 'Street', search: 'name corner lamppost', rooted: true, same: true, solid: [], names: { along: 'CRUMB ST', across: 'PIKE ST' }, build() { return signGeometry(this.names); } },
 };
 
 // category -> its models' keys, as the World Builder lists them

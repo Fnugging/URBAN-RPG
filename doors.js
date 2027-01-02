@@ -17,7 +17,12 @@ export function createDoors(scene, solids, { h, btn }, go) {   // go: puts him a
 
   function leaf({ w, h: high, color, dark, window, fan }) {   // hung on x = 0, reaching along +x
     const kit = shapes(), { box, ball } = kit, m = kit.at(0, 0, 0), W = w - .04;
-    box(m, color, .02, W, .01, high - .02, -.045, .045, -.02);
+    const clear = window === true, x0 = .17, x1 = w - .17, y0 = high * .47, y1 = high - .22;   // clear: a shop's, with nothing in its window, like the shop's own windows. ('lit' is for doors that only lead somewhere else)
+    if (!clear) box(m, color, .02, W, .01, high - .02, -.045, .045, -.02);
+    else {
+      const shape = new THREE.Shape([[.02, .01], [W, .01], [W, high - .02], [.02, high - .02]].map(([x, y]) => new THREE.Vector2(x, y))); shape.holes.push(new THREE.Path([[x0, y0], [x0, y1], [x1, y1], [x1, y0]].map(([x, y]) => new THREE.Vector2(x, y))));
+      kit.add(new THREE.ExtrudeGeometry(shape, { depth: .09, bevelEnabled: false }).translate(0, 0, -.045), color, m, -.02); box(m, color, w / 2 - .022, w / 2 + .022, y0 - .01, y1 + .01, -.03, .03, -.01);
+    }
     for (const s of [-1, 1]) {
       const f = kit.at(w / 2, 0, 0, s < 0 ? Math.PI : 0), x = w / 2 - .17;
       if (fan) {   // four panels under a half-round window, a letterbox and a second lock
@@ -30,9 +35,9 @@ export function createDoors(scene, solids, { h, btn }, go) {   // go: puts him a
         for (const a of [-.8, 0, .8]) kit.slab(f, dark, [[-.015, 0], [.015, 0], [.015, .33], [-.015, .33]].map(([u, v]) => [u * Math.cos(a) - v * Math.sin(a) * 1.12, 1.66 + u * Math.sin(a) + v * Math.cos(a)]), .065, .075, 0);
         box(f, 0xc8963c, -.14, .14, .8, .86, .045, .07, .01); box(f, 0xc8963c, s * (w / 2 - .12) - .03, s * (w / 2 - .12) + .03, 1.14, 1.22, .045, .07, .008); ball(f, 0xffd021, s * (w / 2 - .12), high * .43, .1, .055, -.016); continue;
       }
-      box(f, dark, -x, x, .2, high * .4, .045, .06, .018);
-      if (window) { kit.light = 4.5; box(f, 0xffd98a, -x, x, high * .47, high - .22, .045, .06, .018); kit.light = 0; box(f, INK, -.02, .02, high * .47, high - .22, .06, .07, 0); }
-      else box(f, dark, -x, x, high * .47, high - .22, .045, .06, .018);
+      box(f, dark, -x, x, .2, high * .4, .04, .07, .018);
+      if (window === 'lit') { kit.light = 4.5; box(f, 0xffd98a, -x, x, y0, y1, .04, .075, .018); kit.light = 0; box(f, INK, -.02, .02, y0, y1, .07, .1, 0); }
+      else if (!clear) box(f, dark, -x, x, high * .47, high - .22, .045, .06, .018);
       ball(f, 0xffd021, s * (w / 2 - .12), high * .43, .1, .05, -.016);
     }
     const mesh = new THREE.Mesh(kit.finish(), objMat); mesh.castShadow = mesh.receiveShadow = true;

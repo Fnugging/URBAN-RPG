@@ -137,7 +137,7 @@ export function roundcornerGeometry({ seed = 1 } = {}) {
     const door = (m, w, glass, hex) => { box(m, C.paintDark, -w - .08, w + .08, DEEP, H, -T, -.06, 0); box(m, hex, -w, w, .04, 2.3, -.06, .02, .018); box(m, C.shop, -w + .13, w - .13, .2, .95, .02, .045, .012); if (glass) lit(4.5, () => box(m, C.lamp, -w + .16, w - .16, 1.12, 2.1, .02, .045, .015)); else box(m, C.shop, -w + .13, w - .13, 1.12, 2.1, .02, .045, .012); ball(m, C.yellow, w - .1, 1.04, .08, .05); box(m, C.stone, -w - .08, w + .08, 2.3, 2.42, -.06, .08, .015); if (glass) lit(4.5, () => box(m, C.lamp, -w, w, 2.42, H - .08, -.06, -.02, 0)); box(m, C.step, -w - .08, w + .08, -.4, .04, -.06, .24, .02); };
     door(put(front, 5.7, 0, 0), .67, true, C.corniceDark); door(put(side, -5.6, 0, 0), .52, false, C.shopLight); box(side, C.paint, -6.2, -5, 2.4, H, -T, 0, 0);
     // the shop's door
-    const a = DOOR.x - DOOR.w / 2, b = DOOR.x + DOOR.w / 2; box(front, C.shop, a, b, DOOR.h, DOOR.h + .09, -T, .05, .012); lit(4.5, () => box(front, C.lamp, a, b, DOOR.h + .09, H - .06, -.12, -.06, 0)); box(front, C.step, a, b, -.4, .04, -T, .22, .02);
+    const a = DOOR.x - DOOR.w / 2, b = DOOR.x + DOOR.w / 2; box(front, C.shop, a, b, DOOR.h, DOOR.h + .09, -T, .05, .012); box(front, C.step, a, b, -.4, .04, -T, .22, .02);
 
     // the big awning, ribbed, with a green hem, round the corner
     const { to, side: end, out } = AWNING, way = (e) => [[to, F + e], [L - e, F + e], [L - e, end]], belly = [[out, 3], [out - .05, 3.35], [out - .28, 3.66], [.4, 3.82], [0, 3.86]];
@@ -146,7 +146,7 @@ export function roundcornerGeometry({ seed = 1 } = {}) {
     for (let x = to - .03; x > L - .01; x -= .46) slab(across(front, x - .025, .05), C.clothLight, rib, 0, .05, 0);
     for (let z = end + .03; z < F + .01; z += .46) slab(across(side, z - .025, .05), C.clothLight, rib, 0, .05, 0);
     // and the low green one
-    const w = HALF - to - .06; slab(across(front, to + .06, w), C.green, [[0, 2.9], [.75, 2.9], [.75, 3.02], [0, 3.4]], 0, w, -.03); box(front, C.greenLight, to + .06, HALF, 2.82, 2.96, .73, .77, -.014);
+    const w = HALF - to - .06; slab(across(front, to + .06 + w / 2, w), C.green, [[0, 2.9], [.75, 2.9], [.75, 3.02], [0, 3.4]], 0, w, -.03); box(front, C.greenLight, to + .06, HALF, 2.82, 2.96, .73, .77, -.014);
   }
 
   // ---- inside: one big empty room, with a checked floor ----
