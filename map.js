@@ -162,6 +162,7 @@ export default {"format":"urban-map","version":1,"base":"flat-v1","units":"metre
 {"type":"pinkcorner","seed":1,"x":41.85,"z":57.95,"y":0,"yaw":-90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"firehouse","seed":1,"x":52.15,"z":59.95,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"subwayLot","seed":3,"x":41.3375,"z":28.98,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"subwayLotOpposite","seed":4,"x":41.3375,"z":3.42,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"brickflats","seed":1,"x":41.35,"z":45.2,"y":0,"yaw":-90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"whiteflats","seed":2,"x":41.35,"z":36.2,"y":0,"yaw":-90,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"sidewalkCorner","seed":12,"x":34.5,"z":81.45,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},

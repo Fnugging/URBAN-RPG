@@ -1,7 +1,7 @@
 // ---------- Pink corner building ----------
 // A six-storey New York apartment building on a corner, of faded pink brick crossed by thin pale lines, with everything carved on it in cream stone: frames with little gables round some of the lowest windows,
 // fans of stone over the others, and plain half circles further up. It has a deep red-brown cornice, a fire escape on each street, and a black shop front all round,
-// whose door is set back across the corner, behind a round black column that holds the corner up.
+// whose door is set back across the corner, under the floors above.
 //
 // Its front faces +z and is 16 m wide; its other finished side faces +x, for the corner, and is 13 m wide. The shop can be walked into: it's one big white room, empty for now.
 // The flats are solid, but both fire escapes can be climbed up to the roof.
@@ -13,7 +13,7 @@ const HALF = 8, FRONT = 6.5, BACK = -6.5, DEEP = -1;
 const RISE = 3, FLOORS = [0, 1, 2, 3, 4].map((i) => 4.3 + i * RISE), LOW = 3.85, ROOF = 19.9, TOP = 20.3, OVER = 1;
 const COLUMNS = [6.6, 4.4, 2.2, 0, -2.2, -4.4, -6.6], SIDE = [-5.25, -3.15, -1.05, 1.05, 3.15, 5.25];   // the windows' middles, from the corner: along the front, and along the side, where x is -z
 const T = .2, IN = HALF - T, HEAD = 3, CUT = 2.2, LONGWISE = CUT / Math.SQRT2, SLANT = { x: HALF - CUT / 2, z: FRONT - CUT / 2, turn: Math.PI / 4 }, DOOR = { w: 1.25, h: 2.25 };   // HEAD: the top of the shop's windows. CUT: how much of its corner is cut off, and SLANT: the frame of the wall across that
-const SHOP = { left: -3.4, back: -4, top: 3.35 }, COLUMN = { x: HALF - .36, z: FRONT - .36, r: .2 };
+const SHOP = { left: -3.4, back: -4, top: 3.35 };
 const FACE = [['pier', 5.2, 5.8], ['bay', 2.7, 5.2, 2], ['slats', .1, 2.7], ['bay', -2.9, .1, 2], ['pier', -3.5, -2.9], ['pier', -5.5, -5.1], ['slats', -7.6, -5.5], ['pier', -8, -7.6]];   // the shop front, piece by piece: [what, from, to, panes]. The flats' door is in the gap
 const FLANK = [['pier', -4.3, -3.8], ['bay', -3.8, -.2, 3], ['pier', -.2, .05], ['pier', 1.25, 1.5], ['bay', 1.5, 3.7, 2], ['pier', 3.7, 6.5]];   // and along the side, where the gap is a plain black door
 const ESCAPES = [{ middle: -5.1 }, { middle: 3.6 }].map((e) => ({ ...e, floors: FLOORS, rise: RISE, top: TOP, over: OVER, colors: [0x2b2442, 0x4a3f6a] }));   // on the front, and on the side
@@ -31,7 +31,6 @@ export const pinkcornerSolid = (() => {
   wall(L, HALF, BACK, F, ROOF, SHOP.top); add(L, HALF, BACK, F, .035); wall(HALF - CUT, HALF, F - T, F, LOW, HEAD); wall(IN, HALF, F - CUT, F, LOW, HEAD);
   wall(L, HALF, BACK, SHOP.back); wall(L, SHOP.left, BACK, F); wall(L, HALF - CUT, F - T, F); wall(IN, HALF, BACK, F - CUT);
   for (const d of [-1, 1]) wall(d < 0 ? -LONGWISE : DOOR.w / 2, d < 0 ? -DOOR.w / 2 : LONGWISE, -T, 0, LOW, undefined, SLANT); wall(-LONGWISE, LONGWISE, -T, 0, LOW, DOOR.h, SLANT);
-  add(COLUMN.x - COLUMN.r, COLUMN.x + COLUMN.r, COLUMN.z - COLUMN.r, COLUMN.z + COLUMN.r, HEAD);
   add(L, HALF + OVER, F - .5, F + OVER, TOP, TOP - 1); add(HALF - .5, HALF + OVER, BACK, F, TOP, TOP - 1); add(L, L + .3, BACK, F, TOP, ROOF); add(L, HALF, BACK, BACK + .3, TOP, ROOF);
   add(-2, .6, -3.6, -1, ROOF + 2.3, ROOF); add(3.4, 4.8, -4, -2.8, ROOF + 1.6, ROOF);
   const [a, b] = escapeSolid((x0, x1, z0, z1, top, bottom) => add(x0, x1, F + z0, F + z1, top, bottom), ESCAPES[0]), [c, d] = escapeSolid((x0, x1, z0, z1, top, bottom) => add(HALF + z0, HALF + z1, -x1, -x0, top, bottom), ESCAPES[1]), ends = { bottom: lift(FLOORS[FLOORS.length - 1]), top: lift(TOP) };
@@ -128,11 +127,10 @@ export function pinkcornerGeometry({ seed = 1 } = {}) {
     const door = (m, w, glass) => { box(m, C.shopDark, -w - .1, w + .1, DEEP, H, -T, -.06, 0); box(m, C.shopLight, -w, w, .04, 2.3, -.06, .02, .018); box(m, C.shop, -w + .13, w - .13, .2, .95, .02, .045, .012); if (glass) lit(4.5, () => box(m, C.lamp, -w + .16, w - .16, 1.12, 2.1, .02, .045, .015)); else box(m, C.shop, -w + .13, w - .13, 1.12, 2.1, .02, .045, .012); ball(m, C.yellow, w - .1, 1.04, .08, .05); box(m, C.shop, -w - .1, w + .1, 2.3, 2.4, -.06, .05, .015); lit(4.5, () => box(m, C.lamp, -w, w, 2.4, H - .08, -.06, -.02, 0)); box(m, C.step, -w - .1, w + .1, -.4, .04, -.06, .24, .02); };
     door(put(front, -4.3, 0, 0), .7, true); door(put(side, .65, 0, 0), .5, false);
 
-    // the corner: the door across it between two narrow windows, and the column out in front
+    // the corner: the door across it between two narrow windows
     storey(C.step, [[HALF - CUT, F], [HALF, F], [HALF, F - CUT]], -.4, .035); storey(C.shopLight, [[HALF - CUT, F - T], [IN, F - CUT], [IN, F - T]], H - .02, H + .04);
     const e = DOOR.w / 2; for (const d of [-1, 1]) { const [p, q] = d < 0 ? [-LONGWISE, -e] : [e, LONGWISE]; box(slant, C.shop, p, q, DEEP, .32, -T, .04, .015); box(slant, C.shopLight, p, q, .32, .39, -T, .08, .015); for (const x of [p + .05, q - .05]) box(slant, C.shop, x - .05, x + .05, .3, H, -T, .05, .012); }
     box(slant, C.shop, -LONGWISE, LONGWISE, H - .09, H + .02, -T, .05, .01); box(slant, C.shop, -e, e, DOOR.h, DOOR.h + .09, -T, .05, .012); lit(4.5, () => box(slant, C.lamp, -e + .02, e - .02, DOOR.h + .09, H - .09, -.12, -.06, 0));
-    const { x, z, r } = COLUMN; for (const [r0, r1, y0, y1, hex] of [[r, r, 0, H, C.shop], [r + .1, r + .12, 0, .26, C.shopLight], [r + .03, r + .06, .26, .36, C.shop], [r + .12, r + .05, H - .26, H, C.shopLight]]) add(new THREE.CylinderGeometry(r0, r1, y1 - y0, 14, 2).translate(x, (y0 + y1) / 2, z), hex, null, -.03);
     lit(4.5, () => add(new THREE.CylinderGeometry(.13, .13, .05, 10).translate(SLANT.x + .32, H - .03, SLANT.z + .32), C.lamp));
   }
 

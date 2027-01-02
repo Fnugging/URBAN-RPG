@@ -16,9 +16,8 @@ const S0 = X0 - T, PLAT = LOW - STEPS * RISE, F0 = S0 - (STEPS - 1) * RUN, HALLW
 const LINTEL = -.04, slope = (x) => LINTEL + (HALL - LINTEL) * (x - X0) / (F0 - X0);   // the ceiling over the second flight
 const COLUMNS = Array.from({ length: 6 }, (_, i) => NEAR - 5.85 - i * 5), COLUMN_Z = EDGE - .95, LAMPS = Array.from({ length: 7 }, (_, i) => NEAR - 3.35 - i * 5), LAMP_Z = 1.6;
 const GATE = { x: (F0 + NEAR) / 2, half: .45, z: Z1 - .36, side: Z0 + .14, high: 1.06 };   // the turnstile: its cabinet, from z to the wall, and a low barrier along the other side
-const PAD = [X1, X1 + 1.9, -1, 1.02];   // paving in front of the stairs, for where there's no sidewalk on that side
 
-const solid = (paved, open) => {   // open: its track goes on into a tunnel
+const solid = (open) => {   // open: its track goes on into a tunnel
   const list = [], UNDER = -.5, wall = (x0, x1, z0, z1, top, bottom, kind = true) => list.push([x0, x1, z0, z1, top, bottom, top, undefined, kind]);
   // the low ceiling over the second flight. It keeps his head down when he jumps, but doesn't stop him as he runs down
   const low = (x0, x1, z0, z1, top, bottom) => wall(x0, x1, z0, z1, top, bottom, 'lid');
@@ -42,7 +41,6 @@ const solid = (paved, open) => {   // open: its track goes on into a tunnel
   wall(END - .8, END, P0, EDGE, UNDER, BED - 1); wall(END - ON, END, EDGE - .8, EDGE, UNDER, BED - 1); if (!open) wall(END - ON - .8, END - ON, EDGE - .8, FAR, UNDER, BED - 1); wall(END - ON, END, EDGE, FAR, UNDER, MOUTH);
   wall(END, NEAR, P0, FAR, UNDER, CEIL);
   for (const x of COLUMNS) list.push([x - .15, x + .15, COLUMN_Z - .15, COLUMN_Z + .15, CEIL, PLAT]);
-  if (paved) list.push([...PAD, H]);
   for (const [z0, z1, top] of [[GATE.z, Z1, GATE.high], [Z0, GATE.side, GATE.high - .1]]) list.push([GATE.x - GATE.half, GATE.x + GATE.half, z0, z1, PLAT + top, PLAT]);
   list.turnstiles = [{ x: GATE.x, z: 0, y: PLAT, half: Z1 }];
   list.tight = [[NEAR - .9, XL, Z0, Z1, PLAT, LOW + .1], [XL - .1, XL + 2.4, Z0, Z1, LOW, -.8]];
@@ -50,7 +48,7 @@ const solid = (paved, open) => {   // open: its track goes on into a tunnel
   list.deep = [[NEAR, X0, Z0 - 1, Z1 + 1], [END - ON - 1, NEAR + 1.6, P0 - .9, FAR + .9]];
   return list;
 };
-export const subwaySolid = solid(false, true), subwayPavedSolid = solid(true, false);
+export const subwaySolid = solid(true), subwayPavedSolid = solid(false);
 
 // ---- A length of tunnel ----
 // Along x, LONG from end to end, with the track down the middle of it. end: it stops there, at -x
@@ -85,7 +83,7 @@ export function subwayTunnelGeometry({ end = false } = {}) {
   return out;
 }
 
-export function subwayGeometry({ paved = false, open = false, bound = 'UPTOWN' } = {}) {   // bound: which way its trains go, on the sign
+export function subwayGeometry({ open = false, bound = 'UPTOWN' } = {}) {   // bound: which way its trains go, on the sign
   const kit = shapes(), { box, at, add } = kit, m = at(0, 0, 0);
   // tiled walls, lit by the lamps down there: fx, fz: which way they face. A green band runs along them, `band` high, and courses of tile
   const tiled = (x0, x1, z0, z1, y0, y1, band) => {
@@ -199,10 +197,6 @@ export function subwayGeometry({ paved = false, open = false, bound = 'UPTOWN' }
   box(m, LAMP, (X0 + XL) / 2 - .45, (X0 + XL) / 2 + .45, LOW + 1.95, LOW + 2.07, Z1 - .07, Z1 - .01, -.014); box(m, LAMP, NEAR - .07, NEAR - .01, HALL + .2, HALL + .29, -.4, .4, -.014);
   kit.light = 0;
 
-  if (paved) {
-    box(m, 0x2a3860, PAD[0], PAD[1], -.1, H - .02, PAD[2], PAD[3], 0);
-    for (let i = 0; i < 2; i++) { const d = (PAD[3] - PAD[2]) / 2; for (let k = 0; k < 2; k++) { const w = (PAD[1] - PAD[0]) / 2; box(m, [0x5b7da8, 0x53749e, 0x6486b1][(i + k * 2) % 3], PAD[0] + i * w + .02, PAD[0] + (i + 1) * w - .02, H - .05, H + .012, PAD[2] + k * d + .02, PAD[2] + (k + 1) * d - .02, 0); } }
-  }
   // the railings: stout posts, two rails and bars between them
   kit.piece = 31;
   const A = Z0 - T / 2, B = Z1 + T / 2, C = X0 - T / 2, foot = H + .15, top = H + RAIL;
