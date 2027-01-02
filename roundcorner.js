@@ -13,10 +13,10 @@ const HALF = 7, L = -HALF, FRONT = 8, BACK = -8, DEEP = -1;
 const RISE = 3, FLOORS = [0, 1, 2, 3, 4].map((i) => 4.6 + i * RISE), LOW = 3.9, BAND = 5, ROOF = 20.1, TOP = 20.6, OVER = 1;
 const TOWER = { in: 1.6, r: 1.9 }, CX = L + TOWER.in, CZ = FRONT - TOWER.in;   // the tower: how far in from both walls its middle is, and its radius
 const COLUMNS = [-3.1, -.9, 1.3, 3.5, 5.7], SIDE = [4.1, 1.9, -.3, -2.5, -4.7, -6.9], ROUND = [-1, -45, -89].map((a) => a * Math.PI / 180);   // the windows' middles: along the front, along the side (as z), and which way the tower's face
-const T = .2, HEAD = 2.95, DOOR = { x: -2.9, w: 1.3, h: 2.25 }, SHOP = { x0: L + T, x1: 4.6, back: -1.6, top: 3.35 };
+const T = .2, HEAD = 2.95, DOOR = { x: -2.9, w: 1.3, h: 2.25 }, SHOP = { x0: L + T, x1: 4.6, back: .8, top: 3.35 };
 const AWNING = { to: 1.4, side: 3.9, out: 1.05 };   // how far it goes along the front and along the side
 const FACE = [['pier', -7, -6.6], ['bay', -6.6, -3.9, 2], ['pier', -3.9, -3.55], ['pier', -2.25, -1.9], ['bay', -1.9, .9, 2], ['pier', .9, 1.4], ['bay', 1.4, 4.4, 3], ['wall', 4.4, 4.95], ['wall', 6.45, 7]];   // the ground floor: [what, from, to, panes]. The flats' door is in the gap at 5.7
-const FLANK = [['pier', 7.6, 8], ['bay', 4.6, 7.6, 2], ['pier', 4.1, 4.6], ['wall', 1.9, 4.1], ['shutter', -1.3, 1.9], ['wall', -5, -1.3], ['wall', -8, -6.2]];   // and along the side, where there's a plain door in the gap at -5.6
+const FLANK = [['pier', 7.6, 8], ['bay', 4.6, 7.6, 2], ['pier', 4.1, 4.6], ['wall', .5, 4.1], ['shutter', -2.5, .5], ['wall', -5, -2.5], ['wall', -8, -6.2]];   // and along the side: the shutter is past the back wall of the shop, and there's a plain door in the gap at -5.6
 const ESCAPES = [{ middle: 4.6 }, { middle: -3.6 }].map((e) => ({ ...e, floors: FLOORS, rise: RISE, top: TOP, over: OVER, colors: [0x2b2442, 0x4a3f6a] }));   // on the front, and on the side
 
 const C = {
@@ -65,7 +65,7 @@ export function roundcornerGeometry({ seed = 1 } = {}) {
   // ---- the walls ----
   storey(C.brick, [[HALF, BACK], ...outline(0)], LOW, ROOF - .05, -.05);
   storey(C.paint, [[L, BACK], [HALF, BACK], [HALF, F], [L, F]], LOW - .06, LOW, 0);
-  box(null, C.paint, L, HALF, DEEP, LOW, BACK, SHOP.back - .02, 0); box(null, C.paint, SHOP.x1 + .02, HALF, DEEP, LOW, SHOP.back - .02, F - T, 0);
+  box(null, C.paint, L + T, HALF, DEEP, LOW, BACK, SHOP.back - .02, 0); box(null, C.paint, SHOP.x1 + .02, HALF, DEEP, LOW, SHOP.back - .02, F - T, 0);
   for (const [x, z] of [[L, BACK], [HALF, BACK], [HALF, F]]) add(new THREE.CylinderGeometry(.05, .05, LOW - DEEP, 6, 4).translate(x, (LOW + DEEP) / 2, z), INK);
   for (let y = BAND + .5; y < FLOORS[2] - .2; y += .5) course(C.dark, .012, y, y + .04, 0);   // grooves round the lowest two floors
   const patch = (m, x, y) => { for (const [u, k, w] of [[0, 0, .5], [.27, 1, .44], [-.15, 2, .4]]) if (rand() < .9) box(m, k % 2 ? C.light : C.dark, x + u - w / 2, x + u + w / 2, y + k * .2, y + k * .2 + .155, 0, .03, 0); };
@@ -135,7 +135,7 @@ export function roundcornerGeometry({ seed = 1 } = {}) {
     for (const [m, list] of [[front, FACE], [side, FLANK]]) for (const [what, ...rest] of list) pieces[what](m, ...rest);
     for (const m of [put(front, HALF - .7, 0, 0), put(side, -7.1, 0, 0)]) patch(m, 0, 1.3);
     const door = (m, w, glass, hex) => { box(m, C.paintDark, -w - .08, w + .08, DEEP, H, -T, -.06, 0); box(m, hex, -w, w, .04, 2.3, -.06, .02, .018); box(m, C.shop, -w + .13, w - .13, .2, .95, .02, .045, .012); if (glass) lit(4.5, () => box(m, C.lamp, -w + .16, w - .16, 1.12, 2.1, .02, .045, .015)); else box(m, C.shop, -w + .13, w - .13, 1.12, 2.1, .02, .045, .012); ball(m, C.yellow, w - .1, 1.04, .08, .05); box(m, C.stone, -w - .08, w + .08, 2.3, 2.42, -.06, .08, .015); if (glass) lit(4.5, () => box(m, C.lamp, -w, w, 2.42, H - .08, -.06, -.02, 0)); box(m, C.step, -w - .08, w + .08, -.4, .04, -.06, .24, .02); };
-    door(put(front, 5.7, 0, 0), .67, true, C.corniceDark); door(put(side, -5.6, 0, 0), .52, false, C.shopLight);
+    door(put(front, 5.7, 0, 0), .67, true, C.corniceDark); door(put(side, -5.6, 0, 0), .52, false, C.shopLight); box(side, C.paint, -6.2, -5, 2.4, H, -T, 0, 0);
     // the shop's door
     const a = DOOR.x - DOOR.w / 2, b = DOOR.x + DOOR.w / 2; box(front, C.shop, a, b, DOOR.h, DOOR.h + .09, -T, .05, .012); lit(4.5, () => box(front, C.lamp, a, b, DOOR.h + .09, H - .06, -.12, -.06, 0)); box(front, C.step, a, b, -.4, .04, -T, .22, .02);
 
@@ -152,7 +152,7 @@ export function roundcornerGeometry({ seed = 1 } = {}) {
   // ---- inside: one big empty room, with a checked floor ----
   {
     const inside = (hex, x0, x1, y0, y1, z0, z1, ink = 0, kind = 3.5) => { kit.light = kind; box(null, hex, x0, x1, y0, y1, z0, z1, ink); kit.light = 0; };
-    const { x0: X0, x1: X1, back: Z0, top: Y } = SHOP, Z1 = F - T, white = 0xf2ecdc, low = 0x7cae84, rail = 0x3f6a5c, n = 12, k = 10, w = (X1 - X0) / n, d = (Z1 - Z0) / k;
+    const { x0: X0, x1: X1, back: Z0, top: Y } = SHOP, Z1 = F - T, white = 0xf2ecdc, low = 0x7cae84, rail = 0x3f6a5c, n = 12, k = 8, w = (X1 - X0) / n, d = (Z1 - Z0) / k;
     inside(0xd4cdbc, X0, X1, -.2, .035, Z0, F - .02); for (let i = 0; i < n; i++) for (let j = i % 2; j < k; j += 2) inside(0x9c9aa4, X0 + i * w, X0 + (i + 1) * w, .03, .04, Z0 + j * d, Z0 + (j + 1) * d);
     inside(white, X0 - .02, X1 + .02, Y, Y + .03, Z0, Z1 + .02);
     const dado = (x0, x1, z0, z1, dx, dz) => { const e = (hex, y0, y1, o) => inside(hex, x0 + Math.min(0, dx * o), x1 + Math.max(0, dx * o), y0, y1, z0 + Math.min(0, dz * o), z1 + Math.max(0, dz * o)); e(white, 0, Y, 0); e(low, 0, 1.05, .012); e(rail, 1.05, 1.1, .03); e(rail, 0, .14, .03); };
@@ -161,10 +161,10 @@ export function roundcornerGeometry({ seed = 1 } = {}) {
     const near = (p, q, y0, y1) => inside(white, Math.max(X0, p), Math.min(X1, q), y0, y1, Z1 - .012, Z1), by = (p, q, y0, y1) => inside(white, X0, X0 + .012, y0, y1, Math.max(Z0, p), Math.min(Z1, q));
     near(-9, 9, H, Y); by(-9, 9, H, Y); by(-9, 4.1, 0, H);
     for (const [list, f] of [[FACE.slice(0, 8), near], [FLANK.slice(0, 3), by]]) for (const [what, p, q] of list) f(p, q, 0, what === 'bay' ? .5 : H);
-    for (const x of [-4.4, -1.1, 2.2]) for (const z of [.2, 4.2]) { inside(C.metal, x - .17, x + .17, Y - .09, Y, z, z + 2, -.016); for (const u of [-.09, .09]) inside(0xf2fbff, x + u - .035, x + u + .035, Y - .16, Y - .09, z + .08, z + 1.92, -.01, 4.5); }   // fluorescent tubes
+    for (const x of [-4.4, -1.1, 2.2]) for (const z of [1.5, 4.8]) { inside(C.metal, x - .17, x + .17, Y - .09, Y, z, z + 2, -.016); for (const u of [-.09, .09]) inside(0xf2fbff, x + u - .035, x + u + .035, Y - .16, Y - .09, z + .08, z + 1.92, -.01, 4.5); }   // fluorescent tubes
   }
 
   const out = kit.finish();
-  out.userData.rooms = [[-4, 1], [1.6, 1], [-4, 5], [1.6, 5]].map(([x, z]) => [x, 2.5 + PAVEMENT, z]);   // where the shop's light comes from, for lamplight.js
+  out.userData.rooms = [[-4, 2.2], [1.6, 2.2], [-4, 5], [1.6, 5]].map(([x, z]) => [x, 2.5 + PAVEMENT, z]);   // where the shop's light comes from, for lamplight.js
   return out;
 }
