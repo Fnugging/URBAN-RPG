@@ -109,15 +109,16 @@ export function sidewalkEndGeometry({ seed = 1, half: END = 1.225, back: END_BAC
 // ---- Paving round a subway entrance ----
 // Fills an empty lot beside the stairs on a corner, from the back of the narrow sidewalk (at -x) to the back of the house next door, and on round behind the railings, with slabs in line with the sidewalk's.
 // LOT: its sides, and the corner at -x, -z that's left out for the stairs. The lines between its slabs along z are the sidewalk's.
-// The one for the station across the street is the same the other way round along z, and its stairs reach a little further (OPP).
+// The one for the station across the street is the same the other way round along z, its stairs reach a little further (OPP), and it goes on 3 m more, to leave room for a stand beside the house next door (FAR).
 const LOT = { x: 6.0125, z0: -4.955, z1: 2.97, out: [-.1625, -2.965] }, LOT_ROWS = [LOT.z0, -3.23, -1.48, .27, 2.02, LOT.z1];
-const OPP = -.1375, across = ([x0, x1, z0, z1, top]) => [x0, x1, -z1, -z0, top], lot = (edge) => [[-LOT.x, LOT.x, LOT.out[1], LOT.z1, PAVEMENT], [edge, LOT.x, LOT.z0, LOT.out[1], PAVEMENT]];
-export const subwayLotSolid = lot(LOT.out[0]), subwayLotOppositeSolid = lot(OPP).map(across);
+const OPP = -.1375, FAR = LOT.z1 + 3, FAR_ROWS = [...LOT_ROWS.slice(0, -1), 3.77, 5.52, FAR], across = ([x0, x1, z0, z1, top]) => [x0, x1, -z1, -z0, top], lot = (edge, far = LOT.z1) => [[-LOT.x, LOT.x, LOT.out[1], far, PAVEMENT], [edge, LOT.x, LOT.z0, LOT.out[1], PAVEMENT]];
+export const subwayLotSolid = lot(LOT.out[0]), subwayLotOppositeSolid = lot(OPP, FAR).map(across);
 export function subwayLotGeometry({ seed = 1, opposite = false } = {}) {
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647; rand();
   const kit = shapes({ half: LOT.x }), { box, at } = kit, m = at(0, 0, 0), H = PAVEMENT, gap = .025, d = 6.95 / 4, edge = opposite ? OPP : LOT.out[0];
   for (const [x0, x1, z0, z1] of opposite ? subwayLotOppositeSolid : subwayLotSolid) box(m, JOINT, x0, x1, -.12, H - .02, z0, z1, 0);
-  LOT_ROWS.slice(1).forEach((z1, k) => { const z0 = LOT_ROWS[k]; for (let x = -LOT.x; x < LOT.x - .2; x += d) {
+  const rows = opposite ? FAR_ROWS : LOT_ROWS;
+  rows.slice(1).forEach((z1, k) => { const z0 = rows[k]; for (let x = -LOT.x; x < LOT.x - .2; x += d) {
     const x1 = Math.min(x + d, LOT.x), hex = SLATE[Math.floor(rand() * SLATE.length)], y = H - rand() * .008, slab = (a, b, c, e) => { if (opposite) [c, e] = [-e, -c]; if (b - a > .1 && e - c > .1) box(m, hex, a + gap, b - gap, H - .1, y, c + gap, e - gap, 0); };
     if (x < edge && z0 < LOT.out[1]) { slab(x, x1, LOT.out[1], z1); slab(Math.max(x, edge), x1, z0, Math.min(z1, LOT.out[1])); } else slab(x, x1, z0, z1);
   } });
