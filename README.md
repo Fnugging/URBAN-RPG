@@ -49,9 +49,10 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `maroonflats.js`: the plain red brick flats beside the gray corner building on Carp Street, with a maroon ground floor and no shop, and a fire escape to climb
 - `archdoor.js`: the tan brick flats on Carp Street between `maroonflats.js` and the Downtown station, with a red painted ground floor, a green door in a stone arch, and a fire escape to climb
 - `blackcap.js`: the red brick flats with black window caps on Cranberry, uptown of the Downtown station, over a wide shop to walk into, empty for now
-- `cranberrypair.js`: the two buildings next to `blackcap.js`: yellow brick lofts over a navy shop, with a fire escape to climb, and a little two-storey red one with a white shop front. Both shops can be walked into, empty for now
+- `cranberrypair.js`: the three buildings next to `blackcap.js`: yellow brick lofts over a navy shop, with a fire escape to climb, and a little two-storey red one with a white shop front. Then a two-storey brick one with a black and white striped awning. All three shops can be walked into, empty for now
 - `ovalcorner.js`: the cream building with a round tower on its corner and oval windows at Cranberry and Pike, with a fire escape and a gray and orange corner shop to walk into, empty for now
 - `stripecorner.js`: the red brick building with cream stripes diagonally across from it, with a fire escape on each street and two shops to walk into, empty for now
+- `cranberryrow.js`: the three side by side on Cranberry at Pike, across from the cream building: the wide red lofts with two shops, the gray flats with curved balconies, and the brown one with a green cornice on the corner
 - `redwalkup.js`: the bright red flats at the end of that row, against the recycling depot, with slate-blue pillars round the door and a fire escape to climb
 - `garage.js`: the red garage where Carp Street turns uptown, with a garage door that says NO PARKING and rolls up. Inside is a warehouse with concrete pillars, which is going to be a recycling depot, empty for now
 - `tanloft.js`: the tan brick loft building behind the cream one on Carp Street, with a tall black shop front to walk into, empty for now

@@ -1,9 +1,10 @@
-// ---------- Two Cranberry Street shops ----------
-// Two New York buildings that stand side by side, drawn by one file because they're put together the same way.
+// ---------- Three Cranberry Street shops ----------
+// Three New York buildings that stand side by side, drawn by one file because they're put together the same way.
 // The navy loft: four storeys of yellow brick with wide pale windows, bands of carved clay between its floors, a green cornice and a gray fire escape to climb, over a navy shop front with a row of gold rosettes.
 // The little red shop: only two storeys, red brick with cream caps over its three windows and a stepped top, over a white shop front with orange panels.
+// The striped awning shop: two storeys too, dark red brick with two tall windows under heavy black caps and a black cornice, over a front that's all black-framed glass, under a black and white awning.
 //
-// Each faces +z, and its sides are flat and plain, to join a row. Both shops can be walked into, and are empty for now; nothing is written on them. What's upstairs is solid.
+// Each faces +z, and its sides are flat and plain, to join a row. Every shop can be walked into, and are empty for now; nothing is written on them. What's upstairs is solid.
 import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 import { escapeSolid, escapeShape } from './escape.js';
@@ -17,8 +18,9 @@ const C = {
 // half: half its width. low: where the ground floor ends, ceil: the shop's ceiling. roof, top: the roof, and the top of the wall round it. bay: from where to where its shop front is open. hall: the middle of the door to what's upstairs
 const NAVY = { half: 4, low: 4.5, ceil: 3.55, roof: 15, top: 15.8, bay: [-1.6, 3.5], room: { x0: -1.75, x1: 3.7, back: -2 }, door: { x: -.78, w: 1.3, h: 2.4 }, hall: -2.75, over: .85, floors: [4.9, 8.2, 11.5], rise: 3.3 };
 const RED = { half: 3.75, low: 4.2, ceil: 3.4, roof: 7.9, top: 8.55, bay: [-3.2, 3.2], room: { x0: -3.45, x1: 3.45, back: -1.6 }, door: { x: -.8, w: 1.25, h: 2.35 }, over: 0 };
+const STRIPED = { half: 3.2, low: 4.25, ceil: 3.4, roof: 8.35, top: 9, bay: [-2.8, 2.8], room: { x0: -2.95, x1: 2.95, back: -2 }, door: { x: .7, w: 1.25, h: 2.4 }, over: .85 };
 const ESCAPE = { middle: .3, long: 2.7, floors: NAVY.floors, rise: NAVY.rise, top: NAVY.top, over: NAVY.over, colors: [0x46506e, 0x667294] };
-export const NAVYLOFT_WIDTH = NAVY.half * 2, LITTLERED_WIDTH = RED.half * 2;
+export const NAVYLOFT_WIDTH = NAVY.half * 2, LITTLERED_WIDTH = RED.half * 2, STRIPEDSHOP_WIDTH = STRIPED.half * 2;
 
 // What can be stood on and what's in the way (see solid.js)
 function solidFor({ half, low, ceil, roof, top, room, door, over }, hex, more) {
@@ -39,9 +41,10 @@ export const navyloftSolid = solidFor(NAVY, { color: C.navyLight, dark: C.navyDa
   list.ladders = [{ x, z: FRONT + z, turn: 0, bottom: lift(NAVY.floors[NAVY.floors.length - 1]), top: lift(NAVY.top) }];
 });
 export const littleredSolid = solidFor(RED, { color: C.white, dark: C.orange }, (add) => { add(-2.6, -.2, -2.6, -.2, RED.roof + .75, RED.roof); add(1.6, 2.8, -3.6, -2.4, RED.roof + 1.6, RED.roof); });
+export const stripedshopSolid = solidFor(STRIPED, { color: C.blackLight, dark: C.black }, (add) => { add(-3.15, 3.15, FRONT, FRONT + 1.15, 3.5, 2.6); add(-2.4, -.2, -4, -1.8, STRIPED.roof + 2.2, STRIPED.roof); add(1, 2.2, -2.6, -1.4, STRIPED.roof + 1.6, STRIPED.roof); });
 
-// What both are made with: the drawing tools, and frames with x along a wall and z out from it
-function tools(seed, half) {
+// What they are all made with: the drawing tools, and frames with x along a wall and z out from it
+export function tools(seed, half) {
   let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647; rand();
   const kit = shapes({ half, bend(v) { v.y += PAVEMENT; } }), { at, box, slab } = kit;
   const put = (m, x, y, z, turn = 0) => new THREE.Matrix4().multiplyMatrices(m, at(x, y, z, turn)), front = at(0, 0, FRONT), back = at(0, 0, BACK, Math.PI), sides = [at(-half, 0, 0, -Math.PI / 2), at(half, 0, 0, Math.PI / 2)];
@@ -67,9 +70,9 @@ function walls({ box, add, back, sides, bricks, rand, windowAt, put }, { half, l
   for (let y = 1.3; y < roof - 1.6; y += 3.3) for (const x of [-2.3, 0, 2.3]) windowAt(put(back, x, y, 0), .5, 1.5, frame, [1, [.5]]);
   box(null, C.roof, -half, half, roof, roof + .02, BACK + .3, F - .3, 0); box(null, dark, -half, half, roof - .1, top, BACK, BACK + .3, -.04);
 }
-const chimney = ({ box, add }, x, z, y, hex, cap) => { box(null, hex, x - .6, x + .6, y, y + 1.45, z - .6, z + .6, -.05); box(null, cap, x - .7, x + .7, y + 1.45, y + 1.6, z - .7, z + .7, -.04); for (const u of [-.3, .3]) for (const v of [-.3, .3]) add(new THREE.CylinderGeometry(.11, .15, .45, 8).translate(x + u, y + 1.82, z + v), hex, null, -.03); };
+export const chimney = ({ box, add }, x, z, y, hex, cap) => { box(null, hex, x - .6, x + .6, y, y + 1.45, z - .6, z + .6, -.05); box(null, cap, x - .7, x + .7, y + 1.45, y + 1.6, z - .7, z + .7, -.04); for (const u of [-.3, .3]) for (const v of [-.3, .3]) add(new THREE.CylinderGeometry(.11, .15, .45, 8).translate(x + u, y + 1.82, z + v), hex, null, -.03); };
 // The empty shop inside: floorboards, walls painted in two colors, and hanging lamps
-function inside({ kit, box, add, ball }, { ceil: Y, bay: [p, q], room: { x0, x1, back: Z0 } }, { white, low, rail, floor, gap, lamp, columns }) {
+export function inside({ kit, box, add, ball }, { ceil: Y, bay: [p, q], room: { x0, x1, back: Z0 } }, { white, low, rail, floor, gap, lamp, columns }) {
   const on = (hex, a, b, y0, y1, z0, z1, ink = 0, kind = 3.5) => { kit.light = kind; box(null, hex, a, b, y0, y1, z0, z1, ink); kit.light = 0; }, Z1 = FRONT - T;
   on(floor, x0, x1, -.2, .035, Z0, FRONT - .02); for (let x = x0 + .7; x < x1 - .1; x += .7) on(gap, x - .012, x + .012, .03, .04, Z0, Z1); on(white, x0 - .02, x1 + .02, Y, Y + .03, Z0, Z1 + .02);
   for (const [u, v, z0, z1, dx, dz] of [[x0, x1, Z0 - .02, Z0, 0, 1], [x1, x1 + .02, Z0, Z1, -1, 0], [x0 - .02, x0, Z0, Z1, 1, 0]]) { const e = (hex, y0, y1, o) => on(hex, u + Math.min(0, dx * o), v + Math.max(0, dx * o), y0, y1, z0 + Math.min(0, dz * o), z1 + Math.max(0, dz * o)); e(white, 0, Y, 0); e(low, 0, 1.1, .015); e(rail, 1.1, 1.2, .035); e(rail, 0, .14, .035); }
@@ -151,5 +154,42 @@ export function littleredGeometry({ seed = 1 } = {}) {
   box(front, C.white, a, b, door.h, door.h + .07, -T, .05, .01); box(front, C.orangeDark, a, b, door.h + .07, M, -.13, -.03, 0); box(front, C.step, a, b, -.4, .04, -T, .24, .02);
 
   inside(t, N, { white: 0xf6efe2, low: 0xe8e0d8, rail: 0xd84c30, floor: 0xc89468, gap: 0x986850, lamp: C.orange, columns: [-1.9, 1.9] });
+  return done(kit, N);
+}
+
+export function stripedshopGeometry({ seed = 1 } = {}) {
+  const N = STRIPED, t = tools(seed, N.half), { kit, at, box, slab, ball, put, front, across, bricks, windowAt } = t, { half: H, low: LOW, roof: ROOF, top: TOP, over: OVER } = N, brick = 0x9c4440, light = 0xb45c4c, dark = 0x743440;
+  walls(t, N, brick, light, dark, C.black);
+
+  // ---- upstairs: two tall windows with heavy black caps ----
+  for (const x of [-1.45, 1.45]) {
+    const m = put(front, x, 4.75, 0); windowAt(m, .56, 2.25, C.black, [1, [.52]]); box(m, C.black, -.8, .8, -.22, -.05, 0, .24, .022);
+    box(m, C.black, -.78, .78, 2.3, 2.56, 0, .18, .022); box(m, C.blackLight, -.92, .92, 2.56, 2.68, 0, .32, .024);
+  }
+  for (const [x, v] of [[-2.75, 5], [0, 5.3], [.1, 6.4], [2.75, 5.9], [-2.75, 6.7], [2.7, 7.2], [-.1, 7.3]]) bricks(front, x, v, light, dark);
+
+  // ---- the black cornice, with two big brackets at each end ----
+  box(front, C.black, -H, H, TOP - 1.05, TOP - .3, 0, .14, .028); box(front, C.blackLight, -H, H, TOP - 1.12, TOP - .98, 0, .24, .02); box(front, C.black, -H, H, TOP - .34, TOP - .18, 0, .7, .03); box(front, C.blackLight, -H, H, TOP - .18, TOP, 0, OVER, .045); box(null, dark, -H, H, ROOF - .1, TOP - .02, FRONT - .3, FRONT, 0);
+  for (const x of [-2.85, -2.2, 2.2, 2.85]) slab(across(x, .26), C.blackLight, [[0, TOP - 1.3], [.18, TOP - 1.3], [.34, TOP - .95], [.64, TOP - .5], [.64, TOP - .32], [0, TOP - .32]], 0, .26, -.024);
+  for (let i = 0; i < 7; i++) box(front, C.blackLight, -1.62 + i * .54 - .17, -1.62 + i * .54 + .17, TOP - .84, TOP - .5, .14, .2, .012);
+
+  // ---- the roof ----
+  box(null, light, -2.4, -.2, ROOF, ROOF + 2.05, -4, -1.8, -.05); box(null, C.black, -2.52, -.08, ROOF + 2.05, ROOF + 2.2, -4.12, -1.68, -.045); { const m = at(-1.3, ROOF, -1.8); box(m, C.blackLight, -.48, .48, 0, 1.8, 0, .06); ball(m, C.yellow, .3, .9, .1, .06); }
+  chimney(t, 1.6, -2, ROOF, dark, C.blackLight);
+
+  // ---- the shop front: tall black frames of glass from side to side, one of them the door ----
+  const { ceil: Y, bay: [P, Q], door } = N, a = door.x - door.w / 2, b = door.x + door.w / 2, M = 2.62;
+  for (const [p, q] of [[-H, P], [Q, H]]) { box(front, C.black, p, q, DEEP, LOW, 0, .18, .022); box(front, C.blackLight, p, q, DEEP, .5, 0, .24, .018); }
+  for (const x of [P + .06, -1.37, a - .07, b + .07, Q - .06]) box(front, C.black, x - .07, x + .07, DEEP, Y, -T, .06, .014);
+  for (const [p, q] of [[P, a], [b, Q]]) { box(front, C.black, p, q, DEEP, .34, -T, .04, .014); box(front, C.blackLight, p, q, .34, .41, -T, .08, .012); } for (const y of [1.15, 1.9]) for (const [p, q] of [[P, a], [b, Q]]) box(front, C.black, p, q, y - .02, y + .02, -.12, -.05, 0);
+  for (const x of [-2.05, -.68, 2.08]) box(front, C.black, x - .02, x + .02, .4, M, -.12, -.05, 0);
+  box(front, C.black, P, Q, M, M + .12, -T, .06, .014); box(front, C.black, P, Q, Y - .08, Y + .02, -T, .05, .01); box(front, C.black, a, b, door.h, door.h + .08, -T, .05, .01); box(front, C.step, P, Q, -.4, .04, -T, .28, .02);
+  // the sign, with nothing on it yet, and the awning under it
+  box(front, C.black, -H, H, Y, LOW - .1, 0, .16, .022); box(front, C.blackLight, -H + .1, H - .1, 3.6, LOW - .16, .16, .2, .014); box(front, C.black, -H, H, LOW - .12, LOW + .05, 0, .34, .026);
+  const n = 21, w = 6.3 / n; slab(across(0, 6.3), C.white, [[.16, 2.72], [1.1, 2.72], [1.1, 2.8], [.16, 3.56]], 0, 6.3, -.032);
+  for (let i = 0; i < n; i += 2) { const x = -3.15 + w * (i + .5); slab(across(x, w), C.black, [[.16, 3.55], [1.1, 2.79], [1.118, 2.81], [.16, 3.585]], 0, w, 0); }
+  box(front, C.black, -3.15, 3.15, 2.46, 2.76, 1.07, 1.11, -.016);
+
+  inside(t, N, { white: 0xf0dcb8, low: 0x8c3c3c, rail: 0x54283a, floor: 0x9c6848, gap: 0x6c4440, lamp: C.gold, columns: [-1.5, 1.5] });
   return done(kit, N);
 }
