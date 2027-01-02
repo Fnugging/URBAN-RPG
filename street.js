@@ -129,6 +129,25 @@ export function cornerGeometry({ seed = 1, narrow = false } = {}) {
   return kit.finish();
 }
 
+// ---- Sidewalk round a bend ----
+// The outside of a bend in the street: two slabs deep, back from a curb that comes along from -z and goes off along +x, curving between them. Its middle is where the two would meet if they didn't.
+const BEND = { x: 7, z: 11.95, deep: 4.1, round: 2.6 };
+export const bendSolid = [[-BEND.deep, 0, -BEND.z, BEND.deep], [0, BEND.x, 0, BEND.deep], ...Array.from({ length: 6 }, (_, i) => { const R = BEND.round, w = R / 6, x = (i + .5) * w; return [i * w, (i + 1) * w, -R + Math.sqrt(R * R - (R - x) ** 2), 0]; })].map((b) => [...b, PAVEMENT + .022]);
+export function bendGeometry({ seed = 1 } = {}) {
+  let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647; rand();
+  const kit = shapes(), { box } = kit, { x: A, z: B, deep: D, round: R } = BEND, H = PAVEMENT, W = .35, d = 1.7375, gap = .025;
+  const arc = (e) => Array.from({ length: 11 }, (_, i) => { const a = i / 10 * Math.PI / 2; return [R - (R + e) * Math.cos(a), -R + (R + e) * Math.sin(a)]; }), plan = (e) => [[-e, -B], ...arc(e), [A, e], [A, D], [-D, D], [-D, -B]];
+  kit.storey(CURB_FACE, plan(0), -1, H - .05); kit.storey(CURB, plan(-.02), H - .05, H + .015); kit.storey(INK, plan(-.03), -.02, .012); kit.storey(JOINT, plan(W), H - .05, H + .017);
+  const tone = () => SLATE[Math.floor(rand() * SLATE.length)], slab = (x0, x1, z0, z1) => box(null, tone(), x0 + gap, x1 - gap, H - .05, H + .021 + rand() * .004, z0 + gap, z1 - gap, 0);
+  for (const k of [0, 1]) {
+    for (let i = 0; i < 7; i++) slab(-W - (k + 1) * d, -W - k * d, -B + i * (B + W) / 7, -B + (i + 1) * (B + W) / 7);
+    for (let i = 0; i < 4; i++) slab(-W + i * (A + W) / 4, -W + (i + 1) * (A + W) / 4, W + k * d, W + (k + 1) * d);
+    for (const j of [0, 1]) slab(-W - (k + 1) * d, -W - k * d, W + j * d, W + (j + 1) * d);
+  }
+  kit.storey(tone(), [...arc(W + gap).slice(1, -1), [-W + gap, W - gap]], H - .05, H + .023);   // the odd one, filling in behind the curve
+  return kit.finish();
+}
+
 // ---- Manhole cover ----
 // A round iron lid in its frame, with rings of raised blocks for grip. It stands just proud of a road's asphalt, which is highest in the middle. seed turns it.
 const LID = .125;

@@ -33,7 +33,8 @@ import { grandflatsGeometry, grandflatsSolid, GRANDFLATS_WIDTH } from './grandfl
 import { tanloftGeometry, tanloftSolid, TANLOFT_WIDTH } from './tanloft.js';
 import { balconyflatsGeometry, balconyflatsSolid, BALCONYFLATS_WIDTH } from './balconyflats.js';
 import { orangeflatsGeometry, orangeflatsSolid, redflatsGeometry, redflatsSolid, ARCHFLATS_WIDTH } from './archflats.js';
-import { cornerGeometry, cornerSolid, cornerNarrowSolid, sidewalkNarrowSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, sidewalkEndGeometry, sidewalkEndSolid, sidewalkShortGeometry, sidewalkShortSolid, lampSolid, signGeometry, manholeGeometry, manholeSolid } from './street.js';
+import { garageGeometry, garageSolid } from './garage.js';
+import { bendGeometry, bendSolid, cornerGeometry, cornerSolid, cornerNarrowSolid, sidewalkNarrowSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, sidewalkEndGeometry, sidewalkEndSolid, sidewalkShortGeometry, sidewalkShortSolid, lampSolid, signGeometry, manholeGeometry, manholeSolid } from './street.js';
 import { subwayGeometry, subwaySolid, subwayPavedSolid, subwayTunnelGeometry, subwayTunnelSolid, subwayTunnelEndSolid } from './subway.js';
 import { alleyWallGeometry, alleyWallSolid, alleyFenceGeometry, alleyFenceSolid, tallFenceSolid } from './alley.js';
 
@@ -73,6 +74,7 @@ export const MODELS = {
   redflats: { name: 'Arched flats, red, with shops', category: 'Buildings', search: 'apartment row shops store painted brick arched window hoods', rooted: true, row: ARCHFLATS_WIDTH, solid: redflatsSolid, build: redflatsGeometry },
   balconyflats: { name: 'Balcony flats', category: 'Buildings', search: 'apartment row shops store red brick black balcony awning fire escape cornice wide', rooted: true, row: BALCONYFLATS_WIDTH, solid: balconyflatsSolid, build: balconyflatsGeometry },
   tanloft: { name: 'Tan loft building', category: 'Buildings', search: 'apartment row shop store workshop tan brown brick black iron storefront arched', rooted: true, row: TANLOFT_WIDTH, solid: tanloftSolid, build: tanloftGeometry },
+  garage: { name: 'Red garage', category: 'Buildings', search: 'warehouse shop no parking arched door painted brick low wide graffiti', rooted: true, solid: garageSolid, build: garageGeometry },
   shopflats: { name: 'Flats over shops', category: 'Buildings', search: 'apartment row shop store storefront awning fire escape brick cornice tenement', rooted: true, row: SHOPFLATS_WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: shopflatsSolid, build: shopflatsGeometry },
   loft: { name: 'Loft building', category: 'Buildings', search: 'apartment warehouse row shop store storefront fire escape brick white painted arched cornice', rooted: true, row: LOFT_WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: loftSolid, build: loftGeometry },
   cornerflats: { name: 'Corner flats with deli', category: 'Buildings', search: 'apartment corner tower shop store deli awning fire escape brick green cornice', rooted: true, join: { sidewalk: [[0, -8.55]], loft: [[9.475, 0]] }, solid: cornerflatsSolid, build: cornerflatsGeometry },
@@ -90,6 +92,7 @@ export const MODELS = {
   sidewalkShort: { name: 'Short sidewalk', category: 'Street', search: 'pavement curb kerb slate path dead end', rooted: true, join: { sidewalk: [[-5.175, 0], [5.175, 0]] }, solid: sidewalkShortSolid, build: sidewalkShortGeometry },
   sidewalkCorner: { name: 'Sidewalk corner', category: 'Street', search: 'pavement curb kerb slate path', rooted: true, join: { sidewalk: [[6.5, 0]] }, solid: cornerSolid, build: cornerGeometry },
   sidewalkCornerMirrored: { name: 'Sidewalk corner, mirrored', category: 'Street', search: 'pavement curb kerb slate path opposite flipped', rooted: true, join: { sidewalk: [[-6.5, 0]] }, solid: mirroredSolid(cornerSolid), build: mirrored(cornerGeometry) },
+  sidewalkBend: { name: 'Sidewalk round a bend', category: 'Street', search: 'pavement curb kerb slate path corner turn outside', rooted: true, solid: bendSolid, build: bendGeometry },
   alleyWall: { name: 'Brick wall', category: 'Street', search: 'fence alley garden', rooted: true, row: WIDTH, solid: alleyWallSolid, build: alleyWallGeometry },
   alleyFence: { name: 'Wooden fence', category: 'Street', search: 'slats boards planks alley yard', rooted: true, solid: alleyFenceSolid, build: alleyFenceGeometry },
   alleyFenceTall: { name: 'Wooden fence, tall', category: 'Street', search: 'slats boards planks alley yard gap high', rooted: true, solid: tallFenceSolid, build: (o) => alleyFenceGeometry({ ...o, tall: true }) },
@@ -100,6 +103,7 @@ export const MODELS = {
   signAcorn: { name: 'Street signs, Cranberry Street and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], names: { along: 'CRANBERRY ST', across: 'CARP ST' }, build() { return signGeometry(this.names); } },
   signMaple: { name: 'Street signs, Vinegar Street and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], names: { along: 'VINEGAR ST', across: 'CARP ST' }, build() { return signGeometry(this.names); } },
   signWool: { name: 'Street signs, Mustard Street and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], names: { along: 'CARP ST', across: 'MUSTARD ST' }, build() { return signGeometry(this.names); } },   // (the other way round: it hangs on a corner turned by a quarter)
+  signCrumb: { name: 'Street signs, Crumb Street and Carp Street', category: 'Street', search: 'name corner lamppost', rooted: true, solid: [], names: { along: 'CARP ST', across: 'CRUMB ST' }, build() { return signGeometry(this.names); } },   // (for the inside of the bend)
 };
 
 // category -> its models' keys, as the World Builder lists them

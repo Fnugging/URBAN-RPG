@@ -26,6 +26,7 @@ export function createSolids(surfaceY, bounds) {
     // opens a door inwards (1) or outwards (-1), or closes it (0)
     swing(d, to) {
       if (to && d.way) to = d.way;
+      if (d.roll) { d.open = to; Object.assign(d.box, { bottom: d.y + (to ? d.h : 0), wall: !to }); return; }   // (up over his head)
       const c = Math.cos(d.turn), s = Math.sin(d.turn), a = d.turn + (d.wide || SWING) * to, w = d.w / 2; d.open = to;
       Object.assign(d.box, { x: d.x - c * w + Math.cos(a) * w, z: d.z + s * w - Math.sin(a) * w, c: Math.cos(a), s: Math.sin(a), wall: !to });
     },

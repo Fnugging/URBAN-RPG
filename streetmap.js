@@ -8,11 +8,11 @@ import { glyphs } from './shapes.js';
 
 const C = { ink: '#1a1024', ground: '#d8ab7c', road: '#53467c', dash: '#ffc24d', walk: '#a9b4dc', wall: '#a03a3c', subway: '#35c46a', plate: '#006446', letters: '#ffe9bd', brick: '#c65a34' };
 const ROOFS = { brownstone: '#b8433a', brownstoneMirrored: '#b8433a', roundBrownstone: '#8a5a40', roundBrownstoneMirrored: '#8a5a40', yellowBrownstone: '#e2c67e', yellowBrownstoneMirrored: '#e2c67e', townhouse: '#d0744c', townhouseMirrored: '#d0744c', rowhouse: '#e0383e',   // much the colour each building looks in the dusk light
-  clapboard: '#4c7296', walkup: '#a33434', tenement: '#c9503c', redcorner: '#a8283a', pharmacy: '#b8383a', greentrim: '#e6dcc0', reddoor: '#96423a', creamcorner: '#d8c4a0', grandflats: '#b0303c', tanloft: '#b8834e', balconyflats: '#b84a3c', orangeflats: '#d86a3c', redflats: '#c03a38', cornerflats: '#b03a3c', loft: { 1: '#b8443a', 2: '#ead9c0' }, shopflats: { 1: '#c4553c', 2: '#dd9a5c', 3: '#7c3a40' } };
+  clapboard: '#4c7296', walkup: '#a33434', tenement: '#c9503c', redcorner: '#a8283a', pharmacy: '#b8383a', greentrim: '#e6dcc0', reddoor: '#96423a', creamcorner: '#d8c4a0', grandflats: '#b0303c', tanloft: '#b8834e', balconyflats: '#b84a3c', garage: '#b8303a', orangeflats: '#d86a3c', redflats: '#c03a38', cornerflats: '#b03a3c', loft: { 1: '#b8443a', 2: '#ead9c0' }, shopflats: { 1: '#c4553c', 2: '#dd9a5c', 3: '#7c3a40' } };
 // What a place is called when it's pointed at, and its kind, which picks the colors (.sm-tip in phone.css): food, goods (clothes and furniture), ink (tattoos and piercings), home, station (with 'end' after it at the end of the line), or none of those.
 // A building with two businesses has the one on its left first, and each half says its own; `seed` decides which those are. A building that isn't here has no business, and says nothing, but for the player's home.
 const PLACES = { clapboard: [['HOME', 'home']], walkup: [['Bodega', 'food']], tenement: [['Coffee Shop', 'food']], pharmacy: [['Pharmacy']], creamcorner: [['Grocery', 'food']], cornerflats: [['Butcher', 'food']],
-  shopflats: { 1: [['Tattoos', 'ink'], ['Noodles', 'food']], 2: [['Pizza', 'food'], ['Flowers']], 3: [['Barber'], ['Records']] }, subway: [['Carp Street Uptown', 'station']], subwayPaved: [['Carp Street Terminus', 'station', 'end']], alleyWall: [['Brick wall']] };
+  shopflats: { 1: [['Tattoos', 'ink'], ['Noodles', 'food']], 2: [['Pizza', 'food'], ['Flowers']], 3: [['Barber'], ['Records']] }, subway: [['Carp Street Uptown', 'station']], subwayPaved: [['Carp Street Terminus', 'station', 'end']], garage: [['Recycling Depot']], alleyWall: [['Brick wall']] };
 const placesOf = (o) => { const p = PLACES[o.type]; return (Array.isArray(p) ? p : p?.[o.seed]) || []; };
 const within = (p, x, z) => p.reduce((odd, [ax, az], i) => { const [bx, bz] = p[(i || p.length) - 1]; return (az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax ? !odd : odd; }, false);
 const ROAD = 4.6, MARGIN = 4, WORDS = { ST: 'STREET', PL: 'PLACE', AVE: 'AVENUE', RD: 'ROAD' };   // ROAD: half how wide a road is drawn
@@ -41,6 +41,7 @@ export function createStreetMap({ h }, items, player) {
       const dx = q[0] - p[0], dz = q[1] - p[1], ex = s[0] - r[0], ez = s[1] - r[1], n = dx * ez - dz * ex; if (Math.abs(n) < 1e-6) continue;
       const t = ((r[0] - p[0]) * ez - (r[1] - p[1]) * ex) / n, u = ((r[0] - p[0]) * dz - (r[1] - p[1]) * dx) / n; if (t >= 0 && t < 1 && u >= 0 && u < 1) cross.push({ road: i, x: p[0] + dx * t, z: p[1] + dz * t });
     } }));
+    const bends = legs.flatMap((l, i) => [l[0][0], l[l.length - 1][1]].filter(([x, z]) => roads.some((r, j) => j > i && [r.points[0], r.points[r.points.length - 1]].some((p) => Math.hypot(p[0] - x, p[1] - z) < .5))));   // where one street turns into another
     const all = [...buildings.flatMap((b) => b.at), ...walks, ...walls].flat(); for (const c of cross) all.push([c.x - 9, c.z - 9], [c.x + 9, c.z + 9]);
     if (!all.length) for (const r of roads) all.push(...r.points); if (!all.length) all.push([-40, -40], [40, 40]);
     const xs = all.map((p) => p[0]), zs = all.map((p) => p[1]), x = Math.min(...xs) - MARGIN, z = Math.min(...zs) - MARGIN;
@@ -63,7 +64,7 @@ export function createStreetMap({ h }, items, player) {
     });
     const spots = [...things.filter((o) => MODELS[o.type].category !== 'Buildings' && PLACES[o.type]).map((o) => ({ o, at: solidOf(MODELS[o.type], o.seed).pits?.map((b) => corners(o, b)) || part(o, () => true) })), ...buildings]
       .flatMap(({ o, at }) => placesOf(o).map(([name, kind = '', end], i, { length }) => ({ name, kind, end, at, way: kind === 'station' ? Math.PI - o.yaw * Math.PI / 180 : null, half: length > 1 && corners(o, i ? [0, 99, -99, 99] : [-99, 0, -99, 99]) })));   // what can be pointed at. way: which way a station's trains go (on from the foot of its stairs), as an angle on the map
-    return { roads, buildings, walks, walls, subways, labels, spots };
+    return { roads, bends, buildings, walks, walls, subways, labels, spots };
   }
 
   function settle() {   // puts `mid` in the middle of the screen, or as near as it can without going off the edge
@@ -104,7 +105,7 @@ export function createStreetMap({ h }, items, player) {
     const X = (x) => (x - view.x) * k, Z = (z) => (z - view.z) * k, trace = (p, shut = true) => { g.beginPath(); p.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Z(z))); if (shut) g.closePath(); };
     const shape = (list, color, line = ink) => { g.strokeStyle = C.ink; g.lineWidth = line * 2; for (const p of list) { trace(p); g.stroke(); } g.fillStyle = color; for (const p of list) { trace(p); g.fill(); } };
     g.fillStyle = C.ground; g.fillRect(0, 0, W, H);
-    for (const [wide, color] of [[ROAD * 2 * k + ink * 2, C.ink], [ROAD * 2 * k, C.road]]) for (const r of s.roads) { g.strokeStyle = color; g.lineWidth = wide; trace(r.points, false); g.stroke(); }
+    for (const [wide, color] of [[ROAD * 2 * k + ink * 2, C.ink], [ROAD * 2 * k, C.road]]) { for (const r of s.roads) { g.strokeStyle = color; g.lineWidth = wide; trace(r.points, false); g.stroke(); } g.fillStyle = color; for (const [x, z] of s.bends) { g.beginPath(); g.arc(X(x), Z(z), wide / 2, 0, 7); g.fill(); } }
     shape(s.walks, C.walk); shape(s.walls, C.wall); shape(s.subways, C.subway, ink * .6);
     // the roads' lines, and the crossings clear of them
     g.setLineDash([k * 2.2, k * 2.2]); g.strokeStyle = C.dash; g.lineWidth = Math.max(1, k * .3); for (const r of s.roads) if (!r.plain) { trace(r.points, false); g.stroke(); } g.setLineDash([]);

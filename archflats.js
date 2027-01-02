@@ -1,9 +1,9 @@
 // ---------- Arched flats: the orange and the red ----------
 // Two plain old New York apartment buildings that go side by side: brick, with four windows to a floor under gently arched brown hoods, and a row of little brick arches along the top.
 // The orange one has a green fire escape across its middle, big arched windows with planted boxes on the floor over the street, and a brownstone ground floor with the flats' door in it.
-// The red one is painted, with tall plain windows over the street, and two small shops with the flats' door between them. Those can be walked into, and are empty for now.
+// The red one is painted, with a dark fire escape, tall plain windows over the street, and two small shops with the flats' door between them. Those can be walked into, and are empty for now.
 //
-// Their fronts face +z and are 10.3 m wide. Their sides are flat, to join a row, and plain. The flats are solid, but there's a way up its fire escape, from the lowest balcony to the roof.
+// Their fronts face +z and are 10.3 m wide. Their sides are flat, to join a row, and plain, but for the red one's right side, which has windows like its front: it's for the end of a row, on a corner. The flats are solid, but there's a way up their fire escapes, from the lowest balcony to the roof.
 import * as THREE from 'three';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 import { escapeSolid, escapeShape } from './escape.js';
@@ -32,12 +32,9 @@ const solid = (shops) => {
   const add = (x0, x1, z0, z1, top, bottom) => list.push([x0, x1, z0, z1, lift(top), lift(bottom)]);
   const wall = (x0, x1, z0, z1, top = LOW, bottom) => list.push([x0, x1, z0, z1, lift(top), lift(bottom), undefined, undefined, true]);
   add(-HALF, HALF, F - .4, F + OVER, TOP, TOP - .4); add(-HALF, HALF, BACK, BACK + .3, TOP, ROOF); add(-4, -2.8, -2, -.8, ROOF + 1.6, ROOF); add(-.2, 2, -3, -1.1, ROOF + 2.2, ROOF);
-  if (!shops) {
-    wall(-HALF, HALF, BACK, F, ROOF);
-    const [along, out] = escapeSolid((x0, x1, z0, z1, top, bottom) => add(x0, x1, F + z0, F + z1, top, bottom), ESCAPE);
-    list.ladders = [{ x: along, z: F + out, turn: 0, bottom: lift(FLOORS[FLOORS.length - 1]), top: lift(TOP) }];
-    return list;
-  }
+  const [along, out] = escapeSolid((x0, x1, z0, z1, top, bottom) => add(x0, x1, F + z0, F + z1, top, bottom), ESCAPE);
+  list.ladders = [{ x: along, z: F + out, turn: 0, bottom: lift(FLOORS[FLOORS.length - 1]), top: lift(TOP) }];
+  if (!shops) { wall(-HALF, HALF, BACK, F, ROOF); return list; }
   wall(-HALF, HALF, BACK, F, ROOF, CEIL); add(-HALF, HALF, BACK, F, .035); wall(-HALF, HALF, BACK, BACKWALL);
   const [A, B] = SHOPS; wall(-HALF, A.x0, BACK, F); wall(B.x1, HALF, BACK, F); wall(A.x1, B.x0, BACK, F - .4); wall(A.x1, HALL - GAP, F - .4, F); wall(HALL + GAP, B.x0, F - .4, F); wall(A.x1, B.x0, F - .4, F, LOW, 2.4);
   for (const { x0, x1, door } of SHOPS) { const a = door - DOORWAY.w / 2, b = door + DOORWAY.w / 2; wall(x0, a, F - T, F); wall(b, x1, F - T, F); wall(a, b, F - T, F, LOW, DOORWAY.h); }
@@ -82,7 +79,7 @@ function geometry(seed, shops) {
     if (hood === 'flat') box(m, C.brownDark, -w - .1, w + .1, h + .07, h + .16, 0, .1, .02);
     if (cool) { box(m, C.metal, -.32, .32, .02, .48, .1, .55, -.035); for (const k of [.13, .25, .37]) box(m, C.metalDark, -.25, .25, k, k + .05, .55, .565, 0); }
   }
-  const COOL = shops ? ['0,0', '2,3'] : ['0,0', '3,1', '3,2', '0,3'];
+  const COOL = shops ? ['0,0', '3,2'] : ['0,0', '3,1', '3,2', '0,3'];
   FLOORS.forEach((y, i) => {
     COLUMNS.forEach((x, k) => windowAt(put(front, x, y + .58, 0), .5, i === 3 ? 1.36 : 1.6, { hood: 'arch', cool: COOL.includes(k + ',' + i) }));
     for (const x of [-3.6, -1.2, 1.2, 3.6]) windowAt(put(back, x, y + .6, 0), .5, 1.5, { cool: rand() < .1 });
@@ -106,8 +103,8 @@ function geometry(seed, shops) {
   // a door that doesn't open, set in the wall
   const door = (m, w, h, hex, light) => { box(m, C.black, -w - .1, w + .1, .0, h + .1, 0, .04, .015); box(m, hex, -w, w, .03, h, .04, .1, .018); box(m, light, -w + .13, w - .13, .18, .8, .1, .125, .012); lit(4.5, () => box(m, C.lamp, -w + .18, w - .18, .98, h - .2, .1, .13, .018)); ball(m, C.yellow, w - .1, .92, .15, .045); };
 
+  escapeShape(kit, front, shops ? { ...ESCAPE, colors: [0x2c2450, 0x4b4278] } : ESCAPE);
   if (!shops) {
-    escapeShape(kit, front, ESCAPE);
     // ---- the floor over the street: a tall window between two wide ones with boxes of ivy ----
     for (const [x, w] of [[-3.3, .98], [0, .6], [3.3, .98]]) {
       const m = put(front, x, 4.15, 0); windowAt(m, w, 1.75, { hood: 'arch', pair: w > .8 });
@@ -154,6 +151,12 @@ function geometry(seed, shops) {
       inside(plaster, x0, x1, H, Y, Z1 - .012, Z1);
       for (const x of n ? [(x0 + x1) / 2] : [x0 + 1.2, x1 - 1.2]) for (const z of [-1.7, 2]) { box(null, INK, x - .012, x + .012, 2.7, Y, z - .012, z + .012, 0); kit.light = 3.5; add(new THREE.CylinderGeometry(.08, .3, .2, 10).translate(x, 2.62, z), shop.paint, null, -.02); kit.light = 4.5; ball(null, C.yellow, x, 2.52, z, .11, 0); kit.light = 0; }
     });
+  }
+
+  // ---- the red one's right side, which faces a street where it stands on a corner: the flats' windows there, from the floor over the shops up, like the ones on its front ----
+  if (shops) for (const x of [-3.2, -1.07, 1.07, 3.2]) {
+    windowAt(put(sides[1], x, 4.1, 0), .52, 2, { hood: 'flat' });
+    FLOORS.forEach((y, i) => windowAt(put(sides[1], x, y + .58, 0), .5, i === 3 ? 1.36 : 1.6, { hood: 'arch', cool: ['-3.2,0', '3.2,1', '-3.2,2'].includes(x + ',' + i) }));
   }
 
   const out = kit.finish();

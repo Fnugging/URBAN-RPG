@@ -9,7 +9,7 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `models.js`: every model the World Builder can place. How to add one is at the top of the file
 - `shapes.js`: the drawing tools the models share, outlines and all
 - `brownstone.js`: the brownstone row house with its rounded bay and iron fence, worn differently on each house: in brown brick, or, shabbier, in red stone or yellow brick (Mustard Street)
-- `street.js`: the sidewalk, the manhole cover, the street lamp and the street signs that hang on it
+- `street.js`: the sidewalk, its corners and its bend, the manhole cover, the street lamp and the street signs that hang on it
 - `subway.js`: the subway stations at Cranberry and Carp, one on either side of Cranberry Street, each with its entrance, two flights of stairs and a platform with a track along one side, a turnstile on the way, and the tunnel one of them runs on through, under the empty blocks
 - `turnstile.js`: the turnstiles: paying the fare, the arms that turn as he walks through, and how often he has jumped over one without paying
 - `alley.js`: the brick wall along the alley at the end of the street, and the wooden fences that close it off. The alley itself is a road with `plain` set, which has no lines
@@ -37,8 +37,9 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `reddoor.js`: the low brick house with a red door next to that
 - `creamcorner.js`: the cream corner building across Carp Street from the red one, with a grocery to walk into, empty for now
 - `grandflats.js`: the wide red apartment building next to that on Vinegar Street, with two shops to walk into, empty for now
-- `archflats.js`: the orange flats and the red ones beside them at the dead end of Carp Street; the red ones have two shops to walk into, empty for now
-- `balconyflats.js`: the red brick flats with black balconies at the dead end of Carp Street, over two shops to walk into, empty for now, with a fire escape to climb
+- `archflats.js`: the orange flats and the red ones beside them at the far end of Carp Street; the red ones have two shops to walk into, empty for now
+- `balconyflats.js`: the red brick flats with black balconies at the far end of Carp Street, over two shops to walk into, empty for now, with a fire escape to climb
+- `garage.js`: the red garage where Carp Street turns uptown, with a garage door that says NO PARKING and rolls up. Inside is a warehouse with concrete pillars, which is going to be a recycling depot, empty for now
 - `tanloft.js`: the tan brick loft building behind the cream one on Carp Street, with a tall black shop front to walk into, empty for now
 - `cornerflats.js`: the corner building next to those, with a tower on the corner and a butcher shop to walk into
 - `escape.js`: the fire escapes of the lofts and the corner building
