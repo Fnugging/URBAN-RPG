@@ -3,7 +3,7 @@
 // The doors of whatever's on the map (`solid.doors`: see walkup.js). F, or a click on the prompt, opens and closes the one in reach.
 // One with `roll` goes up instead: a garage door of wooden panels, in four rows that follow one another up and back along under the ceiling.
 // A closed door is in the way; an open one swings away from whoever opened it (or always inwards, if it only goes that way), and stands beside the doorway.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK } from './shapes.js';
 import { objMat } from './models.js';
 import { SWING } from './solid.js';

@@ -4,7 +4,7 @@
 //
 // It stands on y = 0 with its front facing +z. Its -x side is flat, to join a row; the side street is along its +x side.
 // The butcher's can be walked into: a long case of meat with room to stand behind it, and hams and sausages hung along the back. The fire escape can be climbed up to the roof.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, lettering, INK, PAVEMENT } from './shapes.js';
 import { escapeSolid, escapeShape } from './escape.js';
 

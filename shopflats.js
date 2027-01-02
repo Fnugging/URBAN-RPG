@@ -6,7 +6,7 @@
 // whose windows, cornice and shopfront go on round its -x side.
 // They're all built alike: `seed` picks the brick, the trim and the two shops, round and round through LOOKS.
 // In a shop the camera goes through the walls, as it does at home (see `home` in solid.js). The flats are solid, but the fire escape can be stood on and climbed from floor to floor, up to a ladder over the cornice to the roof.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, lettering, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
 
 export const SHOPFLATS_WIDTH = 9.05;
@@ -45,14 +45,15 @@ const C = {
   roof: 0x43365f, sash: 0x2a1545, glass: 0x35b8f0, shine: 0xd6f6ff, metal: 0xb9c3dc, metalDark: 0x6f7aa3, cream: 0xffe9bd, gold: 0xffd021, stone: 0xb99aa0, stoneDark: 0x7d6274,
   red: 0xf23a3a, green: 0x18cc5e, greenDark: 0x0a8f56, pink: 0xff6fae, wood: 0xb0683c, woodDark: 0x74402f, blue: 0x2f6fd0,
 };
-// Each shop: its sign, its woodwork (and a lighter one), the board, the letters, the wall behind its window, what's in it, and its awning if it has one
+// Each shop: its sign, its woodwork (and a lighter one), the board, the letters, the wall behind its window, what's in it, and its awning if it has one.
+// Two are empty for now ('none'), with blank signs, and say what their floor is. (What a tattoo shop, 'pictures', and a record shop, 'records', have in them is still here, for when there's one again)
 const LOOKS = [
   { brick: 0xb8323c, light: 0xd44c4c, dark: 0x841f38, trim: 0xe0a050, trimLight: 0xf7c67e, trimDark: 0xa86c3c, cornice: [0x6e1230, 0x9c1f38, 0xbf3044], door: 0x2f6fd0,
-    shops: [{ sign: 'TATTOO', size: .4, wood: 0x2b1d47, woodLight: 0x4a3670, board: 0x130c22, ink: 0xffd021, wall: 0xe88a4a, goods: 'pictures' }, { sign: 'NOODLES', size: .36, wood: 0x8a1230, woodLight: 0xc4283c, board: 0xe0263c, ink: 0xffe9bd, wall: 0xf0b860, goods: 'bowls' }] },
+    shops: [{ sign: '', size: .4, wood: 0x2b1d47, woodLight: 0x4a3670, board: 0x130c22, ink: 0xffd021, wall: 0xe88a4a, goods: 'none', floor: [0x6a5a86, 0x57486f] }, { sign: 'NOODLES', size: .36, wood: 0x8a1230, woodLight: 0xc4283c, board: 0xe0263c, ink: 0xffe9bd, wall: 0xf0b860, goods: 'bowls' }] },
   { brick: 0x9a4638, light: 0xb8604a, dark: 0x6e2c34, trim: 0x57303e, trimLight: 0x7c4a50, trimDark: 0x3a1f30, cornice: [0x3a1f30, 0x57303e, 0x7c4a50], door: 0x0a8f56,
     shops: [{ sign: 'PIZZA', size: .42, wood: 0x1f6a4a, woodLight: 0x2f9a68, board: 0xd8283c, ink: 0xffe9bd, wall: 0xffe0a0, goods: 'pizza' }, { sign: 'LOTUS', size: .33, wood: 0x2a2f78, woodLight: 0x4452b0, board: 0x2a2f78, ink: 0xffe9bd, wall: 0xf0a0b0, goods: 'flowers', awning: [0x27307e, 0x35429c] }] },
   { wide: 9.9, corner: true, brick: 0x6e3c3a, light: 0x8c544c, dark: 0x4c2830, trim: 0x1f6a4a, trimLight: 0x2f8a60, trimDark: 0x144834, cornice: [0x123f30, 0x1c5e44, 0x2a7c58], door: 0x0a8f56,
-    shops: [{ sign: 'BARBER', size: .42, wood: 0x1d4a7c, woodLight: 0x3474ac, board: 0x14223e, ink: 0xffe9bd, wall: 0x86cdbf, goods: 'barber' }, { sign: 'RECORDS', size: .33, wood: 0x7a2448, woodLight: 0xa83a5c, board: 0x7a2448, ink: 0xffe9bd, wall: 0xf0c890, goods: 'records', awning: [0xa83420, 0xd0502a] }] },
+    shops: [{ sign: 'BARBER', size: .42, wood: 0x1d4a7c, woodLight: 0x3474ac, board: 0x14223e, ink: 0xffe9bd, wall: 0x86cdbf, goods: 'barber' }, { sign: '', size: .33, wood: 0x7a2448, woodLight: 0xa83a5c, board: 0x7a2448, ink: 0xffe9bd, wall: 0xf0c890, goods: 'none', floor: [0xc88a58, 0xa86c42], awning: [0xa83420, 0xd0502a] }] },
 ];
 
 // What can be stood on and what's in the way (see solid.js)
@@ -67,7 +68,7 @@ const solids = LOOKS.map((look) => {
   look.shops.forEach((shop, n) => {
     const d = n ? 1 : -1, side = (x0, x1, ...rest) => wall(Math.min(d * x0, d * x1), Math.max(d * x0, d * x1), ...rest);
     side(END, HALF, BACK, F); side(SHOP + SPLIT - .08, END, F - ROOM, F); side(SHOP - WIDE, SHOP + SPLIT, F - ROOM, F, LOW, ENTRY.h);
-    for (const [name, it] of Object.entries({ ledge: LEDGE, ...FURNITURE(END)[shop.goods] }))
+    for (const [name, it] of Object.entries(shop.goods === 'none' ? {} : { ledge: LEDGE, ...FURNITURE(END)[shop.goods] }))
       for (const [u, v, a, b] of parts(name, it)) { const [piece, , , , , h, drawn = h, low] = it, p = side(u, v, a, b, h, low); p[9] = piece; p[10] = lift(drawn); }
   });
   add(look.corner ? -HALF - OVER : -HALF, HALF, F - .5, F + OVER, TOP, TOP - 1); if (look.corner) add(-HALF - OVER, -HALF + .5, BACK, F, TOP, TOP - 1); add(-HALF, HALF, BACK, BACK + .3, TOP, ROOF);
@@ -177,7 +178,7 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
 
   // ---- inside a shop: d is which side it's on, and x how far from the middle of the building ----
   function interior(shop, d) {
-    const F = FRONT - ROOM, floor = { pizza: [0xf6e6c8, 0xc8303c], flowers: [0xd0a878, 0xb98a5c], pictures: [0x6a5a86, 0x57486f], bowls: [0xf0dcb8, 0x9c2a3a], records: [0xc88a58, 0xa86c42], barber: [0xf0e4cc, 0x2f3f63] }[shop.goods], kind = (k) => kit.light = k + (kit.piece ? .6 + kit.piece * .01 : .5);
+    const F = FRONT - ROOM, floor = { pizza: [0xf6e6c8, 0xc8303c], flowers: [0xd0a878, 0xb98a5c], pictures: [0x6a5a86, 0x57486f], bowls: [0xf0dcb8, 0x9c2a3a], records: [0xc88a58, 0xa86c42], barber: [0xf0e4cc, 0x2f3f63], none: shop.floor }[shop.goods], kind = (k) => kit.light = k + (kit.piece ? .6 + kit.piece * .01 : .5);
     const b = (hex, x0, x1, y0, y1, z0, z1, ink = 0, k = 3) => { kind(k); box(null, hex, Math.min(d * x0, d * x1), Math.max(d * x0, d * x1), y0, y1, z0, z1, ink); kit.light = 0; };
     const orb = (hex, x, y, z, r, k = 3) => { kind(k); ball(null, hex, d * x, y, z, r, -.018); kit.light = 0; };
     const cup = (hex, x, y, z, r0, r1, h, ink = -.018) => { kind(3); add(new THREE.CylinderGeometry(r1, r0, h, 9).translate(d * x, y + h / 2, z), hex, null, ink); kit.light = 0; };
@@ -200,6 +201,7 @@ export function shopflatsGeometry({ seed = 1 } = {}) {
     if (['bowls', 'pictures'].includes(shop.goods)) for (const z of [1.7, 4.9]) { b(C.metal, 1.62, 1.98, CEIL - .09, CEIL, z, z + 1.9, -.016); for (const x of [1.71, 1.89]) { b(0xf2fbff, x - .035, x + .035, CEIL - .16, CEIL - .09, z + .08, z + 1.82, -.01, 4); for (const e of [z + .04, z + 1.8]) b(C.metalDark, x - .045, x + .045, CEIL - .17, CEIL - .08, e, e + .06); } }   // fluorescent tubes, two to a fitting
     else if (shop.goods !== 'flowers') { lamp(2.1, 2.6); lamp(2.1, 5.9); }
 
+    if (shop.goods === 'none') return;
     const at_ = FURNITURE(END)[shop.goods], use = (p, f) => { kit.piece = p[0]; f(...p.slice(1)); kit.piece = 0; }, mid = (a, c) => (a + c) / 2, INKED = -.02;
     const table = (x0, x1, z0, z1, h) => { const x = mid(x0, x1), z = mid(z0, z1); cup(C.woodDark, x, 0, z, .2, .06, h - .06); cup(C.wood, x, h - .06, z, .38, .38, .06); };
     const counter = (x0, x1, z0, z1, h, along = true) => { b(shop.wood, x0, x1, 0, h - .07, z0, z1, INKED); b(C.wood, x0 - .05, x1 + .05, h - .07, h, z0 - .05, z1 + .05, INKED); const n = Math.round((along ? z1 - z0 : x1 - x0) / .75), w = (along ? z1 - z0 : x1 - x0) / n; for (let i = 0; i < n; i++) along ? b(shop.woodLight, x0 - .02, x0, .16, h - .2, z0 + i * w + .07, z0 + (i + 1) * w - .07, -.012) : b(shop.woodLight, x0 + i * w + .07, x0 + (i + 1) * w - .07, .16, h - .2, z1, z1 + .02, -.012); };

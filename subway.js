@@ -4,7 +4,7 @@
 // to a short hallway, with a turnstile in it (its arms are in turnstile.js), and out onto the end of a platform that runs on towards -x, with a single track along its far side, under the street.
 // The track can go on from there through any number of lengths of tunnel, each a model of its own.
 // The ground is left out wherever `pits` says, and under `deep` what's above is no floor of his (see `dig` in world.js, and solid.js).
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, lettering, INK, IRON, IRON_LIGHT, PAVEMENT as H } from './shapes.js';
 
 const GREEN = 0x2a9a66, GREEN_LIGHT = 0x46c088, GREEN_DARK = 0x1a6a4c, TILE = 0xe4dcc4, TILE_DARK = 0xb9b09c, STONE = 0x8a86a6, NOSE = 0xffc53d, BLACK = 0x17131f, WHITE = 0xfff3dc, BRASS = 0xd9a441;

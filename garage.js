@@ -4,7 +4,7 @@
 //
 // Its front faces +z and is 15.8 m wide. The garage door rolls up (see doors.js), and inside is one big warehouse, as high as the building, with concrete pillars evenly spaced down it. It's going to be
 // a recycling depot, and is empty for now. The red door is shut, and the roof can be stood on.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 
 const HALF = 7.9, FRONT = 4.5, BACK = -16.35, DEEP = -1, ROOF = 7.1, TOP = 7.6;

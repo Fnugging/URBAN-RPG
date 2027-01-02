@@ -1,7 +1,7 @@
 // ---------- Fire escapes ----------
 // A New York fire escape for the front of a building: a balcony at every floor, stairs that all go up to the left in an outer lane, a ladder pulled up out of reach
 // of the pavement, and one over the cornice to the roof. Used by lofts.js and cornerflats.js. In its frame the wall is at z = 0, facing +z.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 
 // half its length, how wide the lane along the wall and the whole of it are, its stairs, and where its ladders are (all before it's turned round, left for right)
 const LONGEST = 2.2, LANE = 1.4, DEPTH = LANE + 1.1, STAIR = 1.3, TREADS = 10, GO = STAIR * 2 / 9;

@@ -4,7 +4,7 @@
 //
 // It stands on y = 0 with its front facing +z, and is as wide as a brownstone. Its sides are flat, so that houses that far apart join into a row.
 // They're all built alike: `seed` picks the colour of the brick and of the door, round and round through LOOKS.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
 import { WIDTH } from './brownstone.js';
 

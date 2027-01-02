@@ -3,7 +3,7 @@
 // and a slate attic on top with small round-headed windows. Where the fire engine came out there's a tall shop front in black, and the flats' door is at the right under a curved green awning.
 //
 // Its front faces +z and is 7.6 m wide. Its sides are flat, to join a row, and plain. The shop can be walked into, and is empty for now; its signboard is blank. The flats are solid.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 
 export const FIREHOUSE_WIDTH = 7.6;

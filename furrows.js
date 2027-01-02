@@ -2,7 +2,7 @@
 // Fresh ploughed ground, ready for planting. Drawn in the World Builder like a fence: click points, and each line lays a strip of straight
 // rows side by side, `gap` metres apart, centred on it. A strip is always a whole number of rows wide with a trough down either side, so
 // two strips laid edge to edge (the editor snaps them) carry on the same spacing.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 
 export const FURROW = {
   gap: .9, ridge: .17, floor: .035,   // between rows; how high the ridges stand and the troughs lie above the ground (metres)

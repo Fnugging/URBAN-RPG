@@ -1,9 +1,10 @@
 // ---------- Dusk ----------
 // The city's only time of day. A low orange sun under a violet sky, always setting, but never still: it sways a little from side to side,
 // so that long shadows creep across the fronts of the houses, and clouds drift over, dimming it and trailing their own shadows down the street. The windows that come on and go off are in models.js (objMat).
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 
 const FOG = 0x4a3478;
+export const hour = { night: true };   // whether the shops have shut. Dusk counts as night: for when there's a day as well (shutters.js goes by it)
 export const SUN_DIR = new THREE.Vector3();   // towards the sun: low in the south-west, raking along the fronts of houses that face south
 function moveSun(seconds) {
   const round = -1.0 + .2 * Math.sin(seconds * .052), up = .47 + .05 * Math.sin(seconds * .037 + 1);   // radians

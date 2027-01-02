@@ -3,7 +3,7 @@
 // round its first floor, and a band of purple brick along the top instead of a cornice. Its red front door is in a black wooden doorway with a pediment, up two steps.
 //
 // Its front faces +z and is 8.4 m wide. Its sides are flat, to join a row, and plain. It's solid, but its roof can be stood on.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 
 export const REDDOOR_WIDTH = 8.4;

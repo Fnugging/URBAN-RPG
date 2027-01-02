@@ -3,7 +3,7 @@
 // Its ground floor is painted crimson, and its double doors stand up two steps between a pair of tall fluted pillars, which hold up a ledge under the fire escape.
 //
 // Its front faces +z and is 8.35 m wide, to fill the end of a row. Its sides are flat and plain. It's solid, but there's a way up its fire escape, from the lowest balcony to the roof.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 import { escapeSolid, escapeShape } from './escape.js';
 

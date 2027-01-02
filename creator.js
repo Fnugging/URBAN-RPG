@@ -4,7 +4,7 @@
 // With N it opens as the NPC Designer instead: the same choices and more, for any number of named designs, which are kept in the browser too.
 // Copy puts the design on the clipboard, as an entry's name and look for PEOPLE in npcs.js.
 // At the barber's (barber.js) it opens with only what's being paid for: see `job`.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { inked } from './inked.js';
 import { PEOPLE } from './npcs.js';
 import { LOOK, HER_LOOK, HEADS, HAIR, EYES, NOSES, BROWS, BEARDS, FACES, GLASSES, PIERCINGS, TOPS, BOTTOMS, SHOES, LOGOS, fastened, undone, shaded, lacesFor, edgeFor, LETTERS, letterPath, HATS, EXTRAS, createCharacter } from './character.js';

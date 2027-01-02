@@ -1,24 +1,25 @@
 // ---------- Shutter flats: the white and the brick ----------
-// Two five-storey New York walk-ups that go side by side, each with a green fire escape, and a shop under a big bright signboard with half its front shut behind a steel roller shutter.
+// Two five-storey New York walk-ups that go side by side, each with a green fire escape, and a shop under a big bright signboard with two windows, the bigger of which has a steel roller shutter, down at night and up by day (shutters.js moves it).
 // The white one is 8.5 m wide: plaster, with brown caps over its windows, a column of tiny ones, a bright red cornice and a red signboard.
 // The brick one is 9.5 m wide and taller: dark red, with plain windows, a pale yellow cornice with a scroll at each end, and a white signboard over a long red awning.
 //
-// Their fronts face +z. Their sides are flat, to join a row, and plain, but for the white one's left, which is full of bricked-up windows. Both shops can be walked into, and are empty for now, with nothing on their signs. The flats are solid,
+// Their fronts face +z. Their sides are flat, to join a row, and plain, but for the white one's left, which has some windows, and some that are bricked up. Both shops can be walked into, and are empty for now, with nothing on their signs. The flats are solid,
 // but there's a way up their fire escapes, from the lowest balcony to the roof.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 import { escapeSolid, escapeShape } from './escape.js';
 
 const FRONT = 6, BACK = -6, DEEP = -1, LOW = 4.45, RISE = 3, FLOORS = [0, 1, 2, 3].map((i) => 4.65 + i * RISE), OVER = .9;
 const T = .2, CEIL = 3.3, HEAD = 2.95, BACKWALL = -2.5, W = 1.25, H = 2.25;   // the shops: their ceiling, the top of their windows, their back wall, and the size of their doors
 export const WHITEFLATS_WIDTH = 8.5, BRICKFLATS_WIDTH = 9.5;
-// flats: the middle of their door. glass: the shop's window and door, from, to, and the middle of the door. shut: the shutter, from and to. room: the inside, from and to, and its colours: walls, their lower part, the rail, the floor's two
+// flats: the middle of their door. glass: the shop's window and door, from, to, and the middle of the door. shut: the window with the shutter, from, to, and its top. room: the inside, from and to, and its colours: walls, their lower part, the rail, the floor's two
 const KINDS = {
-  white: { half: WHITEFLATS_WIDTH / 2, roof: 16.9, top: 17.3, middle: 1.85, columns: [-3.05, .8, 2.95], small: -1.6, flats: -3.3, glass: [-2.5, 1.25, .45], shut: [1.55, 3.95], room: [-2.65, 4, [0xf4ecdc, 0xc83a48, 0x7c2238, 0xe8dcc8, 0xc4b0a4]],
+  white: { half: WHITEFLATS_WIDTH / 2, roof: 16.9, top: 17.3, middle: 1.85, columns: [-3.05, .8, 2.95], small: -1.6, flats: -3.3, glass: [-2.5, 1.25, .45], shut: [1.55, 3.95, 2.6], room: [-2.65, 4, [0xf4ecdc, 0xc83a48, 0x7c2238, 0xe8dcc8, 0xc4b0a4]],
     wall: 0xf0e4d0, light: 0xfff6e2, dark: 0xcbb8ac, trim: 0xa85a3c, trimLight: 0xc87850, trimDark: 0x7a3c34, cornice: [0xa81c30, 0xd82c3c, 0xf04a4c], post: 0x8c2a38, sign: [0xd8283a, 0xfff4e0], door: 0x9c2c38, sash: 0x8c4a3c },
-  brick: { half: BRICKFLATS_WIDTH / 2, roof: 17.5, top: 17.9, middle: .1, columns: [-3.5, -1.15, 1.25, 3.55], flats: -3.85, glass: [-2.9, -.3, -1.05], shut: [.05, 4.4], room: [-3.05, 4.5, [0xf6e8c8, 0x3f8a7c, 0x28504a, 0xb87848, 0x945a3c]],
+  brick: { half: BRICKFLATS_WIDTH / 2, roof: 17.5, top: 17.9, middle: .1, columns: [-3.5, -1.15, 1.25, 3.55], flats: -3.85, glass: [-2.9, -.3, -1.05], shut: [.05, 4.4, 2.34], room: [-3.05, 4.5, [0xf6e8c8, 0x3f8a7c, 0x28504a, 0xb87848, 0x945a3c]],
     wall: 0xa83c3c, light: 0xc4564a, dark: 0x7c2c38, trim: 0x8a4440, trimLight: 0xa65a50, trimDark: 0x64303a, cornice: [0xc8a860, 0xecd48c, 0xfff0b4], post: 0x5c4038, sign: [0xfff4e0, 0xd8283a], door: 0x7c3434, sash: 0x3a3154 },
 };
+const SILL = .58, BOX = .34;   // the bottom of the shop windows, and how big the housing is that a shutter rolls up into
 const C = { glass: 0x35b8f0, shine: 0xd6f6ff, metal: 0xb9c3dc, metalDark: 0x6f7aa3, black: 0x2b2442, blackLight: 0x443a62, roof: 0x43365f, yellow: 0xffd021, lamp: 0xffe9bd, step: 0x9a8aa0, steel: 0xa4acc0, steelDark: 0x7c84a0, red: 0xd8283a, redDark: 0x9c1c34, tags: [0x2fc0b0, 0xf0784c, 0xe85a9c, 0x8a6ae0] };
 const escapeOf = (k) => ({ middle: k.middle, long: 2.1, floors: FLOORS, rise: RISE, top: k.top, over: OVER, colors: [0x1f6a5c, 0x3f9a84] });
 
@@ -48,7 +49,7 @@ function geometry(seed, k) {
   const across = (x, w) => new THREE.Matrix4().multiplyMatrices(front, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(x + w / 2, 0, 0));   // for an outline seen from the side, [out, y], made w wide
 
   // ---- the walls: hollow round the shop ----
-  box(null, k.wall, -S, S, LOW, ROOF - .05, BACK, F, -.05); box(null, k.wall, -S, S, DEEP, LOW, BACK, BACKWALL - .02, 0); box(null, k.wall, -S, X0 - .02, DEEP, LOW, BACKWALL - .02, F, 0); box(null, k.wall, X1 + .02, S, DEEP, LOW, BACKWALL - .02, F, 0);
+  box(null, k.wall, -S, S, LOW, ROOF - .05, BACK, F, -.05); box(null, k.wall, -S, S, DEEP, LOW, BACK, BACKWALL - .02, 0); box(null, k.wall, -S, X0 - .02, DEEP, LOW, BACKWALL - .02, F - T, 0); box(null, k.wall, -S, X0 - .02, HEAD + .3, LOW, F - T, F, 0); box(null, k.wall, X1 + .02, S, DEEP, LOW, BACKWALL - .02, F, 0);
   for (const x of [-S, S]) for (const z of [BACK, F]) add(new THREE.CylinderGeometry(.045, .045, TOP - DEEP - .3, 6, 10).translate(x, (TOP + DEEP) / 2 - .15, z), INK);
   const bricks = (m, x, y) => { for (const [u, j, w] of [[0, 0, .5], [.27, 1, .44], [-.15, 2, .4]]) if (rand() < .85) box(m, j % 2 ? k.light : k.dark, x + u - w / 2, x + u + w / 2, y + j * .2, y + j * .2 + .155, 0, .03, 0); };
   for (const y of FLOORS) for (const x of white ? [-.6, 1.9] : [-2.35, .05, 2.4]) if (rand() < (white ? .4 : .8)) bricks(front, x, y + .6 + rand());
@@ -80,9 +81,10 @@ function geometry(seed, k) {
   });
   for (const x of [-2.6, 0, 2.6]) windowAt(put(back, x, 1.3, 0), .5, 1.6);
 
-  // ---- the white one's open side: rows of windows that were bricked up long ago, a few of them mended since in another brick ----
-  if (white) [1.15, ...FLOORS.map((y) => y + .55)].forEach((y, i) => [-4.6, -2.3, 0, 2.3, 4.6].forEach((x, j) => {
-    const m = put(sides[0], x, y, 0), w = .52, h = i === 4 ? 1.4 : 1.6, pick = (i * 7 + j * 3) % 11, hues = pick === 4 ? [0x9a8fa8, 0x8a7f9a, 0xa89cb4] : pick === 9 ? [0xb87850, 0xa86a48, 0xc88a5c] : [0xa84844, 0x963e40, 0xbc5a4c], n = Math.round(h / .2), d = h / n;
+  // ---- the white one's open side: two columns of windows towards the back, a column of small ones for the stairs, and the rest bricked up long ago, a few of them mended since in another brick ----
+  if (white) FLOORS.map((y) => y + .55).forEach((y, i) => [-4.6, -2.3, 0, 2.3, 4.6].forEach((x, j) => {
+    const m = put(sides[0], x, y, 0), w = .52, h = i === 3 ? 1.4 : 1.6, pick = ((i + 1) * 7 + j * 3) % 11, hues = pick === 4 ? [0x9a8fa8, 0x8a7f9a, 0xa89cb4] : pick === 9 ? [0xb87850, 0xa86a48, 0xc88a5c] : [0xa84844, 0x963e40, 0xbc5a4c], n = Math.round(h / .2), d = h / n;
+    if (j < 2) return windowAt(m, .5, h, { cap: 'flat', cool: j === 1 && i === 1 || j === 0 && i === 2 }); if (j === 2) return windowAt(put(sides[0], x, y + .4, 0), .24, .85, { cap: 'flat' });
     box(m, 0x5c3040, -w, w, 0, h, 0, .025, .03);
     for (let c = 0; c < n; c++) { const cuts = c % 2 ? [-w, -w + .17, .01, w - .17, w] : [-w, -.175, .175, w]; for (let q = 1; q < cuts.length; q++) box(m, hues[Math.floor(rand() * 3)], cuts[q - 1] + .014, cuts[q] - .014, c * d + .014, (c + 1) * d - .014, .025, .05, 0); }
     box(m, k.trim, -w - .16, w + .16, -.19, -.03, 0, .22, .028); box(m, k.trim, -w - .14, w + .14, h + .04, h + .24, 0, .16, .025);
@@ -106,7 +108,7 @@ function geometry(seed, k) {
   escapeShape(kit, front, escapeOf(k));
 
   // ---- the ground floor ----
-  const [p, q, door] = k.glass, [u, v] = k.shut, a = door - W / 2, b = door + W / 2;
+  const [p, q, door] = k.glass, [u, v, top] = k.shut, a = door - W / 2, b = door + W / 2;
   box(null, k.post, X0 - .02, X1 + .02, HEAD, LOW, F - T, F, 0); box(front, k.trimDark, -S, S, LOW - .08, LOW + .08, 0, .2, .025);
   const posts = [[-S, k.flats - .68], [k.flats + .68, p], [q, u], [v, S]];
   for (const [x0, x1] of posts) { box(front, k.post, x0, x1, DEEP, HEAD + .3, -T, .06, .02); box(front, k.trimDark, x0, x1, DEEP, .4, 0, .11, .018); }
@@ -125,11 +127,19 @@ function geometry(seed, k) {
   {   // the shop's window and door
     for (const [c, d] of [[p, a], [b, q]]) if (d - c > .1) { box(front, k.post, c, d, DEEP, .5, -T, .03, .015); box(front, k.trimLight, c, d, .5, .58, -T, .09, .015); box(front, C.black, c, d, HEAD - .08, HEAD, -.14, .04, .01); for (const x of [c + .035, d - .035, ...(d - c > 1.3 ? [(c + d) / 2] : [])]) box(front, C.black, x - .035, x + .035, .58, HEAD, -.13, .04, .008); }
     box(front, C.black, a, b, H, H + .09, -T, .05, .012); lit(4.5, () => box(front, C.lamp, a, b, H + .09, HEAD, -.12, -.06, 0)); box(front, C.step, a, b, -.4, .04, -T, .22, .02);
-    // the shutter, and what's been painted on it
-    box(front, C.steelDark, u, v, DEEP, HEAD + .1, -T, .0, 0); for (let y = .02; y < HEAD; y += .17) box(front, C.steel, u + .06, v - .06, y, y + .135, 0, .035, .008); for (const x of [u + .04, v - .04]) box(front, C.metalDark, x - .04, x + .04, -.1, HEAD + .1, 0, .09, .012); box(front, C.metalDark, u, v, -.1, .1, 0, .07, .015);
-    const stroke = (hex, pts, w, z) => pts.slice(1).forEach(([x1, y1], i) => { const [x0, y0] = pts[i], n = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / n * w, dy = (y1 - y0) / n * w; slab(front, hex, [[x0 - dx - dy, y0 - dy + dx], [x0 - dx + dy, y0 - dy - dx], [x1 + dx + dy, y1 + dy - dx], [x1 + dx - dy, y1 + dy + dx]], .035, z, 0); });
-    const tag = (x, y, size, hex, edge) => { const pts = [[0, .1], [.15, .9], [.45, .2], [.7, .95], [.85, .15], [1.2, .2], [1.1, .6], [.95, .5], [1.35, .9], [1.7, .75], [1.45, .5], [1.75, .25], [1.4, .05]].map(([c, d]) => [x + c * size, y + d * size]); stroke(edge, pts, .1 * size, .045); stroke(hex, pts, .055 * size, .055); };
-    if (white) tag(u + .5, 1.5, .75, C.tags[2], 0xf4b8d0); else { tag(u + .25, .7, 1.15, C.tags[0], C.black); tag(u + 2.4, .85, 1, C.tags[1], C.redDark); }
+    // the big window: a panel under it, panes in a steel frame with a shine on each, and a board over it
+    box(front, k.post, u, v, DEEP, SILL - .08, -T, .03, .015); box(front, k.trimLight, u, v, SILL - .08, SILL, -T, .09, .015); box(front, k.post, u, v, top, HEAD + .1, -T, .02, 0);
+    const n = Math.round((v - u) / 1.35), w = (v - u - .07) / n;
+    for (let i = 0; i <= n; i++) { const x = u + .035 + i * w; box(front, C.black, x - .035, x + .035, SILL, top, -.13, .04, .008); }
+    for (const y of [SILL + .03, top - .55, top - .03]) box(front, C.black, u, v, y - .03, y + .03, -.13, .035, .008);
+    for (let i = 0; i < n; i++) { const x = u + .2 + i * w; slab(front, C.shine, [[x, SILL + .3], [x + .05, SILL + .3], [x + .42, SILL + 1.1], [x + .37, SILL + 1.1]], -.07, -.06, 0); }
+    // the shutter's tracks down either side, and its housing: a steel box, open underneath, with the drum it rolls up on inside, and a bolted plate at each end
+    for (const x of [u + .01, v - .01]) { box(front, C.metalDark, x - .05, x + .05, -.1, top + .06, .03, .1, .012); box(front, C.metal, x - .05, x + .05, -.1, top + .06, .16, .19, .01); box(front, C.metalDark, x + (x < (u + v) / 2 ? -.05 : .03), x + (x < (u + v) / 2 ? -.03 : .05), -.1, top + .06, .1, .16, 0); }
+    const housing = [[.03, 0], [.05, 0], [.05, BOX - .03], [.2, BOX - .03], [BOX - .03, BOX - .13], [BOX - .03, 0], [BOX, 0], [BOX, BOX - .12], [.22, BOX], [.03, BOX]].map(([z, y]) => [z, top + y]);
+    slab(across((u + v) / 2, v - u + .1), C.steel, housing, 0, v - u + .1, -.018);
+    for (const x of [u - .06, v + .06]) { slab(across(x, .04), C.metalDark, [[.02, top - .03], [BOX + .03, top - .03], [BOX + .03, top + BOX - .1], [.24, top + BOX + .03], [.02, top + BOX + .03]], 0, .04, -.015); }
+    for (let x = u + .5; x < v - .2; x += .85) box(front, C.steelDark, x - .012, x + .012, top + .02, top + BOX - .14, BOX, BOX + .008, 0);   // (the joins in it)
+    add(new THREE.CylinderGeometry(.09, .09, v - u, 12).rotateZ(Math.PI / 2).translate((u + v) / 2, top + .17, .17), C.steelDark, front, -.012);
   }
 
   // ---- inside: one empty room ----
@@ -142,7 +152,7 @@ function geometry(seed, k) {
     inside(plaster, X0 - .02, X1 + .02, Y, Y + .03, Z0, Z1 + .02);
     for (const [x0, x1, z0, z1, dx, dz] of [[X0, X1, Z0 - .02, Z0, 0, 1], [X1, X1 + .02, Z0, Z1, -1, 0], [X0 - .02, X0, Z0, Z1, 1, 0]]) { const e = (hex, y0, y1, o) => inside(hex, x0 + Math.min(0, dx * o), x1 + Math.max(0, dx * o), y0, y1, z0 + Math.min(0, dz * o), z1 + Math.max(0, dz * o)); e(plaster, 0, Y, 0); e(low, 0, 1.05, .012); e(rail, 1.05, 1.1, .03); e(rail, 0, .14, .03); }
     inside(plaster, X0, X1, HEAD, Y, Z1 - .012, Z1); for (const [c, d] of [[X0, p], [q, u], [v, X1]]) if (d > c) inside(plaster, c, d, 0, HEAD, Z1 - .012, Z1);
-    inside(C.steelDark, u, v, 0, HEAD, Z1 - .01, Z1); for (let y = .03; y < HEAD - .05; y += .17) inside(C.steel, u + .05, v - .05, y, y + .13, Z1 - .03, Z1 - .01);   // the back of the shutter
+    inside(low, u, v, 0, SILL - .04, Z1 - .012, Z1); inside(rail, u, v, SILL - .04, SILL, Z1 - .03, Z1); inside(plaster, u, v, top, HEAD, Z1 - .012, Z1);   // round the window with the shutter
     for (const x of [X0 + 1.6, X1 - 1.6]) for (const z of [-1, 2.6]) { inside(C.metal, x - .16, x + .16, Y - .09, Y, z, z + 2, -.016); for (const d of [-.09, .09]) inside(0xf2fbff, x + d - .035, x + d + .035, Y - .16, Y - .09, z + .08, z + 1.92, -.01, 4.5); }   // fluorescent tubes
   }
 
@@ -150,4 +160,18 @@ function geometry(seed, k) {
   out.userData.rooms = [[c, 2.4, 0], [c, 2.4, 3.8]].map(([x, y, z]) => [x, y + PAVEMENT, z]);   // where the shop's light comes from, for lamplight.js
   return out;
 }
+// The curtain of the shutter, on its own because it moves: slats with a bar along the bottom, and what's been painted on them. `up` is how far it goes to be open, and whatever is then over `top` is rolled up.
+export const shutterOf = (key) => {
+  const k = KINDS[key], [u, v, head] = k.shut;
+  return { up: head - .14, top: head + .17 + PAVEMENT, build() {
+    const kit = shapes({ bend(p) { p.y += PAVEMENT; } }), { at, box, slab } = kit, front = at(0, 0, FRONT + .1), white = key === 'white', high = head + .1;
+    box(front, C.steelDark, u + .03, v - .03, .04, high, .012, .03, 0); for (let y = .1; y < high; y += .17) box(front, C.steel, u + .05, v - .05, y, y + .135, .03, .055, .008);
+    box(front, C.metalDark, u + .03, v - .03, 0, .1, .005, .06, .012); kit.light = 3.5; for (let y = .1; y < high; y += .17) box(front, C.steel, u + .05, v - .05, y, y + .13, 0, .012, 0); kit.light = 0;   // (the back of it is seen from in the shop)
+    const stroke = (hex, pts, w, z) => pts.slice(1).forEach(([x1, y1], i) => { const [x0, y0] = pts[i], n = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / n * w, dy = (y1 - y0) / n * w; slab(front, hex, [[x0 - dx - dy, y0 - dy + dx], [x0 - dx + dy, y0 - dy - dx], [x1 + dx + dy, y1 + dy - dx], [x1 + dx - dy, y1 + dy + dx]], .054, z, 0); });
+    const tag = (x, y, size, hex, edge) => { const pts = [[0, .1], [.15, .9], [.45, .2], [.7, .95], [.85, .15], [1.2, .2], [1.1, .6], [.95, .5], [1.35, .9], [1.7, .75], [1.45, .5], [1.75, .25], [1.4, .05]].map(([c, d]) => [x + c * size, y + d * size]); stroke(edge, pts, .1 * size, .063); stroke(hex, pts, .055 * size, .071); };
+    if (white) tag(u + .5, 1.5, .75, C.tags[2], 0xf4b8d0); else { tag(u + .25, .6, 1.1, C.tags[0], C.black); tag(u + 2.4, .75, 1, C.tags[1], C.redDark); }
+    return kit.finish();
+  } };
+};
+
 export const whiteflatsGeometry = ({ seed = 1 } = {}) => geometry(seed, KINDS.white), brickflatsGeometry = ({ seed = 1 } = {}) => geometry(seed, KINDS.brick);

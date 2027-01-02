@@ -8,7 +8,7 @@
 // There are two more kinds, to the same measurements (`look`): `brown`, brown brick with sandstone trim and balustrades of dark iron, and `yellow`, in yellow brick, which is a sandy colour, with balustrades painted a rusty red.
 // They've seen better days: odd bricks and patches of mending, faded doors with the paint flaking off, chips out of the stone, streaks under the sills and a little rust, different on each.
 // The red and the yellow ones are the shabbier (`hard`): more of all that, and some balusters and fence bars gone, a basement window boarded up here and there, and the odd cracked pane taped over.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
 
 export const WIDTH = 7;

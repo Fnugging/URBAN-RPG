@@ -1,5 +1,5 @@
 // ---------- The street: sidewalk, manhole cover and lamp ----------
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, lettering, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
 
 const SLATE = [0x5b7da8, 0x53749e, 0x6486b1, 0x4c6c95], JOINT = 0x2a3860, CURB = 0x7b9bc4, CURB_FACE = 0x4f6f9b;

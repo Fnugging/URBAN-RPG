@@ -5,7 +5,7 @@
 //
 // Its front faces +z and is 9 m wide; its other finished side faces -x, for the corner. The flats are solid, but both fire escapes can be
 // stood on and climbed from floor to floor, up to a ladder over the cornice to the roof.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, lettering, INK, PAVEMENT } from './shapes.js';
 
 export const TENEMENT_WIDTH = 9;

@@ -3,7 +3,7 @@
 // down the middle. Its tall ground floor has been painted tan all over, with a window behind bars on each side of the flats' door and a small one over it.
 //
 // Its front faces +z and is 8 m wide. Its sides are flat, to join a row, and plain. It's solid, but there's a way up its fire escape, from the lowest balcony to the roof.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 import { escapeSolid, escapeShape } from './escape.js';
 

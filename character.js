@@ -2,7 +2,7 @@
 // Young adults, cartoon style, with large heads, hands and shoes, in bold flat colours: a male one in a big t-shirt and baggier pants, and a female one, slimmer, in a short
 // fitted t-shirt with a star on it and bellbottom jeans. They share a skeleton, so they stand as tall and move alike. Hair, face and colours can all be swapped.
 // Built from soft shapes on a skeleton of joints that pose() swings by hand-written rules. The outline is rough on purpose: uneven, and redrawn a few times a second, like inked animation.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { INK } from './shapes.js';
 import { clock } from './models.js';
 

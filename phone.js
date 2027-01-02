@@ -2,7 +2,7 @@
 // The player's phone, on P. He gets it out and the camera goes in to it (see player.js), and what's on its screen is laid over the one in his hand: a home screen of icons, each of which opens an app. The round button under the screen goes back to the icons.
 // To add an app, add it to APPS: its name, the colour of its icon and the drawing on it (32 by 32), and app(), which
 // makes what's on its screen, the first time: { el, open(), frame() }
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { createStreetMap } from './streetmap.js';
 import { phoneFace } from './character.js';
 

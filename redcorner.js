@@ -4,7 +4,7 @@
 //
 // Its front faces +z and is 9 m wide; its other finished side faces -x, for the corner. It's the same size on the ground as the corner tenement.
 // The shop can be walked into, and is one big room, empty for now. The flats are solid, but the fire escape can be climbed up to the roof.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 import { escapeSolid, escapeShape } from './escape.js';
 

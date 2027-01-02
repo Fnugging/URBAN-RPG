@@ -4,7 +4,7 @@
 //
 // Its front faces +z and is 13 m wide. Its sides are flat, to join a row, and plain. Both shops can be walked into, and are empty for now.
 // The flats are solid, but the fire escape can be climbed up to the roof.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 import { escapeSolid, escapeShape } from './escape.js';
 

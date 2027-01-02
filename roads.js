@@ -1,5 +1,5 @@
 // Roads drawn in the World Builder: their shape, their surface, and how they join.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 
 // A road is a strip along its route, wide enough to hold the rounded corners of a junction, with a fan at each end.
 // Every vertex knows its distance to the edge-to-edge outline of ALL the roads there (reach), and the material draws the

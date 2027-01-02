@@ -2,7 +2,7 @@
 // The moving parts of the ones on the map (`solid.turnstiles`: where the middle of the gate is, for whoever goes in along x, towards -x; the rest of it belongs to the model: see subway.js).
 // Three arms on a tilted hub: one's always across the way, and as he walks through they turn with him till the next one is. On the way in they're locked until he has paid his fare, on the way out they never are.
 // He can also jump over it without paying: `dodged` says how many times he has, for when he has a reputation to lose.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes } from './shapes.js';
 import { objMat } from './models.js';
 

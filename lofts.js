@@ -5,7 +5,7 @@
 //
 // It stands on y = 0 with its front facing +z. Its sides are flat, so that they join into a row, LOFT_WIDTH apart. `seed` picks the look, round and round through LOOKS.
 // The shop can be walked into, and is one big room, empty for now. The fire escape can be climbed from floor to floor, and by a ladder over the cornice to the roof.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
 import { escapeSolid, escapeShape } from './escape.js';
 

@@ -9,7 +9,7 @@
 // It's hollow where people go: the front door, left of the shop, opens on a hall with stairs at the back of it, up to the main character's
 // flat, which is the whole top floor. All of that is sized to the characters, who are 1.7 m tall. The bodega is a shop to walk
 // round, its door cut across the corner to face both streets. The other flats are solid.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, lettering, INK, IRON, IRON_LIGHT, PAVEMENT } from './shapes.js';
 
 export const WALKUP_WIDTH = 9;

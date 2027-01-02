@@ -1,6 +1,6 @@
 // ---------- The ground: one flat, blank square, and everything the World Builder's brushes do to it ----------
 // (North is -z, east is +x. Units are metres.)
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { SHAPERS, reachOf, shape, erode } from './sculpt.js';
 
 export const SIZE = 800, CELL = 4;   // the map's width, and the ground's grid. (The paint covers 1,024 m: see mw, mh below.)

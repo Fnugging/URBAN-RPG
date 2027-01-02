@@ -3,7 +3,7 @@
 // two windows upstairs, rows of stepped brick under a flat top, and a cellar hatch.
 //
 // It stands on y = 0 with its front facing +z, in line with the townhouses' fronts. It is ROWHOUSE_WIDTH wide, with flat sides, to fill a gap in a row.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, IRON, PAVEMENT } from './shapes.js';
 
 export const ROWHOUSE_WIDTH = 4.4;

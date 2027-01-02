@@ -1,6 +1,6 @@
 // ---------- Urban RPG ----------
 // The world, the player walking about in it, and the World Builder with its flying camera.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { BOUNDS, SIZE, buildLand } from './world.js';
 import { roadGeometry, roadMat, junctions } from './roads.js';
 import { furrowGeometry, furrowMat } from './furrows.js';
@@ -12,6 +12,8 @@ import { createDusk, cloudShadows, SUN_DIR } from './dusk.js';
 import { createSolids } from './solid.js';
 import { createPlayer } from './player.js';
 import { createPeople } from './npcs.js';
+import { createStock } from './stock.js';
+import { createShutters } from './shutters.js';
 import { createDoors } from './doors.js';
 import { createTurnstiles } from './turnstile.js';
 import { createCreator } from './creator.js';
@@ -56,15 +58,15 @@ function mapModel(item) {
 }
 const placed = [];   // what the map put in the world, for play: meshes, each with its map item in userData.item
 const solids = createSolids(land.surfaceY, BOUNDS), doors = createDoors(scene, solids, { h, btn }, (to) => player.place(to.x, to.z, to.y, to.turn)), money = createMoney({ h }), turnstiles = createTurnstiles(scene, solids, { btn }, money);
-const people = createPeople(scene, solids);
-function clearMap() { people.set([]); for (const m of placed.splice(0)) { scene.remove(m); m.geometry.dispose(); } }
+const people = createPeople(scene, solids), stock = createStock(), shutters = createShutters(scene);
+function clearMap() { people.set([]); for (const m of placed.splice(0)) { scene.remove(m); m.geometry.dispose(); } stock.clear(); shutters.clear(); }
 function playMap(items) {
-  clearMap(); const made = new Map();   // things that are just the same share a geometry
-  const shape = (item) => { if (item.points) return mapModel(item).geometry; const key = [item.type, item.seed, item.wear].join(); if (!made.has(key)) made.set(key, mapModel(item).geometry); return made.get(key); };
+  clearMap();
   for (const item of items) {
-    const mesh = new THREE.Mesh(shape(item), { road: roadMat, furrow: furrowMat }[item.type] || objMat);
+    const mesh = new THREE.Mesh(item.points ? mapModel(item).geometry : undefined, { road: roadMat, furrow: furrowMat }[item.type] || objMat);
     mesh.receiveShadow = true; mesh.castShadow = !item.points; mesh.userData.item = item;
     if (!item.points) { const r = Math.PI / 180; mesh.position.set(item.x, item.y, item.z); mesh.rotation.set(item.pitch * r, item.yaw * r, item.roll * r, 'YXZ'); }
+    if (!item.points) { stock.add(mesh, item); shutters.add(mesh, item); }
     scene.add(mesh); placed.push(mesh);
   }
   junctions(placed.filter((m) => m.userData.item.type === 'road')); solids.set(items, MODELS); land.dig(solids.pits); doors.set(); turnstiles.set(); people.set(items);
@@ -133,7 +135,8 @@ const G = {
 };
 const editor = createEditor(G, { h, btn, slider, freeCam, setPaused: (v) => { TUNE.paused = v; }, close: () => editor.leave() });
 document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), btn('Design NPCs (N)', () => { if (playing()) { phone.set(false); creator.open(true); } }), btn('Phone (P)', () => { if (playing()) phone.set(!phone.on); }), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · F door, talk · P phone · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom, all the way in for his eyes')));
-if (startMap) editor.ship(startMap);   // straight into play; with no map to start on, the World Builder opens instead
+const cover = h('div', { class: 'cover' }, 'Loading...');   // till what's round him is there
+if (startMap) { document.body.append(cover); stock.whenReady(() => { cover.classList.add('gone'); setTimeout(() => cover.remove(), 700); }); editor.ship(startMap); }   // straight into play; with no map to start on, the World Builder opens instead
 else editor.open();
 
 // Drawing the shadows is a good part of the work, so the sun's and the street lamps' are drawn afresh by turns, each every other frame
@@ -151,6 +154,7 @@ renderer.setAnimationLoop(() => {
   hooks.mapFrame?.();
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 220);
   clock.value = now / 1000; dusk.frame(clock.value, camera); lamplight.frame(clock.value, camera, TUNE.freeCam ? camera.position : player.root.position);
+  stock.frame(camera.position); shutters.frame(dt);
   for (const l of shadows[turn++ % 2]) l.shadow.needsUpdate = true;
   renderer.render(scene, camera);
 });

@@ -5,7 +5,7 @@
 //
 // Its front faces +z and is 16 m wide; its other finished side faces +x, for the corner, and is 13 m wide. The shop can be walked into: it's one big white room, empty for now.
 // The flats are solid, but both fire escapes can be climbed up to the roof.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 import { escapeSolid, escapeShape } from './escape.js';
 

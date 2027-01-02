@@ -4,7 +4,7 @@
 // The red one is painted, with a dark fire escape, tall plain windows over the street, and two small shops with the flats' door between them. Those can be walked into, and are empty for now.
 //
 // Their fronts face +z and are 10.3 m wide. Their sides are flat, to join a row, and plain, but for the red one's right side, which has windows like its front: it's for the end of a row, on a corner. The flats are solid, but there's a way up their fire escapes, from the lowest balcony to the roof.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 import { escapeSolid, escapeShape } from './escape.js';
 

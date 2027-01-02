@@ -4,7 +4,7 @@
 //
 // It stands on y = 0 with its front facing +z, as wide as a brownstone and with its fence in line with theirs, so it can take the place of one in a row.
 // It's the main character's home. The front door opens on one big worn room with a kitchen at the back of it, and stairs along the left go up to another. The camera goes through its walls (see `home` in solid.js).
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 import { WIDTH } from './brownstone.js';
 import { PIECES } from './walkup.js';

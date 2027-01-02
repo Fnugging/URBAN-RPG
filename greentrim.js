@@ -3,7 +3,7 @@
 // Its windows get shorter floor by floor. The way in is a dark doorway in the base, at street level, with a lamp on either side.
 //
 // Its front faces +z and is 6.8 m wide. Its sides are flat, to join a row, and plain. It's solid, but its roof can be stood on.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 
 export const GREENTRIM_WIDTH = 6.8;

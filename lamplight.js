@@ -3,7 +3,7 @@
 // Every lamp in the scene has the cone and the halo. Only the nearest few really light what's around them, since each of those costs every
 // surface some work; the rest are too far off to tell. The nearest two also throw light back at the
 // houses, which casts real shadows on them: of the fences and stair rails, and of anyone walking by. Any mesh whose geometry has userData.lamp (where on it the light is) is a lamp.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { PAVEMENT } from './shapes.js';
 import { LAMP } from './street.js';
 

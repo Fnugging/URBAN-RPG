@@ -3,7 +3,7 @@
 // a plain black cornice, and a tall black iron shop front between brick piers: a glass door with a big window on either side.
 //
 // Its front faces +z and is 7.6 m wide. Its sides are flat, to join a row, and plain. The shop can be walked into, and is one long room, empty for now. The floors above are solid.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, INK, PAVEMENT } from './shapes.js';
 
 export const TANLOFT_WIDTH = 7.6;

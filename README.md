@@ -30,7 +30,7 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `clapboard.js`: the small, worn blue house at the wall end of Cranberry Street, the main character's home, with two floors to walk round
 - `walkup.js`: the corner walkup: the bodega, the hall and stairs, and a furnished flat at the top, locked for now (`FLAT_OPEN`)
 - `tenement.js`: the corner tenement across the street from it, with a coffee shop to walk into
-- `shopflats.js`: the brick apartment buildings round the corner from that, each with two small shops to walk into: pizza, flowers, tattoos, noodles, records and a barber. Three looks, by `seed`
+- `shopflats.js`: the brick apartment buildings round the corner from that, each with two small shops to walk into: pizza, flowers, noodles and a barber, and two empty ones. Three looks, by `seed`
 - `pharmacy.js`: the red corner building at Mustard and Carp, with slate-blue corner stones and a pharmacy to walk into, its shelves empty for now
 - `redcorner.js`: the red corner building on Vinegar Street, with black trim and a white corner shop to walk into, empty for now
 - `greentrim.js`: the white building with green trim next to it, on Carp Street
@@ -39,8 +39,11 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `grandflats.js`: the wide red apartment building next to that on Vinegar Street, with two shops to walk into, empty for now
 - `archflats.js`: the orange flats and the red ones beside them at the far end of Carp Street; the red ones have two shops to walk into, empty for now
 - `pinkcorner.js`: the big pink corner building at Carp and Vinegar, across from the barber shop, with a fire escape on each street and a black corner shop to walk into, empty for now
+- `roundcorner.js`: the gray-brown building with a round tower on its corner at Carp and Mustard, across from the butcher, with a fire escape on each street and a corner shop to walk into, empty for now
 - `firehouse.js`: the old red firehouse with green trim next to that on Vinegar, flats over a shop to walk into, empty for now
-- `shutterflats.js`: the white flats and the brick ones on the other side of the pink building, on Carp, over two shops to walk into, empty for now, with fire escapes to climb
+- `shutterflats.js`: the white flats and the brick ones on the other side of the pink building, on Carp, over two shops to walk into, empty for now, with fire escapes to climb. The big window of each has a roller shutter
+- `shutters.js`: what moves those, up by day and down at night
+- `stock.js` and `builder.js`: make the shapes of everything in the background, nearest first, and draw far-off things more simply, so that the game starts fast
 - `balconyflats.js`: the red brick flats with black balconies at the far end of Carp Street, over two shops to walk into, empty for now, with a fire escape to climb
 - `rosewalkup.js`: the narrow rose-brown flats next to those, with a tan ground floor and a fire escape to climb
 - `redwalkup.js`: the bright red flats at the end of that row, against the recycling depot, with slate-blue pillars round the door and a fire escape to climb

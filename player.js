@@ -2,7 +2,7 @@
 // Moves the character about the way World of Warcraft does. W runs ahead and S backs up slowly; A and D turn him, or strafe while the right button is
 // held; Q and E strafe, his body turning to run that way. Right-drag turns him with the camera behind; left-drag swings the camera round him, and it
 // stays where it was put, however he runs, until the right button (or both) turns him on the spot to go the way it looks. Both buttons run ahead, Num Lock keeps him running, Shift sprints until he's out of breath, / switches walking on and off, Space jumps and the wheel zooms, all the way in to look out of his eyes.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { createCharacter, covered, PHONE, FRONT, DRAWN } from './character.js';
 import { gone, peek, dark, darkWell } from './models.js';
 import { TALL } from './solid.js';

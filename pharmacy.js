@@ -4,7 +4,7 @@
 //
 // Its front faces +z and is 9 m wide; its other finished side faces +x, for the corner. It's the same size on the ground as the other corner buildings.
 // The pharmacy can be walked into: it's one room, with a counter to stand behind, and shelves with nothing on them yet. The flats are solid.
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import { shapes, lettering, INK, PAVEMENT } from './shapes.js';
 
 export const PHARMACY_WIDTH = 9;
