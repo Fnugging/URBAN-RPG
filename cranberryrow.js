@@ -4,6 +4,8 @@
 // The gray flats: six narrow storeys of pale gray stone with curved balconies up the middle, joined by ladders, over a black front with a round gold awning.
 // The green crown: brown stone with a carved cap over every window and a big green cornice, over a brick floor with one wide window and a black shop front. It's made for a corner: its right side is finished too.
 //
+// And one that stands by itself, next to the Uptown station: the plain brick one, three storeys, wide and low, with five windows on each floor and a flat top, over a blue shop, a red door and a black and silver shop. Its sides are plain.
+//
 // Each faces +z. Their sides are flat, to join a row. Every shop can be walked into, and is empty for now; nothing is written on them. What's upstairs is solid, but the fire escapes can be climbed to the roof.
 import * as THREE from './vendor/three.module.js';
 import { INK, PAVEMENT } from './shapes.js';
@@ -25,7 +27,9 @@ const GRAY = { half: 4.2, low: 3.95, ceil: 3.4, roof: 18.2, top: 18.8, over: .65
   shops: [{ x0: -2.15, x1: 4, bay: [-1.95, 3.75], door: { x: .3, w: 1.3, h: 2.35 } }] };
 const CROWN = { half: 3.8, low: 4.2, ceil: 3.45, roof: 18.6, top: 20.1, over: .95, hall: -2.85, floors: [7.9, 11.4, 14.9], rise: 3.5,
   shops: [{ x0: -1.95, x1: 3.55, bay: [-1.75, 3.3], door: { x: -.9, w: 1.25, h: 2.35 } }] };
-export const REDLOFTS_WIDTH = RED.half * 2, GRAYFLATS_WIDTH = GRAY.half * 2, GREENCROWN_WIDTH = CROWN.half * 2;
+const PLAIN = { half: 5.9, low: 4, ceil: 3.4, roof: 11.3, top: 11.95, over: .1, hall: -.15, floors: [4.25, 7.4], rise: 3.15,
+  shops: [{ x0: -5.7, x1: -1.1, bay: [-5.5, -1.3], door: { x: -3.3, w: 1.3, h: 2.35 } }, { x0: .8, x1: 5.7, bay: [1, 5.5], door: { x: 1.75, w: 1.25, h: 2.35 } }] };
+export const REDLOFTS_WIDTH = RED.half * 2, GRAYFLATS_WIDTH = GRAY.half * 2, GREENCROWN_WIDTH = CROWN.half * 2, PLAINBRICK_WIDTH = PLAIN.half * 2;
 const ESCAPES = [-3.2, 3.2].map((middle) => ({ middle, long: 2.05, floors: RED.floors, rise: RED.rise, top: RED.top, over: RED.over, colors: [0x2b2442, 0x4a3f6a] }));
 
 // The gray flats' balconies: half how long, how deep, and where the ladders are: LADDER out from the wall and SIDE from the middle, left and right by turns, with a hole above each, HOLE wide
@@ -67,6 +71,8 @@ export const greencrownSolid = solidFor(CROWN, [{ color: C.blackLight, dark: C.b
   add(CROWN.half - .3, CROWN.half + CROWN.over, BACK, FRONT + CROWN.over, CROWN.top, CROWN.top - .9);
   add(-2.4, -.2, -4, -1.8, CROWN.roof + 2.2, CROWN.roof); add(1.2, 2.4, -2.6, -1.4, CROWN.roof + 1.6, CROWN.roof);
 });
+
+export const plainbrickSolid = solidFor(PLAIN, [{ color: 0x4c6488, dark: 0x2e405e }, { color: C.metal, dark: C.metalDark }], (add) => { add(-3.9, -1.7, -4, -1.8, PLAIN.roof + 2.2, PLAIN.roof); add(2.4, 3.6, -2.6, -1.4, PLAIN.roof + 1.6, PLAIN.roof); });
 
 // The walls, hollow round the shops, with plain windows at the back
 function walls({ box, add, back, sides, bricks, rand, windowAt, put }, { half: H, low, ceil, roof, top, shops }, hex, light, dark, plain) {
@@ -243,5 +249,37 @@ export function greencrownGeometry({ seed = 1 } = {}) {
   box(front, C.black, -3.55, A.bay[0], DEEP, Y, 0, .06, .015); hallDoor(t, put(front, N.hall, 0, .04), C.blackLight, C.black, 2.6); box(front, C.black, A.bay[1], A.bay[1] + .1, DEEP, Y, 0, .16, 0);
   shopfront(t, A, Y, 2.6, C.black, C.blackLight, C.blackLight, [1.5]);
   inside(t, { ceil: Y, bay: A.bay, room: { x0: A.x0, x1: A.x1, back: REAR } }, { white: 0xf4ecd8, low: 0x4c9880, rail: 0x2e6c60, floor: 0xc08c60, gap: 0x8c6048, lamp: C.greenLight, columns: [-.6, 2.2] });
+  const out = kit.finish(); out.userData.rooms = rooms(N.shops); return out;
+}
+
+export function plainbrickGeometry({ seed = 1 } = {}) {
+  const N = PLAIN, t = tools(seed, N.half), { kit, box, put, front, sides, bricks, windowAt, cool } = t, { half: H, low: LOW, roof: ROOF, top: TOP } = N, side = sides[1];
+  const brick = 0x8c3c38, light = 0xa85046, dark = 0x682c36, sash = 0x6c6474, blue = 0x3c5274, blueLight = 0x5c7898, blueDark = 0x2a3a58, trim = 0xd8b048;
+  walls(t, N, brick, light, dark);
+
+  // ---- upstairs: plain windows, a few with a cooler under them ----
+  N.floors.forEach((y, i) => {
+    const plain = (m) => { windowAt(m, .54, 1.9, sash, [1, [.5]]); box(m, dark, -.72, .72, -.18, -.04, 0, .16, .02); box(m, light, -.66, .66, 1.97, 2.17, 0, .05, .014); };
+    [-4.7, -2.35, 0, 2.35, 4.7].forEach((x, k) => { const m = put(front, x, y + .55, 0); plain(m); if (i ? k === 3 : k === 1) cool(put(m, 0, 0, .04)); });
+    for (const x of [-3.5, -1.15, 1.2, 3.55]) bricks(front, x, y + .5 + (x * 7 % 1 + 1) * .5, light, dark);
+  });
+  for (const x of [-5, -2.6, -.4, 1.9, 4.2]) bricks(front, x, 10.15 + (x * 3 % 1) * .2, light, dark);
+  // a flat top: a course of stone along the edge, and nothing more
+  box(front, brick, -H, H, ROOF - .1, TOP - .14, -.3, 0, -.02); box(front, C.grayDark, -H, H, TOP - .14, TOP, -.36, .1, -.03); kit.proud = true; box(side, dark, -6, 6, ROOF - .05, TOP - .14, -.25, 0, -.02); box(side, C.grayDark, -6, 6, TOP - .14, TOP, -.3, .08, -.02); kit.proud = false;
+  hut(t, -2.8, ROOF, light, C.grayDark); chimney(t, 3, -2, ROOF, dark, C.grayDark);
+
+  // ---- the ground floor: the blue shop ----
+  const Y = N.ceil, [A, B] = N.shops, P = -1.08, Q = .78;
+  box(front, blue, -H, P, Y, LOW, 0, .16, .022); box(front, blueLight, -H, P, LOW - .1, LOW + .05, 0, .32, .024); box(front, blueDark, -H + .2, P - .2, Y + .08, LOW - .17, .16, .19, .012); for (const [p, q] of [[-H, A.bay[0]], [A.bay[1], P]]) { box(front, blue, p, q, DEEP, Y, 0, .18, .022); box(front, blueDark, p, q, DEEP, .45, 0, .24, .018); }
+  shopfront(t, A, Y, 2.6, blue, blueLight, blueDark);
+  for (const [p, q] of [[-5.4, A.door.x - .77], [A.door.x + .77, -1.4]]) for (const [u, v, y0, y1] of [[p, p + .06, .63, 2.6], [q - .06, q, .63, 2.6], [p, q, .63, .7], [p, q, 2.53, 2.6]]) box(front, trim, u, v, y0, y1, -.08, -.02, .006);   // yellow round its panes
+  // the red door to the flats, in its own tall frame
+  { const red = 0x9c2c38, redLight = 0xb84048, m = put(front, N.hall, 0, 0); box(m, red, -.93, .93, DEEP, LOW, 0, .14, .022); box(m, redLight, -.93, .93, LOW - .14, LOW + .05, 0, .36, .024); for (const d of [-1, 1]) box(m, redLight, d * .8 - .1, d * .8 + .1, DEEP, LOW - .3, .14, .24, .018); hallDoor(t, put(m, 0, 0, .12), redLight, red, 3.3, false); t.lit(4.5, () => box(m, C.lamp, -.46, .46, 2.6, 3.15, .16, .22, .016)); }
+  // the black and silver shop
+  box(front, C.black, Q, H, Y, LOW, 0, .16, .022); box(front, C.blackLight, Q, H, LOW - .1, LOW + .03, 0, .28, .02); box(front, 0x5c4048, 2.3, 4.5, Y - .04, LOW - .04, .16, .32, .024); for (const [p, q] of [[Q, B.bay[0]], [B.bay[1], H]]) box(front, C.metal, p, q, DEEP, Y, 0, .18, .022);
+  shopfront(t, B, Y, 2.6, C.metal, C.metal, C.metalDark, [3.45, 4.5]);
+
+  const shop = (s, look) => inside(t, { ceil: Y, bay: s.bay, room: { x0: s.x0, x1: s.x1, back: REAR } }, look);
+  shop(A, { white: 0xf0e4c8, low: 0x54789c, rail: 0x34486c, floor: 0xb88454, gap: 0x805848, lamp: trim, columns: [-4.5, -2.3] }); shop(B, { white: 0xf0e8e0, low: 0x54424c, rail: 0x2b2442, floor: 0xa8785c, gap: 0x74505c, lamp: 0xd8283a, columns: [2, 4.5] });
   const out = kit.finish(); out.userData.rooms = rooms(N.shops); return out;
 }

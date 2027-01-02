@@ -172,6 +172,7 @@ export default {"format":"urban-map","version":1,"base":"flat-v1","units":"metre
 {"type":"greencrown","seed":3,"x":143.15,"z":30.05,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"grayflats","seed":5,"x":151.15,"z":30.05,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"redlofts","seed":2,"x":161.85,"z":30.05,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
+{"type":"plainbrick","seed":4,"x":53.25,"z":30.05,"y":0,"yaw":180,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"firehouse","seed":1,"x":52.15,"z":59.95,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"subwayLot","seed":3,"x":41.3375,"z":28.98,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
 {"type":"subwayLotOpposite","seed":4,"x":41.3375,"z":3.42,"y":0,"yaw":0,"pitch":0,"roll":0,"lock":true,"wear":0.3},
