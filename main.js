@@ -19,6 +19,7 @@ import { createTurnstiles } from './turnstile.js';
 import { createCreator } from './creator.js';
 import { createPhone } from './phone.js';
 import { createMoney } from './money.js';
+import { createWallPaint } from './wallpaint.js';
 import { createBarber } from './barber.js';
 import './cursor.js';
 import startMap from './map.js';
@@ -59,7 +60,8 @@ function mapModel(item) {
 const placed = [];   // what the map put in the world, for play: meshes, each with its map item in userData.item
 const solids = createSolids(land.surfaceY, BOUNDS), doors = createDoors(scene, solids, { h, btn }, (to) => player.place(to.x, to.z, to.y, to.turn)), money = createMoney({ h }), turnstiles = createTurnstiles(scene, solids, { btn }, money);
 const people = createPeople(scene, solids), stock = createStock(), shutters = createShutters(scene);
-function clearMap() { people.set([]); for (const m of placed.splice(0)) { scene.remove(m); m.geometry.dispose(); } stock.clear(); shutters.clear(); }
+const wallPaint = createWallPaint(scene, camera, renderer.domElement, { h, btn }, { placed, shutters, again: () => graffiti.open() });
+function clearMap() { people.set([]); wallPaint.stop(); wallPaint.reset(); for (const m of placed.splice(0)) { scene.remove(m); m.geometry.dispose(); } stock.clear(); shutters.clear(); }
 function playMap(items) {
   clearMap();
   for (const item of items) {
@@ -76,7 +78,7 @@ function resetEnvironment() { clearMap(); hooks.beforeMapReset?.(); hooks.reload
 // ---------- Keys, and the flying camera ----------
 const TUNE = { paused: false, freeCam: false }, hooks = {}, keys = new Set();
 const typing = (e) => e.target.closest?.('input:not([type=range]):not([type=checkbox]), select, textarea');
-addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if (e.code === 'KeyC' && !e.repeat && !typing(e) && !e.ctrlKey && !e.metaKey && !TUNE.freeCam) creator.open(); if (e.code === 'KeyN' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); creator.open(true); } if (phone.on && !e.repeat && /^(Key[WASDQE]|Arrow\w+)$/.test(e.code)) phone.set(false); if (e.code === 'KeyF' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey && !barber.use() && !turnstiles.use()) doors.use(); if (e.code === 'KeyP' && !e.repeat && playing() && !typing(e) && !e.ctrlKey && !e.metaKey) phone.set(!phone.on); if (e.code === 'Escape' && !e.repeat) { phone.back(); barber.leave(); } if ((e.code === 'Space' || e.code === 'Slash') && playing() && !typing(e)) e.preventDefault(); });
+addEventListener('keydown', (e) => { if (!typing(e) && !e.ctrlKey && !e.metaKey) keys.add(e.code); if (e.code === 'KeyC' && !e.repeat && !typing(e) && !e.ctrlKey && !e.metaKey && !TUNE.freeCam && !graffiti.on) creator.open(); if (e.code === 'KeyG' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); graffiti.open(); } if (e.code === 'KeyN' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); creator.open(true); } if (phone.on && !e.repeat && /^(Key[WASDQE]|Arrow\w+)$/.test(e.code)) phone.set(false); if (e.code === 'KeyF' && !e.repeat && playing() && !phone.on && !typing(e) && !e.ctrlKey && !e.metaKey && !barber.use() && !turnstiles.use()) doors.use(); if (e.code === 'KeyP' && !e.repeat && playing() && !typing(e) && !e.ctrlKey && !e.metaKey) phone.set(!phone.on); if (e.code === 'Escape' && !e.repeat) { phone.back(); barber.leave(); } if ((e.code === 'Space' || e.code === 'Slash') && playing() && !typing(e)) e.preventDefault(); });
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); player.mouse(false, false); });
 addEventListener('contextmenu', (e) => { if (e.target === renderer.domElement) e.preventDefault(); });
@@ -84,7 +86,9 @@ const fly = { yaw: 0, pitch: 0, look: false, x: 0, y: 0 }, focus = new THREE.Vec
 const player = createPlayer(scene, camera, solids, keys), creator = createCreator(player, renderer.domElement, keys, { h, btn });
 const phone = createPhone({ h, btn }, { items: () => placed.map((m) => m.userData.item), player });
 const barber = createBarber({ h, btn }, { creator, money });
-const playing = () => !TUNE.freeCam && !creator.on;
+const playing = () => !TUNE.freeCam && !creator.on && !graffiti.on;
+// The Graffiti Maker is only fetched once it's wanted, and the game stands still behind it
+const graffiti = { maker: null, get on() { return !!this.maker?.on; }, async open() { if (!playing()) return; this.maker ||= (await import('./graffiti.js')).createGraffiti(() => keys.clear(), wallPaint.begin); if (!playing()) return; wallPaint.stop(); phone.set(false); keys.clear(); player.mouse(false, false); this.maker.open(); } };
 const freeCam = {
   set(v) {
     TUNE.freeCam = v; player.show(!v);
@@ -110,7 +114,7 @@ addEventListener('mousemove', (e) => {
   buttons(e); if (grab.on) player.look(e.clientX - grab.x, e.clientY - grab.y);
   grab.x = e.clientX; grab.y = e.clientY;
 });
-addEventListener('wheel', (e) => { if (playing() && e.target === renderer.domElement) player.zoom(e.deltaY); }, { passive: true });
+addEventListener('wheel', (e) => { if (playing() && !wallPaint.on && e.target === renderer.domElement) player.zoom(e.deltaY); }, { passive: true });
 function flyCamera(dt) {   // WASD or arrows, Q/E down and up, Shift faster, right-drag to look
   const k = (...codes) => codes.some((c) => keys.has(c)) ? 1 : 0, go = (k('ShiftLeft', 'ShiftRight') ? 80 : 22) * dt;
   const ahead = (k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown')) * go, side = (k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft')) * go;
@@ -134,7 +138,7 @@ const G = {
   map: { scene, land, BOUNDS, things: none, stands: none, crags: none, mapModel, playMap, roadMat, furrowMat, joinRoads: junctions, start() {}, disarm() {}, started: () => true },
 };
 const editor = createEditor(G, { h, btn, slider, freeCam, setPaused: (v) => { TUNE.paused = v; }, close: () => editor.leave() });
-document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), btn('Design NPCs (N)', () => { if (playing()) { phone.set(false); creator.open(true); } }), btn('Phone (P)', () => { if (playing()) phone.set(!phone.on); }), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · F door, talk · P phone · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom, all the way in for his eyes')));
+document.body.append(h('div', { class: 'dev-launch dev' }, editor.launch, btn('Change character (C)', () => creator.open()), btn('Design NPCs (N)', () => { if (playing()) { phone.set(false); creator.open(true); } }), btn('Graffiti Maker (G)', () => graffiti.open()), btn('Phone (P)', () => { if (playing()) phone.set(!phone.on); }), h('div', { class: 'note' }, 'W S move · A D turn · Q E strafe · Space jump · F door, talk · P phone · Shift sprint · / walk · Right-drag turn · Left-drag look · Both buttons run · Wheel zoom, all the way in for his eyes')));
 const cover = h('div', { class: 'cover' }, 'Loading...');   // till what's round him is there
 if (startMap) { document.body.append(cover); stock.whenReady(() => { cover.classList.add('gone'); setTimeout(() => cover.remove(), 700); }); editor.ship(startMap); }   // straight into play; with no map to start on, the World Builder opens instead
 else editor.open();
@@ -145,6 +149,7 @@ const shadows = [[sun], lamplight.throws]; let turn = 0; for (const l of shadows
 let last = performance.now();
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (graffiti.on) return;
   if (TUNE.freeCam) flyCamera(dt);
   else { if (creator.fresh) creator.open(); const p = creator.on ? creator.frame(dt) : player.frame(dt); focus.set(p.x, land.surfaceY(p.x, p.z), p.z); }
   people.frame(dt, player.root.position, player.y, camera, playing());
@@ -154,7 +159,7 @@ renderer.setAnimationLoop(() => {
   hooks.mapFrame?.();
   sun.target.position.copy(focus); sun.position.copy(focus).addScaledVector(SUN_DIR, 220);
   clock.value = now / 1000; dusk.frame(clock.value, camera); lamplight.frame(clock.value, camera, TUNE.freeCam ? camera.position : player.root.position);
-  stock.frame(camera.position); shutters.frame(dt);
+  stock.frame(camera.position); shutters.frame(dt); if (wallPaint.on && (!playing() || phone.on)) wallPaint.stop(); wallPaint.frame(camera.position);
   for (const l of shadows[turn++ % 2]) l.shadow.needsUpdate = true;
   renderer.render(scene, camera);
 });

@@ -63,3 +63,47 @@ body.creating .dev-launch{display:none}
 .door-prompt{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:5;padding:10px 20px;border:3px solid #1c1030;border-radius:12px;background:#ffc53d;color:#1c1030;font:700 17px 'Trebuchet MS',sans-serif;cursor:pointer;white-space:pre}
 .door-prompt[hidden]{display:none}
 .door-dark{position:fixed;inset:0;z-index:4;background:#0d0718;opacity:0;pointer-events:none}
+
+/* The Graffiti Maker */
+.gr-room{position:fixed;inset:0;z-index:18;background:#4d2747}
+.gr-room[hidden]{display:none}
+.gr-wall{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gr-word{padding:0 14px 10px}
+.gr-word input{box-sizing:border-box;width:100%;height:46px;padding:0 12px;font:inherit;font-size:20px;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:13px 11px 14px 10px;-webkit-user-select:text;user-select:text}
+.gr-word input:focus-visible{outline:3px solid var(--lamp);outline-offset:1px}
+.creator .gr-grid{grid-template-columns:repeat(3,1fr)}
+.gr-grid canvas{aspect-ratio:190/130;background:#84475a;margin-bottom:5px}
+.creator .gr-foot{flex-wrap:wrap}
+.creator .gr-foot button{flex:1 1 40%}
+.creator .gr-foot .gr-all{flex-basis:100%;background:var(--lamp);color:var(--ink);font-size:17px}
+.creator .gr-foot .gr-all:hover{background:#ffd685}
+.creator .gr-foot .gr-put{flex-basis:100%;font-size:17px}
+
+/* Its Draw page */
+.gr-drawing .gr-word,.gr-drawing .gr-chance{display:none}
+.gr-paper{cursor:crosshair;touch-action:none}
+.creator .dp-brushes{grid-template-columns:repeat(3,1fr)}
+.dp-row{display:flex;flex-wrap:wrap;gap:7px}
+.creator .dp-row button{flex:1;padding:9px 6px;border-radius:12px 10px 13px 9px;background:#5b3f7c}
+.creator .dp-row button:hover{background:#735298}
+.creator .dp-row button:disabled{opacity:.45;cursor:default}
+.creator .dp-row button[aria-pressed=true]{background:var(--lamp);color:var(--ink)}
+.cc-body .dp-note{margin:8px 0 0}
+.cc-body .dp-note:empty{display:none}
+.cc-body input[type=range]{width:100%;accent-color:var(--lamp)}
+.dp-wheel{display:block;margin:0 auto 10px;cursor:crosshair;touch-action:none}
+.dp-bright{display:block;margin-bottom:12px}
+.dp-now{display:inline-block;vertical-align:middle;width:22px;height:22px;margin-left:9px;border:3px solid var(--ink);border-radius:50% 46% 50% 47%}
+
+/* Putting graffiti on a wall */
+.gw-bar{position:fixed;left:0;right:0;bottom:18px;margin:0 auto;width:fit-content;z-index:6;box-sizing:border-box;max-width:calc(100vw - 16px);padding:10px 12px 12px;border:4px solid #1c1030;border-radius:17px 15px 18px 14px;background:#3d2759;color:#fff4dc;font:700 15px 'Trebuchet MS',sans-serif;text-align:center}
+.gw-bar[hidden],.gw-tools[hidden]{display:none}
+.gw-note{margin-bottom:9px}
+.gw-row,.gw-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+.gw-bar button{padding:9px 13px;border:3px solid #1c1030;border-radius:12px 10px 13px 9px;background:#523671;color:inherit;font:inherit;cursor:pointer}
+.gw-bar button:hover{background:#68478c}
+.gw-bar button:disabled{opacity:.45;cursor:default}
+.gw-bar button[aria-pressed=true]{background:#ffc53d;color:#1c1030}
+.gw-bar .gw-done{background:#3fd65a;color:#1c1030}
+.gw-bar .gw-done:hover{background:#72ea86}
+body.spraying .door-prompt{display:none}

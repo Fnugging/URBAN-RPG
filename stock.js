@@ -43,7 +43,7 @@ export function createStock() {
     add(mesh, { type, seed, wear }) {   // its shape comes when it's ready; till then it isn't seen
       const key = [type, same(type) ? 1 : seed, wear].join(); let kind = kinds.get(key);
       if (!kind) kinds.set(key, kind = { key, type, seed, wear, meshes: [], radius: 8, away: 0, asked: false, near: null, far: null });
-      kind.meshes.push(mesh); mesh.visible = false;
+      kind.meshes.push(mesh); mesh.userData.kind = kind; mesh.visible = false;
     },
     get left() { let n = 0; for (const k of kinds.values()) if (!k.far) n++; return n; },
     // calls done once everything near the camera is there

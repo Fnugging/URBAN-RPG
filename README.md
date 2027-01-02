@@ -20,6 +20,11 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `character.js`: the characters, male or female, how they're drawn and how they move, and every hairstyle, face, hat and piece of clothing there is (what's only for NPCs so far has `extra`, or its tab in `creator.js` has `npc`)
 - `npcs.js`: everyone else in the city: what they look like, and where they stand. So far, the barber
 - `creator.js`, `creator.css`: the character creation menu. It lists whatever hairstyles, faces and so on `character.js` has. With N it's the NPC Designer: designs are kept in the browser, and Copy gives one's name and look for `PEOPLE` in `npcs.js`
+- `graffiti.js`: the Graffiti Maker, on G: a word, a font, a nozzle and colors, and a picture of it to save
+- `graffitipaint.js`: every graffiti font and nozzle (`FONTS`, `NOZZLES`), and how the paint is put on
+- `graffitiletters.js`: the shapes of the letters those fonts start from
+- `drawpad.js`: the Graffiti Maker's Draw page, and `brushes.js` what it paints with
+- `wallpaint.js`: putting graffiti on the buildings' walls, and removing it; `graffitiworker.js` paints it in the background, and `walls.js` lists what comes with the game
 - `phone.js`, `phone.css`: the player's phone, on P, with an icon for each app. How to add one is at the top of the file
 - `money.js`: how much money the player has, in the top left. A game starts with $20.00, and it isn't saved yet
 - `barber.js`, `shop.css`: the barber's price list, which comes up on talking to him with F, and opens the character menu with only what's being paid for. Money is taken on Finished
