@@ -29,12 +29,17 @@ import { pharmacyGeometry, pharmacySolid, PHARMACY_WIDTH } from './pharmacy.js';
 import { greentrimGeometry, greentrimSolid, GREENTRIM_WIDTH } from './greentrim.js';
 import { reddoorGeometry, reddoorSolid, REDDOOR_WIDTH } from './reddoor.js';
 import { creamcornerGeometry, creamcornerSolid } from './creamcorner.js';
+import { pinkcornerGeometry, pinkcornerSolid } from './pinkcorner.js';
 import { grandflatsGeometry, grandflatsSolid, GRANDFLATS_WIDTH } from './grandflats.js';
 import { tanloftGeometry, tanloftSolid, TANLOFT_WIDTH } from './tanloft.js';
 import { balconyflatsGeometry, balconyflatsSolid, BALCONYFLATS_WIDTH } from './balconyflats.js';
 import { orangeflatsGeometry, orangeflatsSolid, redflatsGeometry, redflatsSolid, ARCHFLATS_WIDTH } from './archflats.js';
+import { rosewalkupGeometry, rosewalkupSolid, ROSEWALKUP_WIDTH } from './rosewalkup.js';
+import { redwalkupGeometry, redwalkupSolid, REDWALKUP_WIDTH } from './redwalkup.js';
+import { firehouseGeometry, firehouseSolid, FIREHOUSE_WIDTH } from './firehouse.js';
+import { whiteflatsGeometry, whiteflatsSolid, brickflatsGeometry, brickflatsSolid, WHITEFLATS_WIDTH, BRICKFLATS_WIDTH } from './shutterflats.js';
 import { garageGeometry, garageSolid } from './garage.js';
-import { bendGeometry, bendSolid, cornerGeometry, cornerSolid, cornerNarrowSolid, sidewalkNarrowSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, sidewalkEndGeometry, sidewalkEndSolid, sidewalkShortGeometry, sidewalkShortSolid, lampSolid, signGeometry, manholeGeometry, manholeSolid } from './street.js';
+import { subwayLotGeometry, subwayLotSolid, bendGeometry, bendSolid, cornerGeometry, cornerSolid, cornerNarrowSolid, sidewalkNarrowSolid, sidewalkGeometry, lampGeometry, sidewalkSolid, sidewalkCutSolid, sidewalkEndGeometry, sidewalkEndSolid, sidewalkShortGeometry, sidewalkShortSolid, lampSolid, signGeometry, manholeGeometry, manholeSolid } from './street.js';
 import { subwayGeometry, subwaySolid, subwayPavedSolid, subwayTunnelGeometry, subwayTunnelSolid, subwayTunnelEndSolid } from './subway.js';
 import { alleyWallGeometry, alleyWallSolid, alleyFenceGeometry, alleyFenceSolid, tallFenceSolid } from './alley.js';
 
@@ -69,11 +74,17 @@ export const MODELS = {
   greentrim: { name: 'White building, green trim', category: 'Buildings', search: 'apartment row flats cream white brick green cornice stone base', rooted: true, row: GREENTRIM_WIDTH, solid: greentrimSolid, build: greentrimGeometry },
   reddoor: { name: 'Brick house, red door', category: 'Buildings', search: 'apartment row flats brown brick black windows bars pediment', rooted: true, row: REDDOOR_WIDTH, solid: reddoorSolid, build: reddoorGeometry },
   creamcorner: { name: 'Cream corner building', category: 'Buildings', search: 'apartment corner shop store grocery red black awning fire escape white brick brown cornice shutters', rooted: true, solid: creamcornerSolid, build: creamcornerGeometry },
+  pinkcorner: { name: 'Pink corner building', category: 'Buildings', search: 'apartment corner shop store gallery black column fire escape pink brick cream stone red cornice', rooted: true, solid: pinkcornerSolid, build: pinkcornerGeometry },
   grandflats: { name: 'Grand red flats', category: 'Buildings', search: 'apartment row shop store green awning fire escape red brick carved stone black cornice', rooted: true, row: GRANDFLATS_WIDTH, solid: grandflatsSolid, build: grandflatsGeometry },
   orangeflats: { name: 'Arched flats, orange', category: 'Buildings', search: 'apartment row brick arched window hoods green fire escape brownstone', rooted: true, row: ARCHFLATS_WIDTH, solid: orangeflatsSolid, build: orangeflatsGeometry },
   redflats: { name: 'Arched flats, red, with shops', category: 'Buildings', search: 'apartment row shops store painted brick arched window hoods', rooted: true, row: ARCHFLATS_WIDTH, solid: redflatsSolid, build: redflatsGeometry },
   balconyflats: { name: 'Balcony flats', category: 'Buildings', search: 'apartment row shops store red brick black balcony awning fire escape cornice wide', rooted: true, row: BALCONYFLATS_WIDTH, solid: balconyflatsSolid, build: balconyflatsGeometry },
   tanloft: { name: 'Tan loft building', category: 'Buildings', search: 'apartment row shop store workshop tan brown brick black iron storefront arched', rooted: true, row: TANLOFT_WIDTH, solid: tanloftSolid, build: tanloftGeometry },
+  rosewalkup: { name: 'Rose walk-up', category: 'Buildings', search: 'apartment row narrow brown red brick tan painted ground floor black fire escape cornice tile bands', rooted: true, row: ROSEWALKUP_WIDTH, solid: rosewalkupSolid, build: rosewalkupGeometry },
+  redwalkup: { name: 'Red walk-up', category: 'Buildings', search: 'apartment row narrow bright red brick slate blue pillars double doors gable black fire escape cornice', rooted: true, row: REDWALKUP_WIDTH, solid: redwalkupSolid, build: redwalkupGeometry },
+  firehouse: { name: 'Old firehouse', category: 'Buildings', search: 'apartment row shop store engine red painted brick green cornice attic dormers awning', rooted: true, row: FIREHOUSE_WIDTH, solid: firehouseSolid, build: firehouseGeometry },
+  whiteflats: { name: 'Shutter flats, white', category: 'Buildings', search: 'apartment row shop store white plaster red cornice sign green fire escape roller shutter', rooted: true, row: WHITEFLATS_WIDTH, join: { brickflats: [[-(WHITEFLATS_WIDTH + BRICKFLATS_WIDTH) / 2, 0]] }, solid: whiteflatsSolid, build: whiteflatsGeometry },
+  brickflats: { name: 'Shutter flats, brick', category: 'Buildings', search: 'apartment row shop store red brick yellow cornice sign awning green fire escape roller shutter graffiti', rooted: true, row: BRICKFLATS_WIDTH, join: { whiteflats: [[(WHITEFLATS_WIDTH + BRICKFLATS_WIDTH) / 2, 0]] }, solid: brickflatsSolid, build: brickflatsGeometry },
   garage: { name: 'Red garage', category: 'Buildings', search: 'warehouse shop no parking arched door painted brick low wide graffiti', rooted: true, solid: garageSolid, build: garageGeometry },
   shopflats: { name: 'Flats over shops', category: 'Buildings', search: 'apartment row shop store storefront awning fire escape brick cornice tenement', rooted: true, row: SHOPFLATS_WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: shopflatsSolid, build: shopflatsGeometry },
   loft: { name: 'Loft building', category: 'Buildings', search: 'apartment warehouse row shop store storefront fire escape brick white painted arched cornice', rooted: true, row: LOFT_WIDTH, join: { sidewalk: [[0, -8.55]] }, solid: loftSolid, build: loftGeometry },
@@ -88,6 +99,7 @@ export const MODELS = {
   subwayTunnel: { name: 'Subway tunnel', category: 'Street', search: 'metro underground train track', rooted: true, row: 14, solid: subwayTunnelSolid, build: () => subwayTunnelGeometry() },
   subwayTunnelEnd: { name: 'Subway tunnel, end', category: 'Street', search: 'metro underground train track', rooted: true, join: { subwayTunnel: [[-14, 0]] }, solid: subwayTunnelEndSolid, build: () => subwayTunnelGeometry({ end: true }) },
   subwayPaved: { name: 'Subway station, downtown, with paving', category: 'Street', search: 'metro underground entrance platform train track stairs green railing globe', rooted: true, solid: subwayPavedSolid, build: () => subwayGeometry({ paved: true, bound: 'DOWNTOWN' }) },
+  subwayLot: { name: 'Paving beside the subway', category: 'Street', search: 'pavement sidewalk slate lot plaza station', rooted: true, solid: subwayLotSolid, build: subwayLotGeometry },
   sidewalkEnd: { name: 'Sidewalk end', category: 'Street', search: 'pavement curb kerb slate path dead end wall gap', rooted: true, join: { sidewalk: [[-4.725, 0], [4.725, 0]] }, solid: sidewalkEndSolid, build: sidewalkEndGeometry },
   sidewalkShort: { name: 'Short sidewalk', category: 'Street', search: 'pavement curb kerb slate path dead end', rooted: true, join: { sidewalk: [[-5.175, 0], [5.175, 0]] }, solid: sidewalkShortSolid, build: sidewalkShortGeometry },
   sidewalkCorner: { name: 'Sidewalk corner', category: 'Street', search: 'pavement curb kerb slate path', rooted: true, join: { sidewalk: [[6.5, 0]] }, solid: cornerSolid, build: cornerGeometry },

@@ -106,6 +106,22 @@ export function sidewalkEndGeometry({ seed = 1, half: END = 1.225, back: END_BAC
   return kit.finish();
 }
 
+// ---- Paving round a subway entrance ----
+// Fills an empty lot beside the stairs on a corner, from the back of the narrow sidewalk (at -x) to the back of the house next door, and on round behind the railings, with slabs in line with the sidewalk's.
+// LOT: its sides, and the corner at -x, -z that's left out for the stairs. The lines between its slabs along z are the sidewalk's.
+const LOT = { x: 6.0125, z0: -4.955, z1: 2.97, out: [-.1625, -2.965] }, LOT_ROWS = [LOT.z0, -3.23, -1.48, .27, 2.02, LOT.z1];
+export const subwayLotSolid = [[-LOT.x, LOT.x, LOT.out[1], LOT.z1, PAVEMENT], [LOT.out[0], LOT.x, LOT.z0, LOT.out[1], PAVEMENT]];
+export function subwayLotGeometry({ seed = 1 } = {}) {
+  let s = seed * 7919 % 2147483647; const rand = () => (s = s * 16807 % 2147483647) / 2147483647; rand();
+  const kit = shapes({ half: LOT.x }), { box, at } = kit, m = at(0, 0, 0), H = PAVEMENT, gap = .025, d = 6.95 / 4;
+  for (const [x0, x1, z0, z1] of subwayLotSolid) box(m, JOINT, x0, x1, -.12, H - .02, z0, z1, 0);
+  LOT_ROWS.slice(1).forEach((z1, k) => { const z0 = LOT_ROWS[k]; for (let x = -LOT.x; x < LOT.x - .2; x += d) {
+    const x1 = Math.min(x + d, LOT.x), hex = SLATE[Math.floor(rand() * SLATE.length)], y = H - rand() * .008, slab = (a, b, c, e) => { if (b - a > .1 && e - c > .1) box(m, hex, a + gap, b - gap, H - .1, y, c + gap, e - gap, 0); };
+    if (x < LOT.out[0] && z0 < LOT.out[1]) { slab(x, x1, LOT.out[1], z1); slab(Math.max(x, LOT.out[0]), x1, z0, Math.min(z1, LOT.out[1])); } else slab(x, x1, z0, z1);
+  } });
+  return kit.finish();
+}
+
 // ---- Sidewalk corner ----
 // Where two sidewalks meet: 6 m along x and as deep as a sidewalk, with its curb along +z, round the corner and along +x.
 export const cornerSolid = [[-3, 1.9, -3.65, 3.65], [1.9, 3, -3.65, 2.55], [1.9, 2.35, 2.55, 3.5], [2.35, 2.7, 2.55, 3.3], [2.7, 2.9, 2.55, 2.95]].map((b) => [...b, PAVEMENT + .022]);   // (the last three fill in the rounded corner)

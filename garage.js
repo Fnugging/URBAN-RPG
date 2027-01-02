@@ -26,6 +26,7 @@ export const garageSolid = (() => {
   const lift = (y) => y === undefined ? undefined : y + PAVEMENT, wall = (x0, x1, z0, z1, high = ROOF, low) => { const b = [x0, x1, z0, z1, lift(high), lift(low), undefined, undefined, true]; list.push(b); return b; }, { x0, x1, z0, z1, top } = HALL, a = GATE.x - GATE.w, b = GATE.x + GATE.w;
   wall(-HALF, HALF, BACK, FRONT, ROOF, top); add(x0, x1, z0, FRONT, .035);
   wall(-HALF, HALF, BACK, z0); wall(-HALF, x0, BACK, FRONT); wall(x1, HALF, BACK, FRONT); wall(-HALF, a, z1, FRONT); wall(b, HALF, z1, FRONT); wall(a, b, z1, FRONT, ROOF, GATE.h);
+  add(-HALF, HALF, FRONT, FRONT + .5, -.005);   // (the strip of paving along its front)
   PILLARS.forEach(([x, z], i) => { const p = wall(x - THICK, x + THICK, z - THICK, z + THICK, top); p[9] = FIRST + i; p[10] = lift(top); });
   list.home = [[x0, x1, z0, z1, lift(0), lift(top)]];   // the camera goes through its walls
   list.doors = [{ x: GATE.x, z: z1 - .07, turn: 0, way: 1, roll: true, y: lift(.035), w: GATE.w * 2 + .08, h: GATE.h, color: C.wood, dark: C.woodDark }];
@@ -54,6 +55,7 @@ export function garageGeometry({ seed = 1 } = {}) {
   }
   for (const x of [-HALF, HALF]) for (const z of [BACK, FRONT]) add(new THREE.CylinderGeometry(.045, .045, TOP - DEEP, 6, 6).translate(x, (TOP + DEEP) / 2, z), INK);
   for (const [p, q] of [[-HALF, GATE.x - GATE.w - .1], [GATE.x + GATE.w + .1, HALF]]) box(front, C.trim, p, q, -.3, .3, 0, .08, .025);   // the foot of the wall
+  { const n = 9, w = HALF * 2 / n; box(front, 0x2a3860, -HALF, HALF, -.4, -.02, 0, .5, 0); for (let i = 0; i < n; i++) box(front, [0x5b7da8, 0x53749e, 0x6486b1][i % 3], -HALF + i * w + .025, -HALF + (i + 1) * w - .025, -.1, -.005, 0, .43, 0); }   // a strip of paving along its front, out to the sidewalk's own
   for (const x of PIERS) for (const [hex, a, b] of [[C.low, -.3, LOW], [C.mid, LOW, MID], [C.high, MID, ROOF - .1]]) box(front, hex, x - .3, x + .3, a, b, 0, .13, a < 0 ? .025 : .02);
   // where the paint has been touched up, in blotches, and bricks showing here and there
   for (const [x, y, k] of [[-6.1, 1.5, 1], [-4.6, 1.15, .8], [5, 1.9, .55]]) { const n = 11, p = Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, r = k * (.62 + .38 * rand()); return [x + Math.cos(a) * r, y + Math.sin(a) * r * .95]; }); slab(front, C.blotch, p, 0, .012, 0); }

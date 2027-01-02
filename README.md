@@ -38,7 +38,12 @@ Run it with any static server, e.g. `serve.ps1` on Windows, then open http://127
 - `creamcorner.js`: the cream corner building across Carp Street from the red one, with a grocery to walk into, empty for now
 - `grandflats.js`: the wide red apartment building next to that on Vinegar Street, with two shops to walk into, empty for now
 - `archflats.js`: the orange flats and the red ones beside them at the far end of Carp Street; the red ones have two shops to walk into, empty for now
+- `pinkcorner.js`: the big pink corner building at Carp and Vinegar, across from the barber shop, with a fire escape on each street and a black corner shop to walk into, empty for now
+- `firehouse.js`: the old red firehouse with green trim next to that on Vinegar, flats over a shop to walk into, empty for now
+- `shutterflats.js`: the white flats and the brick ones on the other side of the pink building, on Carp, over two shops to walk into, empty for now, with fire escapes to climb
 - `balconyflats.js`: the red brick flats with black balconies at the far end of Carp Street, over two shops to walk into, empty for now, with a fire escape to climb
+- `rosewalkup.js`: the narrow rose-brown flats next to those, with a tan ground floor and a fire escape to climb
+- `redwalkup.js`: the bright red flats at the end of that row, against the recycling depot, with slate-blue pillars round the door and a fire escape to climb
 - `garage.js`: the red garage where Carp Street turns uptown, with a garage door that says NO PARKING and rolls up. Inside is a warehouse with concrete pillars, which is going to be a recycling depot, empty for now
 - `tanloft.js`: the tan brick loft building behind the cream one on Carp Street, with a tall black shop front to walk into, empty for now
 - `cornerflats.js`: the corner building next to those, with a tower on the corner and a butcher shop to walk into
